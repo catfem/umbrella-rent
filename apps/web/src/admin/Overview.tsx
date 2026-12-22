@@ -47,7 +47,7 @@ function Columns({ bars, every, caption }: { bars: Bar[]; every: number; caption
               {b.parts.filter((p) => p.value > 0).map((p) => <i key={p.cls} className={p.cls} style={{ flexGrow: p.value }} />)}
             </span>
             {on === i && (
-              <span className={`tip${i > bars.length * 0.6 ? ' left' : ''}`}><strong className="num">{b.total}</strong> {b.tip}
+              <span className={`tip${i > bars.length * 0.6 ? ' left' : ''}`}><span><strong className="num">{b.total}</strong> {b.tip}</span>
                 {b.parts.length > 1 && b.parts.map((p) => <span key={p.cls}><i className={p.cls} /><b className="num">{p.value}</b> {p.name}</span>)}
               </span>
             )}

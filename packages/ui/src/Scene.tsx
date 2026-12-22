@@ -32,7 +32,7 @@ export function Scene({ sky, raining, className }: { sky: Sky; raining: boolean;
   const stone = night ? '#a8a196' : '#ece4d8';
   const id = `sky-${sky}`;
   return (
-    <div className={`scene ${className ?? ''}`} aria-hidden="true">
+    <div className={`scene ${className ?? ''}`} style={{ background: top }} aria-hidden="true">
       <svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">

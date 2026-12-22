@@ -1,4 +1,4 @@
-import { DAY, HOUR, MINUTE } from '@ckasa/core';
+import { DAY, dueDate, HOUR, MINUTE } from '@ckasa/core';
 import type { Engine } from './engine/engine.ts';
 import { seedModels } from './seed.ts';
 
@@ -39,7 +39,7 @@ export function seedDemo(e: Engine, random: () => number = Math.random): DemoWor
   const umb = (model: string) => {
     const label = `${{ basic: 'A', storm: 'S', finder: 'F' }[model]}${String(n).padStart(3, '0')}`;
     const tag = `04${(0x5a00 + n * 257).toString(16).toUpperCase()}${(0x81000000 + n * 7919).toString(16).toUpperCase()}`;
-    const id = e.fleet.addUmbrella(label, model, [tag], model === 'finder' ? `C4A5B6${(0x100000 + n).toString(16).toUpperCase()}` : null, null);
+    const id = e.fleet.addUmbrella(label, model, [tag, ...[1, 2, 3].map((face) => `04${(0x5a00 + n * 257).toString(16).toUpperCase()}${(0x81000000 + n * 7919 + face * 0x1000000).toString(16).toUpperCase()}`)], model === 'finder' ? `C4A5B6${(0x100000 + n).toString(16).toUpperCase()}` : null, null);
     n++;
     return { id, tag, label };
   };
@@ -69,19 +69,19 @@ export function seedDemo(e: Engine, random: () => number = Math.random): DemoWor
       const price = model === 'storm' ? 10 : 0;
       db.run(`INSERT INTO rentals (id, user_id, umbrella_id, model_id, status, source, from_station, from_slot, to_station, to_slot, price, created_at, picked_up_at, due_at, returned_at)
               VALUES (?, ?, ?, ?, 'returned', ?, ?, 1, ?, 1, ?, ?, ?, ?, ?)`, `r_seed_${r}`, who.id, what.id, model, r % 3 === 0 ? 'app' : 'card',
-        places[r % 3]!.code, places[(r + 1) % 3]!.code, price, out, out, out + DAY, Math.min(back, t - HOUR));
+        places[r % 3]!.code, places[(r + 1) % 3]!.code, price, out, out, dueDate(out, 1, 17, e.ctx.calendar()), Math.min(back, t - HOUR));
       r++;
     }
   }
   // Umbrellas that are out right now, one of them late
-  const cal = [{ who: 7, hrs: 3 }, { who: 9, hrs: 1 }, { who: 12, hrs: 5 }, { who: 15, hrs: 74 }];
+  const cal = [{ who: 7, hrs: 3 }, { who: 9, hrs: 1 }, { who: 12, hrs: 5 }, { who: 15, hrs: 122 }];
   cal.forEach((c, i) => {
     const id = `r_seed_out_${i}`;
     const start = t - c.hrs * HOUR;
     const u = walkers[i]!;
     const model = db.get<{ model_id: string }>('SELECT model_id FROM umbrellas WHERE id = ?', u.id)!.model_id;
     db.run(`INSERT INTO rentals (id, user_id, umbrella_id, model_id, status, source, from_station, from_slot, price, created_at, due_at)
-            VALUES (?, ?, ?, ?, 'cancelled', 'card', 'CK1', 5, ?, ?, ?)`, id, people[c.who]!.id, u.id, model, model === 'storm' ? 10 : 0, start, start + 25 * HOUR);
+            VALUES (?, ?, ?, ?, 'cancelled', 'card', 'CK1', 5, ?, ?, ?)`, id, people[c.who]!.id, u.id, model, model === 'storm' ? 10 : 0, start, dueDate(start, 1, 17, e.ctx.calendar()));
     e.rentals.pickedUp(id, start);
   });
   world.cards = [

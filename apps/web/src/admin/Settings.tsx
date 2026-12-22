@@ -33,8 +33,8 @@ function ModelForm({ m, isNew, onDone }: { m: UmbrellaModel; isNew?: boolean; on
           {n('lateFeePerDay', t('逾期每日 NT$', 'Late fee per day, NT$'))}
           {n('replacementCost', t('遺失賠償 NT$', 'If lost, NT$'))}
           <label>{t('顏色', 'Colour')}<input id={`${m.id}-color`} type="color" value={v.color} onChange={(e) => set({ color: e.target.value })} /></label>
-          <label className="wide">{t('中文說明', 'Description in Chinese')}<input id={`${m.id}-dzh`} maxLength={80} value={v.descZh} onChange={(e) => set({ descZh: e.target.value })} /></label>
-          <label className="wide">{t('英文說明', 'Description in English')}<input id={`${m.id}-den`} maxLength={120} value={v.descEn} onChange={(e) => set({ descEn: e.target.value })} /></label>
+          <label className="full">{t('中文說明', 'Description in Chinese')}<input id={`${m.id}-dzh`} maxLength={80} value={v.descZh} onChange={(e) => set({ descZh: e.target.value })} /></label>
+          <label className="full">{t('英文說明', 'Description in English')}<input id={`${m.id}-den`} maxLength={120} value={v.descEn} onChange={(e) => set({ descEn: e.target.value })} /></label>
         </div>
         <div className="row">
           <label className="check"><input id={`${m.id}-beacon`} type="checkbox" checked={v.hasBeacon} onChange={(e) => set({ hasBeacon: e.target.checked })} />{t('有定位器', 'Has a locator')}</label>
@@ -76,6 +76,8 @@ export function Settings() {
             {num('maxDebt', t('欠費超過多少只能借基本款 NT$', 'Above this debt, basic only, NT$'), 0, 10000)}
             {num('pickupSeconds', t('開鎖後幾秒內要拉出', 'Seconds to pull it out'), 8, 60)}
             {num('chooseSeconds', t('選傘畫面等幾秒', 'Seconds to choose'), 3, 30)}
+          </div>
+          <div className="fields pair">
             <label>{t('放假日，一行一天', 'Days off, one per line')}<textarea id="holidays" rows={5} placeholder="2027-01-01" value={days.holidays} onChange={(e) => { setSaved(false); setDays({ ...days, holidays: e.target.value }); }} /></label>
             <label>{t('補課的週末，一行一天', 'Weekend school days, one per line')}<textarea id="makeup" rows={5} value={days.makeupDays} onChange={(e) => { setSaved(false); setDays({ ...days, makeupDays: e.target.value }); }} /></label>
           </div>

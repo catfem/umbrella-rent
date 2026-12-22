@@ -1,6 +1,7 @@
 // Drives the real thing in a real browser: server, three simulated stations, kiosk, web and office console.
 //   npm run build && npm run e2e            needs Playwright with Chromium
 //   npm run e2e -- --shots some/folder      also saves a picture of every screen
+// The student half and the office half each get their own server and run side by side.
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -15,11 +16,20 @@ const flag = process.argv.indexOf('--shots');
 const shots = flag > 0 ? process.argv[flag + 1] : null;
 if (shots) mkdirSync(shots, { recursive: true });
 
+const only = process.argv.includes('--part') ? process.argv[process.argv.indexOf('--part') + 1] : null;
+if (!only) {
+  const codes = await Promise.all(['students', 'office'].map((part) => new Promise((done) => {
+    spawn(process.execPath, [fileURLToPath(import.meta.url), ...process.argv.slice(2), '--part', part], { stdio: 'inherit' }).on('exit', done);
+  })));
+  process.exit(codes.some(Boolean) ? 1 : 0);
+}
+
 const dir = mkdtempSync(join(tmpdir(), 'ckasa-e2e-'));
-const PORT = 8180;
+const PORT = only === 'office' ? 8280 : 8180;
+const KIOSK = PORT + 10;
 const web = `http://localhost:${PORT}`;
-const kioskUrl = 'http://localhost:8190';
-const dev = spawn(process.execPath, ['scripts/dev.mjs', '--built'], { cwd: root, env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), KIOSK_PORT: '8190' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const kioskUrl = `http://localhost:${KIOSK}`;
+const dev = spawn(process.execPath, ['scripts/dev.mjs', '--built'], { cwd: root, env: { ...process.env, DATA_DIR: dir, PORT: String(PORT), KIOSK_PORT: String(KIOSK) }, stdio: ['ignore', 'pipe', 'inherit'] });
 let log = '';
 dev.stdout.on('data', (d) => { log += d; });
 const wait = async (what, f, ms = 15_000) => {
@@ -48,6 +58,7 @@ try {
   };
   const shot = async (p, name, full = false) => { if (shots) { await p.waitForTimeout(450); await p.screenshot({ path: join(shots, `${name}.png`), fullPage: full }); } };
 
+  if (only === 'students') {
   // --- the kiosk ---
   const k = await page(720, 1280);
   await k.goto(kioskUrl);
@@ -80,7 +91,6 @@ try {
   step = 'sign in with student number and PIN';
   await p.goto(`${web}/login`);
   await shot(p, 'web-login', true);
-  const people = demo.cards[0];
   await p.fill('#no', '11301001');
   await p.fill('#pin', '000001');
   await p.click('form .btn');
@@ -159,6 +169,7 @@ try {
   await shot(p, 'web-report', true);
   await wide(p, 'report');
 
+  } else {
   // --- the office ---
   step = 'office';
   const a = await page(1280, 860);
@@ -211,10 +222,10 @@ try {
   await shot(m, 'dark-home', true);
   await wide(m, 'phone home');
 
-  step = 'station goes offline';
+  }
+  step = 'console errors and sideways scrolling';
   assert.deepEqual(problems, []);
-  assert.ok(people);
-  console.log('End to end: all good');
+  console.log(`End to end, ${only}: all good`);
 } catch (e) {
   console.error(`FAILED at: ${step}`);
   console.error(e);

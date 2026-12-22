@@ -52,7 +52,7 @@ export function Home() {
         <Scene sky={sky} raining={raining} />
         <div className="say">
           {status ? <Headline s={status} /> : <h1>{t('看看哪裡有傘', 'Finding umbrellas')}</h1>}
-          {w && <p><Icon name={w.rainNow || w.rainChance >= 40 ? 'rain' : 'sun'} size={22} /><span className="num">{w.tempC}°</span>{t(`幾小時內降雨機率 ${w.rainChance}%`, `${w.rainChance}% chance of rain in the next hours`)}</p>}
+          {w && <p><Icon name={w.rainNow || w.rainChance >= 40 ? 'rain' : 'sun'} size={22} /><span className="num">{w.tempC}°</span>{t(`幾小時內降雨機率 ${w.rainChance}%`, `${w.rainChance}% chance of rain soon`)}</p>}
         </div>
       </section>
       {me?.active && (
