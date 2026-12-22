@@ -1,7 +1,7 @@
 import { lazy, StrictMode, Suspense, useCallback, useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import type { Lang, Me } from '@ckasa/core';
-import { Icon, LangContext } from '@ckasa/ui';
+import { Icon, LangContext, Logo } from '@ckasa/ui';
 import '@ckasa/ui/base.css';
 import './web.css';
 import { A, api, SessionContext, usePath } from './lib.tsx';
@@ -52,7 +52,7 @@ function App() {
     <LangContext value={{ lang, setLang }}>
       <SessionContext value={{ me, setMe, refresh }}>
         <header className="top">
-          <A href="/" className="brand"><img src="/icon.svg" alt="" width="36" height="36" /><b className="head">建傘</b><span className="num">CKasa</span></A>
+          <A href="/" className="brand"><Logo /><b className="head">建傘</b><span className="num">CKasa</span></A>
           <nav>
             {me && me.role !== 'student' && <A href="/admin" aria-current={root === 'admin' ? 'page' : undefined}><Icon name="tool" size={20} /><span>{t('管理', 'Office')}</span></A>}
             <A href={me === null ? '/login' : '/me'} aria-current={root === 'me' ? 'page' : undefined}><Icon name="user" size={20} /><span>{me === null ? t('登入', 'Sign in') : t('我的', 'Me')}</span></A>

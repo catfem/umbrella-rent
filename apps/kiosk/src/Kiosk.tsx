@@ -268,16 +268,17 @@ const Cancel = ({ send, label }: { send: Send; label?: string }) => {
   return <button type="button" className="cancel" onClick={() => send({ i: 'cancel' })}>{label ?? t('取消', 'Cancel')}</button>;
 };
 
-export function Kiosk({ state, send }: { state: KioskState | null; send: Send }) {
-  const [lang, setLang] = useState<Lang>('zh');
+export function Kiosk({ state, send, home = 'zh' }: { state: KioskState | null; send: Send; home?: Lang }) {
+  const [lang, setLang] = useState<Lang>(home);
+  useEffect(() => setLang(home), [home]);
   const now = useNow(state);
   const screen = state?.screen;
-  // The next person starts in Chinese again
+  // The next person starts in the station's own language again
   useEffect(() => {
-    if (lang === 'zh' || screen?.s !== 'idle') return;
-    const t = setTimeout(() => setLang('zh'), 45_000);
+    if (lang === home || screen?.s !== 'idle') return;
+    const t = setTimeout(() => setLang(home), 45_000);
     return () => clearTimeout(t);
-  }, [lang, screen]);
+  }, [lang, home, screen]);
 
   let body: ReactNode;
   if (!state || !screen) body = <main className="sheet center"><h1>{lang === 'zh' ? '準備中…' : 'Starting…'}</h1></main>;

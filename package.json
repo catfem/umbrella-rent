@@ -21,7 +21,8 @@
     "build": "node scripts/build.mjs",
     "test": "vitest run",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "e2e": "node scripts/e2e.mjs"
+    "e2e": "node scripts/e2e.mjs",
+    "demo": "npm run build -w @ckasa/demo && node scripts/demo-check.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

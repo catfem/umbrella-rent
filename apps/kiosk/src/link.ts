@@ -1,7 +1,7 @@
-import type { KioskIntent, KioskState } from '@ckasa/core';
+import type { KioskIntent, KioskState, Lang } from '@ckasa/core';
 
 /** The station agent on this same machine decides everything. We draw, and pass on what is touched. The demo swaps this file. */
-export function connect(onState: (s: KioskState | null) => void): { send(i: KioskIntent): void; close(): void } {
+export function connect(onState: (s: KioskState | null) => void, _onHome: (l: Lang) => void): { send(i: KioskIntent): void; close(): void } {
   let ws: WebSocket;
   let retry: ReturnType<typeof setTimeout>;
   let stop = false;

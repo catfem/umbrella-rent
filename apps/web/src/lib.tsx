@@ -22,6 +22,30 @@ export function A({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & {
   }} />;
 }
 
+/** Lasts until the tab closes, through signing in and back. Where the browser blocks storage, until the page does. */
+const kept = new Map<string, string>();
+export const keep = {
+  get(k: string): string | null {
+    try {
+      return sessionStorage.getItem(k) ?? kept.get(k) ?? null;
+    } catch {
+      return kept.get(k) ?? null;
+    }
+  },
+  set(k: string, v: string): void {
+    kept.set(k, v);
+    try {
+      sessionStorage.setItem(k, v);
+    } catch { /* memory will do */ }
+  },
+  drop(k: string): void {
+    kept.delete(k);
+    try {
+      sessionStorage.removeItem(k);
+    } catch { /* nothing to drop */ }
+  },
+};
+
 // --- who is signed in ---
 
 export interface Session {

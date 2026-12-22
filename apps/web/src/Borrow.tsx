@@ -4,13 +4,13 @@ import {
   type Me, type ModelOption, type PublicStatus, type RentalView, type ReportKind,
 } from '@ckasa/core';
 import { Icon, OpenUmbrella, Rack, Umbrella, useLang } from '@ckasa/ui';
-import { A, api, go, nav, Problem, useAction, useNow, useSession } from './lib.tsx';
+import { A, api, go, keep, nav, Problem, useAction, useNow, useSession } from './lib.tsx';
 
 interface Pass { station: string; presence: string; expiresAt: number }
 const KEY = 'pass';
 const loadPass = (station: string): Pass | null => {
   try {
-    const p = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Pass | null;
+    const p = JSON.parse(keep.get(KEY) ?? 'null') as Pass | null;
     return p && p.station === station && p.expiresAt > Date.now() ? p : null;
   } catch {
     return null;
@@ -25,7 +25,7 @@ function redeem(url: string): Promise<Pass> | null {
   if (!p) {
     p = api.presence(link.proof).then((r) => {
       const pass = { station: r.station, presence: r.presence, expiresAt: r.expiresAt };
-      sessionStorage.setItem(KEY, JSON.stringify(pass));
+      keep.set(KEY, JSON.stringify(pass));
       return pass;
     });
     spent.set(url, p);
@@ -101,7 +101,7 @@ export function Borrow({ station }: { station: string }) {
     try {
       const r = await api.borrow(station, modelId, pass!.presence);
       setTaking({ rental: r.rental, slot: r.slot, until: Date.now() + r.pickupSeconds * 1000, done: null });
-      sessionStorage.removeItem(KEY);
+      keep.drop(KEY);
     } catch (e) {
       if (e instanceof ApiError && (e.code === 'presence_expired' || e.code === 'presence_required')) setPass(null);
       if (e instanceof ApiError && e.code === 'model_unavailable') setOptions((await api.options(station)).options);

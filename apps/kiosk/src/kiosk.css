@@ -1,6 +1,8 @@
-/* A 7 inch portrait touch screen, 720 x 1280, read at arm's length. One theme: it hangs under its own light. */
+/* A 7 inch portrait touch screen, 720 x 1280, read at arm's length. One theme: it hangs under its own light,
+   whatever the Pi's desktop is set to. */
+:root { color-scheme: light !important; }
 .kiosk {
-  color-scheme: light; height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: #e3eaea; color: #17262b;
+  height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; background: #e3eaea; color: #17262b;
   font-size: 26px; line-height: 1.45; user-select: none; -webkit-user-select: none; touch-action: manipulation; container-type: inline-size;
 }
 .kiosk header { display: flex; align-items: center; gap: 22px; padding: 14px 16px 14px 28px; background: var(--deep); color: #eef4f3; }
