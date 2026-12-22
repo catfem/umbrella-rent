@@ -33,23 +33,26 @@ export function Scene({ sky, raining, className }: { sky: Sky; raining: boolean;
   const id = `sky-${sky}`;
   return (
     <div className={`scene ${className ?? ''}`} style={{ background: top }} aria-hidden="true">
-      <svg viewBox="0 0 1200 560" preserveAspectRatio="xMidYMax slice">
+      <svg viewBox="-620 0 2440 560" preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor={top} />
+            {/* flat at the top, so the page can carry the sky on upwards without a seam */}
+            <stop offset=".22" stopColor={top} />
             <stop offset="1" stopColor={low} />
           </linearGradient>
         </defs>
-        <rect width="1200" height="560" fill={`url(#${id})`} />
+        <rect x="-620" width="2440" height="560" fill={`url(#${id})`} />
         {/* the city, far off */}
         <g fill={night ? '#173740' : '#5d7f86'} opacity={night ? 1 : 0.45}>
-          {[[0, 322, 74], [74, 286, 56], [130, 336, 60], [206, 262, 48], [254, 318, 96], [350, 290, 66], [416, 330, 60], [718, 312, 76], [794, 268, 58], [852, 326, 64], [930, 246, 54], [984, 300, 90], [1074, 276, 62], [1136, 318, 64]].map(([x, y, w]) => <path key={x} d={`M${x} ${y}h${w}V482h-${w}z`} />)}
+          {[[0, 322, 74], [74, 286, 56], [130, 336, 60], [206, 262, 48], [254, 318, 96], [350, 290, 66], [416, 330, 60], [718, 312, 76], [794, 268, 58], [852, 326, 64], [930, 246, 54], [984, 300, 90], [1074, 276, 62], [1136, 318, 64], [1200, 340, 82], [1282, 290, 60], [1342, 326, 90], [1432, 270, 56], [1488, 316, 110], [1598, 296, 62], [1660, 336, 160], [-620, 330, 120], [-500, 290, 66], [-434, 320, 90], [-344, 262, 54], [-290, 308, 96], [-194, 338, 70], [-124, 296, 58], [-66, 326, 66]].map(([x, y, w]) => <path key={x} d={`M${x} ${y}h${w}V482h-${w}z`} />)}
           <path d="M938 246l12-26h14l12 26zM955 190h4v32h-4z" />
         </g>
         {/* trees either side */}
         <g fill={night ? '#12343a' : '#2d5f5c'}>
           <path d="M0 470V372c22-22 52-24 70-4 30-22 66 0 66 34 26 6 30 34 14 50v26z" />
           <path d="M1200 470V356c-26-20-60-14-72 10-34-12-62 14-56 42-24 8-28 34-10 48v22z" />
+          <path d="M1190 470V350c26-24 66-16 78 12 30-20 72-2 72 36 30-4 52 18 44 44 40-26 88 0 84 28zM1500 470c-12-46 36-78 72-58 14-40 72-44 90-8 34-10 60 16 54 42l104-20v44z" />
+          <path d="M10 470V366c-24-20-58-14-70 12-34-14-66 8-62 40-28 4-36 30-22 52zM-190 470c14-44-34-74-66-54-18-36-72-36-86 4-32-12-62 14-54 50zM-620 470v-66c30-22 72-8 78 26 24-8 46 14 40 40z" />
         </g>
         {/* the wings */}
         <path d="M130 300h940v182H130z" fill={brick} />
@@ -71,7 +74,7 @@ export function Scene({ sky, raining, className }: { sky: Sky; raining: boolean;
         <path d="M564 482v-45a36 36 0 0 1 72 0v45z" fill={night ? '#f3c46b' : '#1b3238'} />
         <path d="M504 482v-58a18 18 0 0 1 36 0v58zM660 482v-58a18 18 0 0 1 36 0v58z" fill={night ? '#c9913f' : '#27434a'} />
         {/* wet ground with the building in it */}
-        <path d="M0 482h1200v78H0z" fill={night ? '#10262c' : raining ? '#46656b' : '#7d9698'} />
+        <path d="M-620 482h2440v78H-620z" fill={night ? '#10262c' : raining ? '#46656b' : '#7d9698'} />
         <path d="M150 488h900l-24 26H174zM500 488h200l-10 46H510z" fill={brick} opacity={raining || night ? 0.38 : 0.14} />
         <path d="M564 488h72l-4 40h-64z" fill={night ? '#f3c46b' : stone} opacity=".35" />
       </svg>

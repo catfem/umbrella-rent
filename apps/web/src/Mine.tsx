@@ -79,46 +79,58 @@ export function Mine() {
 
   if (!me) return <main className="wide"><p className="wait">{t('載入中…', 'Loading…')}</p></main>;
   const nameOf = (code: string | null) => { const s = status?.stations.find((x) => x.code === code); return s ? pick(s) : code === 'OFFICE' ? t('學務處', 'Office') : code ?? ''; };
+  const card = me.cards[0];
   return (
     <main className="wide mine">
-      {me.active ? <Active r={me.active} status={status} /> : (
-        <section className="current none"><div><h1>{t(`${me.name}，現在沒有借傘`, `Hi ${me.name}. No umbrella out.`)}</h1><p>{t('在站點嗶學生證就能借。', 'Tap your student card at a station to borrow one.')}</p><A href="/" className="btn">{t('哪一站有傘', 'Find an umbrella')}</A></div></section>
-      )}
-      <Problem text={act.error} />
-      {me.needsStudentNo && <StudentNo />}
-      {me.owes > 0 && <p className="owes"><Icon name="alert" /><span>{t('未繳', 'You owe')} <b className="num">{money(me.owes, lang)}</b>{t('，請到學務處繳。', '. Pay at the Student Affairs Office.')}</span></p>}
-      <section className="settings">
-        <div>
-          <h2>{t('學生證', 'Student card')}</h2>
-          {me.cards.length > 0 ? (
-            <><p>{t(`${friendlyTime(me.cards[0]!.linkedAt, lang)} 綁定。嗶一下就能借。`, `Linked ${friendlyTime(me.cards[0]!.linkedAt, lang)}. Just tap to borrow.`)}</p>
-              <Confirm label={t('解除綁定', 'Unlink')} sure={t('解除後，這張卡就不能借傘了。卡片掉了就按這裡。', "This card won't borrow any more. Do this if you've lost it.")} busy={act.busy} onYes={() => act.run(async () => setMe((await api.unlinkCards()).me))} /></>
-          ) : <p>{t('還沒綁定。第一次在站點嗶卡時，掃描螢幕上的 QR code 就會綁好。', 'Not linked yet. Tap it at a station and scan the QR code that appears.')}</p>}
-        </div>
-        <div><h2>{t('密碼', 'PIN')}</h2>{me.studentNo ? <Pin has={me.hasPin} /> : <p>{t('先填學號才能設定。', 'Add your student number first.')}</p>}</div>
-        <div>
-          <h2>{t('帳號', 'Account')}</h2>
-          <p>{me.studentNo && <><span className="num">{me.studentNo}</span><br /></>}{me.className && t(`${me.className} 班 ${me.seat ?? ''} 號`, `Class ${me.className}, no. ${me.seat ?? ''}`)}{me.email && <><br />{me.email}</>}</p>
-          <button type="button" className="btn quiet" onClick={() => act.run(async () => { await api.logout(); setMe(null); go('/', true); })}>{t('登出', 'Sign out')}</button>
-        </div>
-      </section>
-      <section>
-        <h2>{t('借傘紀錄', 'Past loans')}</h2>
-        {hist && hist.rentals.length === 0 && <p>{t('還沒有紀錄。', 'Nothing yet.')}</p>}
-        <ul className="log">{hist?.rentals.map((r) => (
-          <li key={r.id}>
-            <i style={{ background: status?.models.find((m) => m.id === r.modelId)?.color }} />
-            <span><b className="num">{r.umbrella}</b> {nameOf(r.fromStation)}{r.toStation ? ` → ${nameOf(r.toStation)}` : ''}<small>{friendlyTime(r.startedAt, lang)}{r.returnedAt ? t(`，${duration(r.returnedAt - r.startedAt, lang)}`, `, ${duration(r.returnedAt - r.startedAt, lang)}`) : r.status === 'lost' ? t('，遺失', ', lost') : t('，使用中', ', out now')}</small></span>
-            <span className="num">{money(r.price + r.lateFee, lang)}</span>
-          </li>
-        ))}</ul>
-      </section>
-      {hist && hist.ledger.length > 0 && (
+      <div className="side">
         <section>
-          <h2>{t('費用', 'Money')}</h2>
-          <ul className="log">{hist.ledger.map((l) => <li key={l.id}><i /><span>{LEDGER[l.kind][lang === 'zh' ? 0 : 1]} {l.umbrella && <b className="num">{l.umbrella}</b>}<small>{friendlyTime(l.at, lang)}{l.note ? `, ${l.note}` : ''}</small></span><span className="num">{l.amount < 0 ? '−' : ''}NT${Math.abs(l.amount)}</span></li>)}</ul>
+          <div className={`sid${card ? '' : ' off'}`}>
+            <small>{t('數位學生證', 'Student card')}</small>
+            <b className="head">{me.name}</b>
+            <span>{me.studentNo && <span className="num">{me.studentNo}</span>}{me.className && <span>{t(`${me.className} 班 ${me.seat ?? ''} 號`, `Class ${me.className}, no. ${me.seat ?? ''}`)}</span>}</span>
+            <em>{card ? <><Icon name="check" size={18} />{t('嗶一下就能借', 'Just tap to borrow')}</> : t('還沒綁定', 'Not linked yet')}</em>
+          </div>
+          {card ? <Confirm label={t('卡片掉了，解除綁定', 'Lost it? Unlink')} sure={t('解除後，這張卡就不能借傘了。', "This card won't borrow any more.")} busy={act.busy} onYes={() => act.run(async () => setMe((await api.unlinkCards()).me))} />
+            : <p>{t('第一次在站點嗶卡時，掃描螢幕上的 QR code 就會綁好。', 'Tap it at a station and scan the QR code that appears. You only do this once.')}</p>}
         </section>
-      )}
+        <section><h2>{t('沒帶卡片時用的密碼', 'PIN, for days without your card')}</h2>{me.studentNo ? <Pin has={me.hasPin} /> : <p>{t('先填學號才能設定。', 'Add your student number first.')}</p>}</section>
+        <section>
+          <h2>{t('帳號', 'Account')}</h2>
+          {me.email && <p>{me.email}</p>}
+          <div className="row">
+            <button type="button" className="btn quiet" onClick={() => act.run(async () => { await api.logout(); setMe(null); go('/', true); })}>{t('登出', 'Sign out')}</button>
+            {me.role === 'student' && <Confirm label={t('刪除帳號', 'Delete my account')} busy={act.busy}
+              sure={t('姓名、學號、學生證綁定和密碼會立刻刪除，不能復原。', 'Your name, number, card link and PIN are deleted at once. This cannot be undone.')}
+              onYes={() => act.run(async () => { await api.erase(); setMe(null); go('/', true); })} />}
+          </div>
+          <p><A href="/privacy">{t('我們怎麼處理你的資料', 'How we handle your data')}</A></p>
+        </section>
+      </div>
+      <div className="main">
+        {me.active ? <Active r={me.active} status={status} /> : (
+          <section className="current none"><div><h1>{t('現在沒有借傘', 'No umbrella out')}</h1><p>{t('在站點嗶學生證就能借。', 'Tap your student card at a station to borrow one.')}</p><A href="/" className="btn">{t('哪一站有傘', 'Find an umbrella')}</A></div></section>
+        )}
+        <Problem text={act.error} />
+        {me.needsStudentNo && <StudentNo />}
+        {me.owes > 0 && <p className="owes"><Icon name="alert" /><span>{t('未繳', 'You owe')} <b className="num">{money(me.owes, lang)}</b>{t('，請到學務處繳。', '. Pay at the Student Affairs Office.')}</span></p>}
+        <section>
+          <h2>{t('借傘紀錄', 'Past loans')}</h2>
+          {hist && hist.rentals.length === 0 && <p className="fine">{t('還沒有紀錄。', 'Nothing yet.')}</p>}
+          <ul className="log">{hist?.rentals.map((r) => (
+            <li key={r.id}>
+              <i style={{ background: status?.models.find((m) => m.id === r.modelId)?.color }} />
+              <span><b className="num">{r.umbrella}</b> {nameOf(r.fromStation)}{r.toStation ? ` → ${nameOf(r.toStation)}` : ''}<small>{friendlyTime(r.startedAt, lang)}{r.returnedAt ? t(`，${duration(r.returnedAt - r.startedAt, lang)}`, `, ${duration(r.returnedAt - r.startedAt, lang)}`) : r.status === 'lost' ? t('，遺失', ', lost') : t('，使用中', ', out now')}</small></span>
+              <span className="num">{money(r.price + r.lateFee, lang)}</span>
+            </li>
+          ))}</ul>
+        </section>
+        {hist && hist.ledger.length > 0 && (
+          <section>
+            <h2>{t('費用', 'Money')}</h2>
+            <ul className="log">{hist.ledger.map((l) => <li key={l.id}><i /><span>{LEDGER[l.kind][lang === 'zh' ? 0 : 1]} {l.umbrella && <b className="num">{l.umbrella}</b>}<small>{friendlyTime(l.at, lang)}{l.note ? `, ${l.note}` : ''}</small></span><span className="num">{l.amount < 0 ? '−' : ''}NT${Math.abs(l.amount)}</span></li>)}</ul>
+          </section>
+        )}
+      </div>
     </main>
   );
 }

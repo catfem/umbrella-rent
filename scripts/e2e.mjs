@@ -185,7 +185,7 @@ try {
   for (const tab of ['loans', 'umbrellas', 'stations', 'students', 'settings']) {
     step = `office ${tab}`;
     await a.goto(`${web}/admin/${tab}`);
-    await a.waitForSelector(tab === 'stations' ? '.unit-card .rack' : tab === 'settings' ? '.model' : '.rows li');
+    await a.waitForSelector(tab === 'stations' ? '.unit-card .rack' : tab === 'settings' ? '.model' : '.list tbody tr');
     await shot(a, `admin-${tab}`, true);
     await wide(a, tab);
   }
@@ -198,8 +198,8 @@ try {
   step = 'office takes a payment';
   await a.goto(`${web}/admin/students`);
   await a.fill('#s-search', '11301001');
-  await wait('one student', async () => (await a.locator('.rows > li').count()) === 1);
-  await a.locator('.rows .who').click();
+  await wait('one student', async () => (await a.locator('.list tbody tr').count()) === 1);
+  await a.locator('.list .who').click();
   await a.waitForSelector('.person #pay');
   await shot(a, 'admin-person', true);
   await a.fill('#pay', '10');

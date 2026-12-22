@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { friendlyTime, reportText, type ReportKind, type UmbrellaStatus } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
 import { Confirm, Problem, useAction, useStatus } from '../lib.tsx';
+import { List } from '../List.tsx';
 import { adm, useData } from './Admin.tsx';
 
 interface Row { id: string; label: string; modelId: string; status: UmbrellaStatus; station: string | null; slot: number | null; loans: number; beacon: string | null; note: string; seenStation: string | null; seenAt: number | null; tags: number; reports: string | null }
@@ -31,6 +32,7 @@ export function Umbrellas() {
     return `${letter}${String(max + 1).padStart(3, '0')}`;
   };
   const start = (withTag = '') => { const m = models[0]?.id ?? 'basic'; setForm({ label: nextLabel(m), modelId: m, beacon: '' }); setTag(withTag); };
+  const model = (u: Row) => models.find((x) => x.id === u.modelId);
   const change = (u: Row, patch: object) => act.run(async () => { await adm('PATCH', `umbrellas/${u.id}`, patch); await reload(); });
   return (
     <>
@@ -54,36 +56,41 @@ export function Umbrellas() {
         <input id="u-search" className="search" type="search" placeholder={t('找傘號', 'Find a label')} aria-label={t('找傘號', 'Find a label')} value={q} onChange={(e) => setQ(e.target.value)} />
         <div className="chips" role="radiogroup">{(['', 'docked', 'rented', 'maintenance', 'missing', 'storage'] as const).map((s) => <button key={s} type="button" role="radio" aria-checked={only === s} onClick={() => setOnly(s)}>{s ? STATUS[s][lang === 'zh' ? 0 : 1] : t('全部', 'All')} <span className="num">{s ? (data?.umbrellas ?? []).filter((u) => u.status === s).length : data?.umbrellas.length ?? 0}</span></button>)}</div>
       </div>
-      <ul className="rows">{rows.map((u) => {
-        const m = models.find((x) => x.id === u.modelId);
-        return (
-          <li key={u.id}>
-            <i className="dot" style={{ background: m?.color }} />
-            <div className="grow">
-              <b className="num">{u.label}</b> {m && pick(m)}{t('，', ', ')}{STATUS[u.status][lang === 'zh' ? 0 : 1]}{u.station && ` ${station(u.station)} ${t(`${u.slot} 號`, `slot ${u.slot}`)}`}
-              <small>{t(`借過 ${u.loans} 次`, `${u.loans} loans`)}{u.tags < 4 && t(`，只登記 ${u.tags} 面標籤`, `, ${u.tags} of 4 tags`)}{u.note && `, ${u.note}`}</small>
-              {u.reports && <small className="bad"><Icon name="tool" size={16} />{u.reports.split(',').map((k) => reportText(k as ReportKind, lang)).join(t('、', ', '))}</small>}
-              {u.seenStation && <small><Icon name="signal" size={16} />{t(`最後在${station(u.seenStation)}附近，${friendlyTime(u.seenAt!, lang)}`, `Last heard near ${station(u.seenStation)}, ${friendlyTime(u.seenAt!, lang)}`)}</small>}
-              {open === u.id && (
-                <div className="more">
-                  <form className="row" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await adm('POST', `umbrellas/${u.id}/tags`, { tag }); setTag(''); await reload(); }); }}>
-                    <input id={`t-${u.id}`} list="tags2" aria-label={t('加一面標籤', 'Add a tag')} placeholder={t('加一面標籤 04…', 'Add a tag 04…')} value={tag} onChange={(e) => setTag(e.target.value)} required /><datalist id="tags2">{unknown.map((x) => <option key={x.tag} value={x.tag} />)}</datalist>
-                    <button className="btn quiet" disabled={act.busy}>{t('加上', 'Add')}</button>
-                  </form>
-                  <label>{t('換款式', 'Change model')}<select id={`m-${u.id}`} value={u.modelId} onChange={(e) => change(u, { modelId: e.target.value })}>{models.map((x) => <option key={x.id} value={x.id}>{pick(x)}</option>)}</select></label>
-                  <Confirm busy={act.busy} label={t('報廢', 'Retire')} sure={t(`${u.label} 會從清單移除，紀錄保留。`, `${u.label} leaves the list. Its history stays.`)} onYes={() => change(u, { status: 'retired' })} />
-                </div>
-              )}
-            </div>
-            <div className="acts">
-              {u.status === 'maintenance' && <button type="button" className="btn" disabled={act.busy} onClick={() => change(u, { status: u.station ? 'docked' : 'storage' })}>{t('修好了', 'Repaired')}</button>}
-              {u.status === 'docked' && <button type="button" className="btn quiet" disabled={act.busy} onClick={() => change(u, { status: 'maintenance' })}>{t('送修', 'Needs repair')}</button>}
-              <button type="button" className="btn quiet" aria-expanded={open === u.id} onClick={() => { setOpen(open === u.id ? null : u.id); setTag(''); }}>{t('更多', 'More')}</button>
-            </div>
-          </li>
-        );
-      })}</ul>
-      {data && rows.length === 0 && <p className="empty">{t('沒有符合的傘。', 'No umbrellas match.')}</p>}
+      <List rows={data ? rows : undefined} empty={t('沒有符合的傘。', 'No umbrellas match.')}
+        cols={[
+          { head: t('傘號', 'Label'), main: true, cell: (u) => <><i className="dot" style={{ background: model(u)?.color }} /><b className="num">{u.label}</b></> },
+          { head: t('款式', 'Model'), cell: (u) => { const m = model(u); return m && pick(m); } },
+          {
+            head: t('狀態', 'Status'), cell: (u) => (
+              <>
+                {u.status === 'missing' || u.status === 'lost' || u.status === 'maintenance' ? <span className="bad">{STATUS[u.status][lang === 'zh' ? 0 : 1]}</span> : STATUS[u.status][lang === 'zh' ? 0 : 1]}
+                {u.reports && <small><Icon name="tool" size={16} />{u.reports.split(',').map((k) => reportText(k as ReportKind, lang)).join(t('、', ', '))}</small>}
+                {u.seenStation && <small><Icon name="signal" size={16} />{t(`最後在${station(u.seenStation)}附近，${friendlyTime(u.seenAt!, lang)}`, `Last heard near ${station(u.seenStation)}, ${friendlyTime(u.seenAt!, lang)}`)}</small>}
+              </>
+            ),
+          },
+          { head: t('位置', 'Where'), cell: (u) => u.station && `${station(u.station)} ${t(`${u.slot} 號`, `slot ${u.slot}`)}` },
+          { head: t('借過', 'Loans'), num: true, tell: true, cell: (u) => u.loans },
+          { head: t('標籤', 'Tags'), num: true, tell: true, cell: (u) => (u.tags < 4 ? <span className="bad">{u.tags}/4</span> : '4/4') },
+          { head: t('備註', 'Note'), cell: (u) => u.note },
+        ]}
+        acts={(u) => (
+          <>
+            {u.status === 'maintenance' && <button type="button" className="btn" disabled={act.busy} onClick={() => change(u, { status: u.station ? 'docked' : 'storage' })}>{t('修好了', 'Repaired')}</button>}
+            {u.status === 'docked' && <button type="button" className="btn quiet" disabled={act.busy} onClick={() => change(u, { status: 'maintenance' })}>{t('送修', 'Needs repair')}</button>}
+            <button type="button" className="btn quiet" aria-expanded={open === u.id} onClick={() => { setOpen(open === u.id ? null : u.id); setTag(''); }}>{t('更多', 'More')}</button>
+          </>
+        )}
+        detail={(u) => open === u.id && (
+          <div className="more">
+            <form className="row" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await adm('POST', `umbrellas/${u.id}/tags`, { tag }); setTag(''); await reload(); }); }}>
+              <input id={`t-${u.id}`} list="tags2" aria-label={t('加一面標籤', 'Add a tag')} placeholder={t('加一面標籤 04…', 'Add a tag 04…')} value={tag} onChange={(e) => setTag(e.target.value)} required /><datalist id="tags2">{unknown.map((x) => <option key={x.tag} value={x.tag} />)}</datalist>
+              <button className="btn quiet" disabled={act.busy}>{t('加上', 'Add')}</button>
+            </form>
+            <label className="inline">{t('款式', 'Model')}<select id={`m-${u.id}`} value={u.modelId} onChange={(e) => change(u, { modelId: e.target.value })}>{models.map((x) => <option key={x.id} value={x.id}>{pick(x)}</option>)}</select></label>
+            <Confirm busy={act.busy} label={t('報廢', 'Retire')} sure={t(`${u.label} 會從清單移除，紀錄保留。`, `${u.label} leaves the list. Its history stays.`)} onYes={() => change(u, { status: 'retired' })} />
+          </div>
+        )} />
     </>
   );
 }

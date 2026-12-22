@@ -90,7 +90,7 @@ export function Stations() {
         </div>
       )}
       {adding && <StationForm isNew value={{ ...BLANK, sort: status?.stations.length ?? 0 }} busy={act.busy} onCancel={() => setAdding(false)} onSave={(v) => act.run(async () => { const r = await adm<{ secret: string }>('POST', 'stations', v); setSecret({ code: v.code, secret: r.secret }); setAdding(false); })} />}
-      {(status?.stations ?? []).map((s) => <One key={s.code} code={s.code} onSecret={(code, sec) => { setSecret({ code, secret: sec }); scrollTo(0, 0); }} />)}
+      <div className="units">{(status?.stations ?? []).map((s) => <One key={s.code} code={s.code} onSecret={(code, sec) => { setSecret({ code, secret: sec }); scrollTo(0, 0); }} />)}</div>
     </>
   );
 }

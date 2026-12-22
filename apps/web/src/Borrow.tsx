@@ -141,6 +141,7 @@ export function Borrow({ station }: { station: string }) {
   else if (!online) body = <p className="lead">{errorText('station_offline', lang)}</p>;
   else body = (
     <>
+      {s && status && <Rack slots={s.slots} models={status.models} />}
       <ul className="choices">
         {(options ?? []).map((o) => {
           const m = model(o.modelId);

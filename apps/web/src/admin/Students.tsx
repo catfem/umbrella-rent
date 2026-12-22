@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ApiError, duration, friendlyTime, money, type LedgerLine, type Me, type RentalView, type Role, type UserStatus } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
 import { Confirm, nav, Problem, useAction, useSession } from '../lib.tsx';
+import { List } from '../List.tsx';
 import { adm, useData } from './Admin.tsx';
 
 interface Row { id: string; studentNo: string | null; name: string; className: string | null; seat: number | null; email: string | null; role: Role; status: UserStatus; hasPin: number; cards: number; owes: number; umbrella: string | null }
@@ -100,17 +101,23 @@ export function Students() {
         <label className="check"><input id="owing" type="checkbox" checked={owing} onChange={(e) => setOwing(e.target.checked)} />{t('只看未繳費', 'Only those who owe')}</label>
       </div>
       <Problem text={error} />
-      <ul className="rows">{data?.users.map((u) => (
-        <li key={u.id} className={who === u.id ? 'open' : ''}>
-          <button type="button" className="grow who" aria-expanded={who === u.id} onClick={() => setWho(who === u.id ? null : u.id)}>
-            <b>{u.name}</b> <span className="num">{u.studentNo}</span> {u.className}{u.role !== 'student' && <em>{ROLE[u.role][lang === 'zh' ? 0 : 1]}</em>}{u.status !== 'active' && <em className="bad">{u.status === 'suspended' ? t('暫停', 'Paused') : t('離校', 'Left')}</em>}
-            <small>{[u.umbrella && t(`借了 ${u.umbrella}`, `has ${u.umbrella}`), u.cards ? t('已綁卡', 'card linked') : t('未綁卡', 'no card')].filter(Boolean).join(t('，', ', '))}</small>
-          </button>
-          {u.owes > 0 && <b className="num">{money(u.owes, lang)}</b>}
-          {who === u.id && <Person id={u.id} onClose={() => setWho(null)} changed={reload} />}
-        </li>
-      ))}</ul>
-      {data?.users.length === 0 && <p className="empty">{owing ? t('沒有人欠款。', 'Nobody owes anything.') : t('找不到符合的學生。', 'No students match.')}</p>}
+      <List rows={data?.users} empty={owing ? t('沒有人欠款。', 'Nobody owes anything.') : t('找不到符合的學生。', 'No students match.')}
+        cols={[
+          {
+            head: t('姓名', 'Name'), main: true, cell: (u) => (
+              <button type="button" className="who" aria-expanded={who === u.id} onClick={() => setWho(who === u.id ? null : u.id)}>
+                <b>{u.name}</b>{u.role !== 'student' && <em>{ROLE[u.role][lang === 'zh' ? 0 : 1]}</em>}{u.status !== 'active' && <em className="bad">{u.status === 'suspended' ? t('暫停', 'Paused') : t('離校', 'Left')}</em>}
+              </button>
+            ),
+          },
+          { head: t('學號', 'Number'), num: true, cell: (u) => u.studentNo },
+          { head: t('班級', 'Class'), num: true, cell: (u) => u.className },
+          { head: t('座號', 'Seat'), num: true, tell: true, cell: (u) => u.seat },
+          { head: t('學生證', 'Card'), cell: (u) => (u.role !== 'student' && !u.cards ? null : u.cards ? t('已綁卡', 'linked') : <span className="soft">{t('未綁卡', 'not linked')}</span>) },
+          { head: t('手上的傘', 'Has'), cell: (u) => u.umbrella && <b className="num">{u.umbrella}</b> },
+          { head: t('未繳', 'Owes'), sum: true, cell: (u) => u.owes > 0 && <b>{money(u.owes, lang)}</b> },
+        ]}
+        detail={(u) => who === u.id && <Person id={u.id} onClose={() => setWho(null)} changed={reload} />} />
       {data?.users.length === 100 && <p className="fine">{t('只顯示前 100 位，請縮小搜尋範圍。', 'Showing the first 100. Narrow your search.')}</p>}
     </>
   );

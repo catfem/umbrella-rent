@@ -10,6 +10,7 @@ import { Home } from './Home.tsx';
 import { Login } from './Login.tsx';
 import { Mine } from './Mine.tsx';
 import { savedLang } from './platform.ts';
+import { Privacy } from './Privacy.tsx';
 
 const Admin = lazy(() => import('./admin/Admin.tsx'));
 
@@ -45,6 +46,7 @@ function App() {
     root === 's' && arg ? <Borrow station={arg} key={arg} /> :
     root === 'link' && arg ? <LinkCard code={arg} key={arg} /> :
     root === 'u' && arg ? <Report label={arg} key={arg} /> :
+    root === 'privacy' ? <Privacy /> :
     root === 'admin' ? <Suspense fallback={<p className="wait">{t('載入中…', 'Loading…')}</p>}><Admin tab={arg ?? ''} /></Suspense> :
     <main className="narrow"><h1>{t('沒有這一頁', 'No such page')}</h1><p><A href="/">{t('回到雨傘現況', 'See the umbrellas')}</A></p></main>;
 
@@ -64,5 +66,8 @@ function App() {
     </LangContext>
   );
 }
+
+// A page left open across an update asks for a file that is gone. Load the new page instead.
+addEventListener('vite:preloadError', () => location.reload());
 
 createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);

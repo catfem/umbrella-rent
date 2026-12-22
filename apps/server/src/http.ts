@@ -207,7 +207,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
       setHeaders: (res, path) => res.header('cache-control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'),
     });
     app.setNotFoundHandler((req, reply) => {
-      if (req.method !== 'GET' || /^\/(api|auth|station)\b/.test(req.url)) return reply.status(404).send({ error: 'not_found' });
+      if (req.method !== 'GET' || /^\/(api|auth|station|assets)\b/.test(req.url)) return reply.status(404).send({ error: 'not_found' });
       return reply.type('text/html').header('cache-control', 'no-cache').sendFile('index.html');
     });
   } else {

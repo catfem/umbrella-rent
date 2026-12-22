@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
+import { openBrowserAsync } from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { duration, friendlyTime, money, REPORT_KINDS, reportText, type LedgerLine, type RentalView } from '@ckasa/core';
+import { duration, friendlyTime, money, REPORT_KINDS, reportText, type LedgerLine, type Me, type RentalView } from '@ckasa/core';
 import { forgetPush } from '../../lib/notify.ts';
 import { api, BUILT_IN } from '../../lib/server.ts';
 import { buzz, useAction, useLang, useNow, useSession } from '../../lib/session.tsx';
@@ -65,6 +66,23 @@ function Pin() {
   );
 }
 
+/** The card they carry, as they know it */
+function StudentCard({ me }: { me: Me }) {
+  const { t } = useLang();
+  const linked = me.cards.length > 0;
+  return (
+    <View style={{ aspectRatio: 1.586, width: '100%', maxWidth: 380, padding: 20, borderRadius: 16, overflow: 'hidden', backgroundColor: linked ? '#fff' : '#f8f2e4', justifyContent: 'space-between', borderWidth: 1, borderColor: '#17262b22' }}>
+      <View style={{ position: 'absolute', right: -215, top: -74, width: 420, height: 240, transform: [{ rotate: '35deg' }], backgroundColor: linked ? '#cfe3e4' : '#e2d2b0' }} />
+      <T kind="small" color="#3f5358">{t('數位學生證', 'Student card')}</T>
+      <View>
+        <T kind="title" size={30} color="#17262b">{me.name}</T>
+        <T color="#17262b">{me.studentNo && <T kind="num" color="#17262b">{me.studentNo}  </T>}{me.className && t(`${me.className} 班 ${me.seat ?? ''} 號`, `Class ${me.className}, no. ${me.seat ?? ''}`)}</T>
+        <T bold color={linked ? '#0c6b48' : '#6b4600'} style={{ marginTop: 6 }}>{linked ? t('嗶一下就能借', 'Just tap to borrow') : t('還沒綁定', 'Not linked yet')}</T>
+      </View>
+    </View>
+  );
+}
+
 function Line({ color, title, sub, right }: { color: string; title: React.ReactNode; sub: string; right: string }) {
   const c = useColors();
   return (
@@ -94,7 +112,7 @@ export default function Mine() {
       <T kind="head">{t('設定', 'Settings')}</T>
       <Chips items={[{ id: 'zh', label: '中文' }, { id: 'en', label: 'English' }]} on={lang} pick={setLang} />
       {!BUILT_IN && <><T kind="small">{server}</T><Btn kind="quiet" label={t('換伺服器', 'Change server')} onPress={() => router.push('/server')} /></>}
-      {me && <Btn kind="quiet" busy={act.busy} label={t('登出', 'Sign out')} onPress={() => void act.run(async () => { await forgetPush(); await signOut(); })} />}
+      <Btn kind="quiet" label={t('我們怎麼處理你的資料', 'How we handle your data')} onPress={() => void openBrowserAsync(`${server}/privacy`)} />
     </Card>
   );
   return (
@@ -118,18 +136,17 @@ export default function Mine() {
             {me.needsStudentNo && <StudentNo />}
             {me.owes > 0 && <View style={{ flexDirection: 'row', gap: 12, alignItems: 'center', padding: 16, borderRadius: 14, backgroundColor: c.amberBg }}><Icon name="alert" color={c.amber} /><T color={c.amber} style={{ flex: 1 }}>{t(`未繳 ${money(me.owes, lang)}，請到學務處繳。`, `You owe ${money(me.owes, lang)}. Pay at the Student Affairs Office.`)}</T></View>}
             {me.role !== 'student' && <Btn kind="second" icon="tool" label={t('值班工具', 'Staff tools')} onPress={() => router.push('/staff')} />}
-            <Card>
-              <T kind="head">{t('學生證', 'Student card')}</T>
-              {me.cards.length > 0 ? (
-                <><T>{t(`${friendlyTime(me.cards[0]!.linkedAt, lang)} 綁定。嗶一下就能借。`, `Linked ${friendlyTime(me.cards[0]!.linkedAt, lang)}. Just tap to borrow.`)}</T>
-                  <Confirm busy={act.busy} label={t('解除綁定', 'Unlink')} sure={t('解除後，這張卡就不能借傘了。卡片掉了就按這裡。', "This card won't borrow any more. Do this if you've lost it.")} onYes={() => void act.run(async () => setMe((await api.unlinkCards()).me))} /></>
-              ) : <T>{t('還沒綁定。第一次在站點嗶卡時，掃描螢幕上的 QR code 就會綁好。', 'Not linked yet. Tap it at a station and scan the QR code that appears.')}</T>}
-              <Problem text={act.error} />
-            </Card>
+            <StudentCard me={me} />
+            {me.cards.length > 0
+              ? <Confirm busy={act.busy} label={t('卡片掉了，解除綁定', 'Lost it? Unlink')} sure={t('解除後，這張卡就不能借傘了。', "This card won't borrow any more.")} onYes={() => void act.run(async () => setMe((await api.unlinkCards()).me))} />
+              : <T>{t('第一次在站點嗶卡時，掃描螢幕上的 QR code 就會綁好。', 'Tap it at a station and scan the QR code that appears. You only do this once.')}</T>}
             <Pin />
             <Card>
               <T kind="head">{t('帳號', 'Account')}</T>
-              <View>{me.studentNo && <T kind="num" size={19}>{me.studentNo}</T>}{me.className && <T>{t(`${me.className} 班 ${me.seat ?? ''} 號`, `Class ${me.className}, no. ${me.seat ?? ''}`)}</T>}{me.email && <T kind="small">{me.email}</T>}</View>
+              {me.email && <T>{me.email}</T>}
+              <Problem text={act.error} />
+              <Btn kind="quiet" busy={act.busy} label={t('登出', 'Sign out')} onPress={() => void act.run(async () => { await forgetPush(); await signOut(); })} />
+              {me.role === 'student' && <Confirm busy={act.busy} label={t('刪除帳號', 'Delete my account')} sure={t('姓名、學號、學生證綁定和密碼會立刻刪除，不能復原。', 'Your name, number, card link and PIN are deleted at once. This cannot be undone.')} onYes={() => void act.run(async () => { await api.erase(); await signOut(); })} />}
             </Card>
           </>
         )}

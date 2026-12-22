@@ -98,8 +98,7 @@ export function Home() {
         </div>
       </section>
       <footer>
-        <p>{t('借傘紀錄只用來找傘和計費。學生證只讀卡號，而且加密保存，讀不到悠遊卡餘額。定位款只有在逾期或遺失時才會記錄位置。', 'Loan records are only used to find umbrellas and work out fees. We read just the number of your card, keep it scrambled, and never see your EasyCard balance. The Finder model only records where it is once it is late or lost.')}</p>
-        <p>{t('有問題請找學務處。', 'Questions? Ask at the Student Affairs Office.')}</p>
+        <p>{t('有問題請找學務處。', 'Questions? Ask at the Student Affairs Office.')} <A href="/privacy">{t('我們怎麼處理你的資料', 'How we handle your data')}</A></p>
       </footer>
     </main>
   );

@@ -18,7 +18,8 @@
   --deep: #17363d;
   --head: 'Noto Serif TC', 'Songti TC', 'Noto Serif CJK TC', serif;
   --num: 'Barlow Semi Condensed', 'Arial Narrow', 'Noto Sans TC', sans-serif;
-  --r: 14px;
+  --r: 16px;
+  --r-s: 10px;
 }
 * { box-sizing: border-box; min-width: 0; }
 html, body, #root { height: 100%; }
