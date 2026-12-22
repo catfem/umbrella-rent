@@ -57,7 +57,7 @@ const config: ExpoConfig = {
   plugins: [
     'expo-router',
     'expo-localization',
-    'expo-secure-store',
+    ['expo-secure-store', { faceIDPermission: false }],
     'expo-web-browser',
     ['expo-font', {}],
     ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 180, backgroundColor: '#17363d' }],

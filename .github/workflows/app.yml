@@ -15,9 +15,9 @@ on:
         default: ''
   push:
     tags: ['app-v*']
-    # A change to this file tries itself out. Tags are not held to the path.
+    # Changes to the build or to the app's native parts try themselves out. Tags are not held to the paths.
     branches: ['**']
-    paths: ['.github/workflows/app.yml']
+    paths: ['.github/workflows/app.yml', 'apps/mobile/app.config.ts', 'apps/mobile/package-lock.json']
 
 permissions:
   contents: read
