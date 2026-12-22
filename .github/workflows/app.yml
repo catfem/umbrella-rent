@@ -15,6 +15,9 @@ on:
         default: ''
   push:
     tags: ['app-v*']
+    # A change to this file tries itself out. Tags are not held to the path.
+    branches: ['**']
+    paths: ['.github/workflows/app.yml']
 
 permissions:
   contents: read
