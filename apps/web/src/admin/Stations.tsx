@@ -17,6 +17,7 @@ function One({ code, onSecret }: { code: string; onSecret: (code: string, secret
   const { status } = useStatus();
   const [no, setNo] = useState<number | null>(null);
   const [edit, setEdit] = useState<typeof BLANK | null>(null);
+  const [uid, setUid] = useState('');
   const act = useAction();
   if (!data) return <section className="unit-card"><Problem text={error} /></section>;
   const s = data.station;
@@ -47,6 +48,13 @@ function One({ code, onSecret }: { code: string; onSecret: (code: string, secret
           <button type="button" className="btn quiet" onClick={() => setEdit({ code, nameZh: s.nameZh, nameEn: s.nameEn, locationZh: s.locationZh, locationEn: s.locationEn, capacity: s.capacity, sort: status?.stations.findIndex((x) => x.code === code) ?? 0 })}>{t('改名稱與位置', 'Edit name and place')}</button>
           <Confirm busy={act.busy} label={t('換新金鑰', 'New station key')} sure={t('舊金鑰會立刻失效，站點要改用新的才能連線。', 'The old key stops working at once. The station needs the new one to reconnect.')} onYes={() => act.run(async () => onSecret(code, (await adm<{ secret: string }>('POST', `stations/${code}/secret`, {})).secret))} />
         </div>
+      )}
+      {edit && (
+        <form className="more" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await adm('POST', `stations/${code}/phone-tag`, { uid }); setUid(''); await reload(); }); }}>
+          <label>{t('手機感應貼紙的 UID（NTAG 424 DNA）', 'UID of the phone sticker (NTAG 424 DNA)')}<input id={`uid-${code}`} value={uid} required pattern="[0-9A-Fa-f]{14}" maxLength={14} placeholder="04…" onChange={(e) => setUid(e.target.value)} /></label>
+          <button className="btn quiet" disabled={act.busy}>{t('登記', 'Register')}</button>
+          {data.phoneTags.length > 0 && <p className="fine">{t('已登記：', 'Registered: ')}<span className="num">{data.phoneTags.map((x) => x.uid).join(', ')}</span></p>}
+        </form>
       )}
       {edit && <StationForm value={edit} busy={act.busy} onCancel={() => setEdit(null)} onSave={(v) => act.run(async () => { const { code: _c, ...body } = v; await adm('PATCH', `stations/${code}`, body); setEdit(null); await reload(); })} />}
     </section>

@@ -79,9 +79,10 @@ export function Overview() {
     const [, slot, code] = /^slot (\d+)(?:: (.*))?$/.exec(a.detail) ?? [];
     return [a.umbrella, nameOf(a.station), slot && t(`${slot} 號`, `slot ${slot}`), code && (FAULTS[code]?.[lang === 'zh' ? 0 : 1] ?? code)].filter(Boolean).join(t('，', ', '));
   };
+  const offline = data.stations.filter((s) => !s.linked);
   return (
     <>
-      <h1>{data.alerts.length ? t(`有 ${data.alerts.length} 件事要處理`, `${data.alerts.length} ${data.alerts.length === 1 ? 'thing needs' : 'things need'} you`) : t('一切正常', 'All is well')}</h1>
+      <h1>{data.alerts.length ? t(`有 ${data.alerts.length} 件事要處理`, `${data.alerts.length} ${data.alerts.length === 1 ? 'thing needs' : 'things need'} you`) : offline.length ? t(`${offline.map((s) => s.nameZh).join('、')}離線`, `${offline.map((s) => s.nameEn).join(', ')} ${offline.length === 1 ? 'is' : 'are'} offline`) : t('一切正常', 'All is well')}</h1>
       <Problem text={error ?? act.error} />
       {data.alerts.length > 0 && (
         <ul className="alerts">{data.alerts.map((a) => (
