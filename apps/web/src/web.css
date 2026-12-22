@@ -44,7 +44,7 @@ input[type=file] { padding: 14px; border: 1.5px dashed var(--line); border-radiu
 .confirm p { flex: 1 1 100%; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips button { min-height: 44px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 22px; background: var(--card); }
-.chips [aria-checked=true] { background: var(--deep); color: #fff; border-color: var(--deep); }
+.chips [aria-checked=true] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
 
 /* home */
 .hero { position: relative; min-height: clamp(400px, 56vh, 520px); display: flex; align-items: start; overflow: hidden; background: #24464f; color: #fff; }
