@@ -6,7 +6,8 @@ live, reminds people before an umbrella is due, and lets staff register umbrella
 ## Building it
 
 GitHub builds it: **Actions → Phone app → Run workflow**. (The button appears once the workflow is on the `main`
-branch. Pushing a tag such as `app-v1.0.0` starts it from any branch.) The files are at the bottom of the finished run.
+branch. Pushing a tag such as `app-v1.0.0` starts it from any branch,
+and so does a change to `.github/workflows/app.yml`.) The files are at the bottom of the finished run.
 
 | File | What it is |
 |---|---|
