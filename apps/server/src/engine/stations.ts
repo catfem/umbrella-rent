@@ -89,6 +89,7 @@ export class Stations {
       pickupSeconds: p.pickupSeconds, chooseSeconds: p.chooseSeconds,
       disabledSlots: this.ctx.db.all<{ no: number }>('SELECT no FROM slots WHERE station = ? AND disabled = 1', code).map((r) => r.no),
       models: models(this.ctx),
+      tagModels: Object.fromEntries(this.ctx.db.all<{ uid: string; m: string }>('SELECT t.uid, u.model_id AS m FROM tags t JOIN umbrellas u ON u.id = t.umbrella_id').map((r) => [r.uid, r.m])),
     };
   }
 

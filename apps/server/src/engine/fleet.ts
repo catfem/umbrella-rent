@@ -50,6 +50,7 @@ export class Fleet {
     if (owner) throw new AppError('conflict', 409, 'tag');
     this.ctx.db.run('INSERT INTO tags (uid, umbrella_id) VALUES (?, ?)', uid, umbrellaId);
     this.adopt(umbrellaId, uid);
+    this.ctx.emit({ type: 'catalog' });
     this.ctx.emit({ type: 'passes' });
   }
 
@@ -91,6 +92,7 @@ export class Fleet {
       this.ctx.audit(actor, 'umbrella.update', `${u.label} ${JSON.stringify(p)}`);
     });
     if (u.station) this.ctx.emit({ type: 'station', code: u.station });
+    if (p.modelId !== undefined) this.ctx.emit({ type: 'catalog' });
     this.ctx.emit({ type: 'passes' });
   }
 }

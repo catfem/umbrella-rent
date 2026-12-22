@@ -79,6 +79,19 @@ export class FrameParser {
   private buf: number[] = [];
   badFrames = 0;
 
+  /**
+   * The line has gone quiet. If we are still waiting, what looked like the start of a frame was
+   * noise, and the real one may be stuck behind it.
+   */
+  settle(): Frame[] {
+    const frames: Frame[] = [];
+    while (this.buf.length > 0) {
+      this.buf.shift();
+      frames.push(...this.push([]));
+    }
+    return frames;
+  }
+
   push(chunk: ArrayLike<number>): Frame[] {
     for (let i = 0; i < chunk.length; i++) this.buf.push(chunk[i]!);
     const frames: Frame[] = [];
