@@ -110,7 +110,7 @@ export type ErrorCode =
   | 'already_renting' | 'none_available' | 'model_unavailable' | 'suspended' | 'overdue' | 'owes_too_much'
   | 'station_offline' | 'station_unknown' | 'presence_required' | 'presence_expired'
   | 'bad_credentials' | 'pin_not_set' | 'locked_out' | 'weak_pin'
-  | 'domain_not_allowed' | 'student_no_mismatch' | 'student_no_taken' | 'not_on_roster'
+  | 'account_in_use' | 'domain_not_allowed' | 'student_no_mismatch' | 'student_no_taken' | 'not_on_roster'
   | 'card_taken' | 'link_expired' | 'station_full' | 'umbrella_unknown' | 'provider_unavailable';
 
 export class AppError extends Error {

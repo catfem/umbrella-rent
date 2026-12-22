@@ -330,6 +330,20 @@ export class Users {
     this.ctx.emit({ type: 'user', id: userId });
   }
 
+  /** At the student's own request. The loans stay for the statistics, with nobody's name on them. */
+  erase(userId: string): void {
+    const { db } = this.ctx;
+    const u = this.get(userId);
+    if (u.role !== 'student') throw new AppError('forbidden', 403);
+    if (db.get("SELECT 1 FROM rentals WHERE user_id = ? AND status IN ('reserved','active')", userId) || this.owes(userId) > 0) throw new AppError('account_in_use', 409);
+    db.tx(() => {
+      for (const t of ['cards', 'identities', 'sessions', 'push_tokens']) db.run(`DELETE FROM ${t} WHERE user_id = ?`, userId);
+      db.run("UPDATE users SET name = '已刪除', student_no = NULL, class_name = NULL, seat = NULL, email = NULL, pin_hash = NULL, activation_hash = NULL, status = 'left' WHERE id = ?", userId);
+      this.ctx.audit(null, 'user.erase', userId);
+    });
+    this.ctx.emit({ type: 'passes' });
+  }
+
   setRole(userId: string, role: Role, actor: string | null): void {
     this.ctx.db.run('UPDATE users SET role = ? WHERE id = ?', role, userId);
     this.ctx.audit(actor, 'user.role', `${userId} ${role}`);

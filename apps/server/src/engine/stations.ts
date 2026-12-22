@@ -143,9 +143,11 @@ export class Stations {
   /** Applies an event once. A resend gets the first answer back. */
   handle<K extends keyof StationEvents>(station: string, id: string, type: K, data: StationEvents[K]['in'], at: number): StationEvents[K]['out'] {
     const { db } = this.ctx;
+    const when = Math.min(at, this.ctx.now());
+    // These say how things are, not what happened: twice is harmless, and they come all day, so they aren't written down
+    if (type === 'snapshot' || type === 'beacons') return db.tx(() => this.apply(station, type, data, when)) as StationEvents[K]['out'];
     const done = db.get<{ result: string }>('SELECT result FROM station_events WHERE id = ?', id);
     if (done) return JSON.parse(done.result) as StationEvents[K]['out'];
-    const when = Math.min(at, this.ctx.now());
     return db.tx(() => {
       const result = this.apply(station, type, data, when);
       db.run('INSERT INTO station_events (id, station, type, result, at) VALUES (?, ?, ?, ?, ?)', id, station, type, JSON.stringify(result ?? null), this.ctx.now());

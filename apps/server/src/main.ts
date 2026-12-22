@@ -46,6 +46,7 @@ const wasOnline = new Map<string, boolean>();
 const timers = [
   every(60_000, () => engine.rentals.sweep()),
   every(60 * 60_000, backup),
+  every(24 * 60 * 60_000, () => engine.rentals.forget()),
   every(10_000, () => {
     for (const s of engine.status('').stations) {
       if (wasOnline.get(s.code) && !s.online) {

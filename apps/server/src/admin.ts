@@ -117,19 +117,8 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
     return { ok: true };
   });
 
-  /** Handed in at the office with no station working: hang it up later, the loan ends now. */
   app.post('/rentals/:id/return', async (req) => {
-    const { id } = Id.parse(req.params);
-    const r = db.get<RentalRow>("SELECT * FROM rentals WHERE id = ? AND status = 'active'", id);
-    if (!r) throw new AppError('not_found', 404);
-    db.tx(() => {
-      db.run("UPDATE rentals SET status = 'returned', returned_at = ?, to_station = 'OFFICE' WHERE id = ?", ctx.now(), id);
-      db.run("UPDATE umbrellas SET status = 'storage' WHERE id = ?", r.umbrella_id);
-      ctx.audit(actor(req), 'rental.return', id);
-    });
-    ctx.emit({ type: 'user', id: r.user_id });
-    ctx.emit({ type: 'passes' });
-    return { ok: true };
+    return rentals.returnedToOffice(Id.parse(req.params).id, actor(req));
   });
 
   app.get('/rentals.csv', async (req, reply) => {

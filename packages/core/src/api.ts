@@ -46,6 +46,7 @@ export function createApi(send: Transport, client: 'web' | 'app') {
     logout: () => call<{ ok: true }>('POST', '/api/auth/logout', {}),
 
     me: () => call<{ me: Me | null }>('GET', '/api/me'),
+    erase: () => call<{ me: null }>('DELETE', '/api/me', {}),
     setLang: (lang: Lang) => call('PATCH', '/api/me', { lang }),
     setStudentNo: (studentNo: string) => call<{ me: Me }>('POST', '/api/me/student-no', { studentNo }),
     setPin: (pin: string) => call<{ me: Me }>('POST', '/api/me/pin', { pin }),

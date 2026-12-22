@@ -19,7 +19,14 @@ export interface MemberDeps {
   readTap(e: string, c: string): { uid: string; counter: number } | null;
 }
 
-export const strict = { config: { rateLimit: { max: 20, timeWindow: '1 minute' } } };
+/**
+ * Signed in, everyone has their own allowance. Before that all we see is an address, and the whole
+ * school shares one: it has to fit every phone on campus the moment it starts to rain.
+ */
+const limit = (each: number, address: number) => ({ config: { rateLimit: { max: (req: FastifyRequest) => (req.user ? each : address), timeWindow: '1 minute' } } });
+export const strict = limit(20, 600);
+/** Passwords. Five wrong ones lock a student number, so this only slows down trying one on everybody. */
+const guessable = limit(20, 60);
 export const Client = z.enum(['web', 'app']).default('web');
 
 export function requireUser(req: FastifyRequest): UserRow {
@@ -45,14 +52,14 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
 
   app.get('/api/auth/options', async () => ({ google: providers.has('google'), tpsso: providers.has('tpsso'), demo: config.DEMO, emailDomain: config.SCHOOL_EMAIL_DOMAIN }));
 
-  app.post('/api/auth/pin', strict, async (req, reply) => {
+  app.post('/api/auth/pin', guessable, async (req, reply) => {
     const b = z.object({ studentNo: z.string().max(20), pin: z.string().max(12), client: Client }).parse(req.body);
     const u = users.checkPin(b.studentNo, b.pin);
     if (u.status === 'left') throw new AppError('suspended', 403);
     return signIn(reply, u, b.client);
   });
 
-  app.post('/api/auth/activate', strict, async (req, reply) => {
+  app.post('/api/auth/activate', guessable, async (req, reply) => {
     const b = z.object({ studentNo: z.string().max(20), code: z.string().max(12), pin: z.string().max(12), client: Client }).parse(req.body);
     return signIn(reply, users.activate(b.studentNo, b.code, b.pin), b.client);
   });
@@ -68,6 +75,11 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
   // --- me ---
 
   app.get('/api/me', async (req) => ({ me: req.user ? users.me(req.user.id) : null }));
+
+  app.delete('/api/me', strict, async (req) => {
+    users.erase(requireUser(req).id);
+    return { me: null };
+  });
 
   app.patch('/api/me', async (req) => {
     const u = requireUser(req);
@@ -119,7 +131,7 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
   // --- borrowing from a phone ---
 
   /** Trade the QR code or the phone tap for a pass that lasts long enough to sign in and choose. */
-  app.post('/api/presence', { config: { rateLimit: { max: 30, timeWindow: '1 minute' } } }, async (req) => {
+  app.post('/api/presence', strict, async (req) => {
     const b = z.union([
       z.object({ station: z.string().max(8), k: z.string().max(20) }),
       z.object({ e: z.string().length(32), c: z.string().length(16) }),

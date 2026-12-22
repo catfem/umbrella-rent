@@ -157,11 +157,88 @@ describe('when the hardware and the database disagree', () => {
 describe('damage', () => {
   it('takes a broken umbrella out of circulation until someone fixes it', () => {
     const id = w.engine.rentals.byTag(w.tag(1))!.id;
-    w.engine.rentals.report(id, w.a.id, 'broken_rib', '');
+    w.engine.rentals.report(id, null, 'broken_rib', '');
     expect(w.borrow(w.a.id).umbrella).toBe('A002');
     expect(w.engine.status('').stations[0]!.slots[0]!.state).toBe('disabled');
     w.engine.fleet.updateUmbrella(id, { status: 'docked' }, 'x');
     expect(w.borrow(w.b.id).umbrella).toBe('A001');
+  });
+});
+
+describe('who to believe about damage', () => {
+  it('keeps an umbrella its borrower called broken off the rack until it is fixed', () => {
+    w.borrow(w.a.id);
+    const id = w.engine.rentals.byTag(w.tag(1))!.id;
+    w.engine.rentals.report(id, w.a.id, 'wont_open', '');
+    w.ev('umbrella.returned', { slot: 1, tag: w.tag(1) });
+    expect(w.status('A001').status).toBe('maintenance');
+    w.engine.fleet.updateUmbrella(id, { status: 'docked' }, 'x');
+    expect(w.status('A001').status).toBe('docked');
+  });
+  it('lets one stranger move it to the back of the queue, and two take it out', () => {
+    const id = w.engine.rentals.byTag(w.tag(1))!.id;
+    w.engine.rentals.report(id, w.a.id, 'torn', '');
+    expect(w.status('A001').status).toBe('docked');
+    const o = w.engine.rentals.reserve(w.b.id, 'CK1', null, 'app');
+    expect(o.umbrella).toBe('A002');
+    w.engine.rentals.cancel(o.rentalId);
+    w.engine.rentals.report(id, w.b.id, 'torn', '');
+    expect(w.status('A001').status).toBe('maintenance');
+  });
+  it('still lends a dirty one', () => {
+    w.engine.rentals.report(w.engine.rentals.byTag(w.tag(1))!.id, null, 'dirty', '');
+    expect(w.borrow(w.a.id).umbrella).toBe('A001');
+  });
+});
+
+describe('handing in at the office', () => {
+  it('ends the loan on the same terms as a station', () => {
+    const o = w.borrow(w.a.id, 'storm');
+    w.clock.t += 3 * DAY;
+    // Due Wednesday 17:00, handed in on Friday morning: two school days begun
+    expect(w.engine.rentals.returnedToOffice(o.rentalId, 'x')).toMatchObject({ kind: 'returned', price: 10 });
+    expect(w.status('S001')).toEqual({ status: 'storage', station: null, slot: null });
+    expect(w.engine.users.me(w.a.id)).toMatchObject({ active: null });
+    expect(w.engine.users.owes(w.a.id)).toBeGreaterThan(10);
+  });
+  it('refunds one that had been declared lost', () => {
+    const o = w.borrow(w.a.id);
+    w.engine.rentals.declareLost(o.rentalId, w.a.id);
+    expect(w.engine.users.owes(w.a.id)).toBe(200);
+    w.engine.rentals.returnedToOffice(o.rentalId, 'x');
+    expect(w.engine.users.owes(w.a.id)).toBe(0);
+  });
+});
+
+describe('forgetting', () => {
+  it('erases a student who asks, once nothing is open', () => {
+    const o = w.borrow(w.a.id);
+    expect(code(() => w.engine.users.erase(w.a.id))).toBe('account_in_use');
+    w.ev('umbrella.returned', { slot: o.slot, tag: w.tag(1) });
+    w.engine.users.erase(w.a.id);
+    expect(w.engine.users.byStudentNo('11301001')).toBeUndefined();
+    expect(w.db.all('SELECT * FROM cards WHERE user_id = ?', w.a.id)).toEqual([]);
+    expect(JSON.stringify(w.db.all('SELECT * FROM users'))).not.toContain('陳柏翰');
+  });
+  it('drops loans after a year but not what is owed', () => {
+    w.borrow(w.a.id, 'storm');
+    w.clock.t += 10 * 60_000;
+    w.ev('umbrella.returned', { slot: 6, tag: w.tag(4) });
+    w.borrow(w.b.id);
+    w.clock.t += 366 * DAY;
+    w.engine.rentals.forget();
+    expect(w.db.all<{ user_id: string }>('SELECT user_id FROM rentals').map((r) => r.user_id)).toEqual([w.b.id]);
+    expect(w.engine.users.owes(w.a.id)).toBe(10);
+  });
+  it('removes a graduate completely when nothing is left to settle', () => {
+    w.borrow(w.a.id);
+    w.ev('umbrella.returned', { slot: 1, tag: w.tag(1) });
+    w.engine.users.setStatus(w.a.id, 'left', 'x');
+    w.engine.rentals.forget();
+    expect(w.db.get('SELECT 1 FROM users WHERE id = ?', w.a.id)).toBeDefined();
+    w.clock.t += 366 * DAY;
+    w.engine.rentals.forget();
+    expect(w.db.get('SELECT 1 FROM users WHERE id = ?', w.a.id)).toBeUndefined();
   });
 });
 

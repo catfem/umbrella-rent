@@ -212,6 +212,26 @@ describe('a station and a phone', () => {
   });
 });
 
+describe('a whole school behind one address', () => {
+  it('lets everyone look when it starts to rain, and still slows one person down', async () => {
+    for (let i = 0; i < 400; i++) expect((await call('GET', '/api/status')).status).toBe(200);
+    const [a, b] = [tokenFor(w.a.id), tokenFor(w.b.id)];
+    const report = (token: string) => call('POST', '/api/umbrellas/A001/report', { token, body: { kind: 'dirty' } });
+    for (let i = 0; i < 20; i++) expect((await report(a)).status).toBe(200);
+    expect((await report(a)).status).toBe(429);
+    expect((await report(b)).status).toBe(200);
+  });
+  it('slows down trying one PIN on every student', async () => {
+    const tries = await Promise.all(Array.from({ length: 70 }, (_, i) => call('POST', '/api/auth/pin', { body: { studentNo: String(11300100 + i), pin: '482913' } })));
+    expect(tries.filter((r) => r.status === 429)).toHaveLength(10);
+  });
+  it('forgets a student who asks', async () => {
+    const token = tokenFor(w.a.id);
+    expect((await call('DELETE', '/api/me', { token, body: {} })).json).toEqual({ me: null });
+    expect((await call('GET', '/api/me', { token })).json).toEqual({ me: null });
+  });
+});
+
 describe('the office', () => {
   it('is closed to students', async () => {
     const token = tokenFor(w.a.id);

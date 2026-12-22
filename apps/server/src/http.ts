@@ -42,7 +42,12 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
   const origin = new URL(config.PUBLIC_URL).origin;
 
   await app.register(cookie);
-  await app.register(rateLimit, { max: 300, timeWindow: '1 minute', allowList: (req) => !req.url.startsWith('/api') && !req.url.startsWith('/auth') });
+  // After the session is known, so that people are counted one by one and not by the school's shared address
+  await app.register(rateLimit, {
+    hook: 'preHandler', timeWindow: '1 minute', cache: 20_000,
+    max: (req) => (req.user ? 300 : 12_000), keyGenerator: (req) => req.user?.id ?? req.ip,
+    allowList: (req) => !/^\/(api|auth|station)\b/.test(req.url),
+  });
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });
 
   app.setErrorHandler((err: unknown, req, reply) => {
@@ -172,7 +177,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
 
   // --- stations ---
 
-  app.get('/station', { websocket: true, preValidation: async (req: FastifyRequest) => {
+  app.get('/station', { websocket: true, config: { rateLimit: { hook: 'onRequest', max: 120, keyGenerator: (req: FastifyRequest) => req.ip } }, preValidation: async (req: FastifyRequest) => {
     const [code, secret] = (req.headers.authorization ?? '').replace(/^Bearer /, '').split('.');
     if (!code || !secret || !stations.authenticate(code, secret)) throw new AppError('unauthorized', 401);
   } }, (socket, req) => {

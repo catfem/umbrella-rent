@@ -145,7 +145,11 @@ export class Link {
         clearTimeout(this.sending.timer);
         this.sending = null;
       }
-      this.outbox = this.outbox.filter((e) => e.id !== msg.id);
+      // Volatile messages are acknowledged too. They were never queued, so nothing has drained: a snapshot
+      // that answered its own acknowledgement would go round forever.
+      const rest = this.outbox.filter((e) => e.id !== msg.id);
+      if (rest.length === this.outbox.length) return;
+      this.outbox = rest;
       this.o.store.save(this.outbox);
       this.acks.get(msg.id)?.(msg.d);
       this.acks.delete(msg.id);

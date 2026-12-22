@@ -18,6 +18,7 @@ let station: Station;
 let networkUp: boolean;
 let dropAcks: boolean;
 let live: Wire | null;
+let said: string[];
 const memory = () => { let saved: QueuedEvent[] = []; return { load: () => saved, save: (e) => { saved = structuredClone(e); } } satisfies OutboxStore; };
 let store: OutboxStore;
 
@@ -33,7 +34,7 @@ function connect(): Wire {
     send: (d) => { if (dropAcks && d.includes('"t":"ack"')) return; if (ready) setTimeout(() => !end.gone && wire.onmessage?.(d), 0); else pending.push(d); },
     close: cut,
   });
-  wire.send = (d) => { if (!end.gone) server.message(d); };
+  wire.send = (d) => { said.push(d); if (!end.gone) server.message(d); };
   wire.close = cut;
   live = wire;
   setTimeout(() => { ready = true; wire.onopen?.(); for (const d of pending) wire.onmessage?.(d); }, 0);
@@ -48,7 +49,7 @@ const make = () => new Station({ code: 'CK1', slots: 8, bus, connect, store, now
 beforeEach(async () => {
   w = world();
   gateway = new Gateway(w.engine);
-  networkUp = true; dropAcks = false; live = null;
+  networkUp = true; dropAcks = false; live = null; said = [];
   store = memory();
   bus = new SimBus([1, 2, 3, 4, 5].map((n) => w.tag(n) as string | null).concat([null, null, null]), () => w.clock.t);
   station = make();
@@ -59,6 +60,23 @@ afterEach(() => { station.stop(); gateway.close(); });
 
 const CARD = '04A1B2C3';
 const active = (id = w.a.id) => w.engine.users.me(id).active;
+
+describe('when nothing happens', () => {
+  it('hardly says a word, and writes nothing to disk', async () => {
+    await flush();
+    said = [];
+    let saves = 0;
+    const save = store.save;
+    store.save = (e) => { saves++; save(e); };
+    for (let i = 0; i < 60; i++) { await station.tick(); await new Promise((r) => setTimeout(r, 2)); }
+    expect(said).toEqual([]);
+    // One look at the slots a minute, however long it stands there
+    for (let minute = 0; minute < 3; minute++) { w.clock.t += 61_000; await flush(12); }
+    expect(said.map((m) => (JSON.parse(m) as { m: string }).m)).toEqual(['snapshot', 'snapshot', 'snapshot']);
+    expect(saves).toBe(0);
+    expect(w.db.get('SELECT COUNT(*) AS n FROM station_events')).toEqual({ n: 0 });
+  });
+});
 
 describe('at the kiosk', () => {
   it('tap, pull, go: the free model needs no button', async () => {

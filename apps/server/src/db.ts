@@ -170,6 +170,9 @@ export const MIGRATIONS: string[] = [
   CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
   CREATE TABLE audit (id INTEGER PRIMARY KEY AUTOINCREMENT, actor TEXT, action TEXT NOT NULL, detail TEXT NOT NULL DEFAULT '', at INTEGER NOT NULL);
   `,
+  /* 2: did the report come from someone who has held the umbrella? */ `
+  ALTER TABLE reports ADD COLUMN trusted INTEGER NOT NULL DEFAULT 1;
+  `,
 ];
 
 export function migrate(db: Db): void {

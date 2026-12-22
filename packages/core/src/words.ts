@@ -28,6 +28,7 @@ const ERRORS: Record<ErrorCode | 'network', Pair> = {
   pin_not_set: ['還沒設定密碼，請先登入 App 設定。', 'No PIN yet. Sign in to the app and set one.'],
   locked_out: ['錯太多次，請 15 分鐘後再試。', 'Too many wrong tries. Wait 15 minutes.'],
   weak_pin: ['這組密碼太好猜，換一組 6 位數字。', 'That PIN is too easy to guess. Pick another 6 digits.'],
+  account_in_use: ['先還傘、繳清費用，才能刪除帳號。', 'Return your umbrella and pay what you owe first.'],
   domain_not_allowed: ['請用學校的 Google 帳號登入。', 'Use your school Google account.'],
   student_no_mismatch: ['學號和你的學校帳號對不起來，請再確認。', "That number doesn't match your school account. Check it again."],
   student_no_taken: ['這個學號已經有人使用，請到學務處處理。', 'That number is already in use. Ask at the Student Affairs Office.'],

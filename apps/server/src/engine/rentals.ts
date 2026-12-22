@@ -1,5 +1,5 @@
 import {
-  AppError, dueDate, maskName, MINUTE, schoolDaysLate,
+  AppError, DAY, dueDate, maskName, MINUTE, schoolDaysLate,
   type ErrorCode, type ModelOption, type RentalSource, type ReportKind, type ReturnReceipt, type TapResult, type UnlockOrder,
 } from '@ckasa/core';
 import { randomId } from '../platform.ts';
@@ -12,6 +12,8 @@ export interface UmbrellaRow {
   docked_at: number | null; loans: number; beacon: string | null; note: string;
   seen_station: string | null; seen_at: number | null; seen_rssi: number | null;
 }
+
+const KEEP_LOANS = 365 * DAY;
 
 interface ChooseSession { userId: string; station: string; source: RentalSource; expiresAt: number }
 
@@ -89,7 +91,7 @@ export class Rentals {
         `SELECT u.* FROM umbrellas u JOIN slots s ON s.station = u.station AND s.no = u.slot AND s.state = 'docked' AND s.disabled = 0
          WHERE u.station = ? AND u.model_id = ? AND u.status = 'docked'
            AND NOT EXISTS (SELECT 1 FROM rentals r WHERE r.umbrella_id = u.id AND r.status = 'reserved')
-         ORDER BY u.docked_at, u.slot LIMIT 1`, station, model.id);
+         ORDER BY EXISTS (SELECT 1 FROM reports p WHERE p.umbrella_id = u.id AND p.resolved_at IS NULL AND p.kind != 'dirty'), u.docked_at, u.slot LIMIT 1`, station, model.id);
       if (!u) throw new AppError('model_unavailable', 409);
       const p = this.ctx.policy();
       const dueAt = dueDate(now(), p.loanSchoolDays, p.dueHour, this.ctx.calendar());
@@ -174,9 +176,10 @@ export class Rentals {
         receipt = this.close(r, umb, station, slot, at);
       }
       db.run('UPDATE umbrellas SET station = NULL, slot = NULL WHERE station = ? AND slot = ? AND id != ?', station, slot, umb.id);
-      // A damaged umbrella stays damaged wherever it is hung
-      db.run("UPDATE umbrellas SET status = CASE status WHEN 'maintenance' THEN 'maintenance' WHEN 'retired' THEN 'maintenance' ELSE 'docked' END, docked_at = CASE WHEN station = ? AND slot = ? THEN docked_at ELSE ? END, station = ?, slot = ?, seen_station = NULL, seen_at = NULL, seen_rssi = NULL WHERE id = ?",
-        station, slot, at, station, slot, umb.id);
+      // A damaged umbrella stays damaged wherever it is hung, and one its borrower called broken waits for repair
+      const broken = db.get("SELECT 1 FROM reports WHERE umbrella_id = ? AND resolved_at IS NULL AND kind != 'dirty' AND trusted = 1", umb.id);
+      db.run("UPDATE umbrellas SET status = CASE WHEN ? OR status IN ('maintenance','retired') THEN 'maintenance' ELSE 'docked' END, docked_at = CASE WHEN station = ? AND slot = ? THEN docked_at ELSE ? END, station = ?, slot = ?, seen_station = NULL, seen_at = NULL, seen_rssi = NULL WHERE id = ?",
+        broken ? 1 : 0, station, slot, at, station, slot, umb.id);
       this.setSlot(station, slot, 'docked', null);
       db.run("UPDATE alerts SET cleared_at = ? WHERE umbrella_id = ? AND kind IN ('missing','forced_removal','beacon_seen') AND cleared_at IS NULL", now(), umb.id);
     });
@@ -187,7 +190,7 @@ export class Rentals {
     return receipt;
   }
 
-  private close(r: RentalRow, umb: UmbrellaRow, station: string, slot: number, atRaw: number): ReturnReceipt {
+  private close(r: RentalRow, umb: UmbrellaRow, station: string, slot: number | null, atRaw: number): ReturnReceipt {
     const { db } = this.ctx;
     const start = r.picked_up_at ?? r.created_at;
     const at = Math.max(atRaw, start);
@@ -209,6 +212,23 @@ export class Rentals {
       kind: 'returned', umbrella: umb.label, modelId: umb.model_id,
       name: maskName(this.users.get(r.user_id).name), minutes: Math.round((at - start) / MINUTE), price, lateFee,
     };
+  }
+
+  /** Handed in over the counter: hang it up later, the loan ends now, on the same terms as at a station. */
+  returnedToOffice(rentalId: string, actor: string): ReturnReceipt {
+    const { db, now } = this.ctx;
+    const r = db.get<RentalRow>("SELECT * FROM rentals WHERE id = ? AND status IN ('active','lost')", rentalId);
+    if (!r) throw new AppError('not_found', 404);
+    const umb = this.umbrella(r.umbrella_id);
+    const receipt = db.tx(() => {
+      const done = this.close(r, umb, 'OFFICE', null, now());
+      db.run("UPDATE umbrellas SET status = 'storage', seen_station = NULL, seen_at = NULL, seen_rssi = NULL WHERE id = ?", umb.id);
+      this.ctx.audit(actor, 'rental.return', rentalId);
+      return done;
+    });
+    this.ctx.emit({ type: 'notify', userId: r.user_id, kind: 'returned', data: { umbrella: umb.label, lateFee: receipt.lateFee } });
+    this.changed(r.from_station, r.user_id);
+    return receipt;
   }
 
   /** Gone from its slot with no loan behind it. */
@@ -255,14 +275,23 @@ export class Rentals {
     this.changed(r.from_station, r.user_id);
   }
 
+  /**
+   * Something is wrong with an umbrella. It leaves circulation at once when the word comes from
+   * someone who has had it in their hands: at the kiosk, staff, a recent borrower, or a second person.
+   * One report from afar only moves it to the back of the queue, or a prankster could empty the racks.
+   */
   report(umbrellaId: string, userId: string | null, kind: ReportKind, note: string): void {
     const { db, now } = this.ctx;
     const umb = this.umbrella(umbrellaId);
+    const trusted = userId === null || this.users.get(userId).role !== 'student'
+      || !!db.get("SELECT 1 FROM rentals WHERE umbrella_id = ? AND user_id = ? AND status != 'cancelled' AND created_at > ?", umbrellaId, userId, now() - 7 * DAY)
+      || !!db.get("SELECT 1 FROM reports WHERE umbrella_id = ? AND user_id != ? AND kind != 'dirty' AND resolved_at IS NULL", umbrellaId, userId);
     db.tx(() => {
       const same = db.get('SELECT 1 FROM reports WHERE umbrella_id = ? AND kind = ? AND resolved_at IS NULL', umbrellaId, kind);
-      if (!same) db.run('INSERT INTO reports (id, umbrella_id, user_id, kind, note, at) VALUES (?, ?, ?, ?, ?, ?)', randomId('rep'), umbrellaId, userId, kind, note.slice(0, 500), now());
-      // Out of circulation at once: nobody should be handed a broken umbrella. Dirt can wait.
-      if (kind !== 'dirty' && umb.status === 'docked') db.run("UPDATE umbrellas SET status = 'maintenance' WHERE id = ?", umbrellaId);
+      if (!same) db.run('INSERT INTO reports (id, umbrella_id, user_id, kind, note, at, trusted) VALUES (?, ?, ?, ?, ?, ?, ?)', randomId('rep'), umbrellaId, userId, kind, note.slice(0, 500), now(), trusted ? 1 : 0);
+      else if (trusted) db.run('UPDATE reports SET trusted = 1 WHERE umbrella_id = ? AND kind = ? AND resolved_at IS NULL', umbrellaId, kind);
+      // Dirt can wait
+      if (trusted && kind !== 'dirty' && umb.status === 'docked') db.run("UPDATE umbrellas SET status = 'maintenance' WHERE id = ?", umbrellaId);
     });
     this.ctx.emit({ type: 'alert', kind: 'damage', station: umb.station, detail: `${umb.label} ${kind}` });
     if (umb.station) this.ctx.emit({ type: 'station', code: umb.station });
@@ -309,6 +338,27 @@ export class Rentals {
     db.run('DELETE FROM codes WHERE expires_at < ?', now());
     db.run('DELETE FROM sessions WHERE expires_at < ?', now());
     db.run('DELETE FROM station_events WHERE at < ?', now() - 30 * 86_400_000);
+  }
+
+  /** Once a day: who borrowed what is forgotten after a year. What they paid or owe stays, as bare amounts. */
+  forget(): void {
+    const { db, now } = this.ctx;
+    const old = now() - KEEP_LOANS;
+    db.tx(() => {
+      const gone = "SELECT id FROM rentals WHERE status IN ('returned','cancelled') AND created_at < ?";
+      db.run(`UPDATE ledger SET rental_id = NULL WHERE rental_id IN (${gone})`, old);
+      db.run(`DELETE FROM notices WHERE rental_id IN (${gone})`, old);
+      db.run("DELETE FROM rentals WHERE status IN ('returned','cancelled') AND created_at < ?", old);
+      db.run('UPDATE reports SET user_id = NULL WHERE at < ?', old);
+      db.run('DELETE FROM audit WHERE at < ?', old);
+      // Graduated, nothing out, nothing owed, no loan left to explain
+      for (const u of db.all<{ id: string }>("SELECT id FROM users u WHERE status = 'left' AND NOT EXISTS (SELECT 1 FROM rentals r WHERE r.user_id = u.id)")) {
+        if (this.users.owes(u.id) !== 0) continue;
+        db.run('UPDATE reports SET user_id = NULL WHERE user_id = ?', u.id);
+        db.run('DELETE FROM ledger WHERE user_id = ?', u.id);
+        db.run('DELETE FROM users WHERE id = ?', u.id);
+      }
+    });
   }
 
   /** One alert when a rack runs empty or full, withdrawn by itself once someone has balanced it. */
