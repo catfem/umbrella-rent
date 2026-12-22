@@ -1,6 +1,9 @@
 import { ADDR_BROADCAST, ADDR_UNASSIGNED, Cmd, Light } from '@ckasa/core';
 import type { Bus } from './bus-types.ts';
 
+/** Stops the blinking. */
+export const endSetup = (bus: Bus): Promise<void> => bus.send(ADDR_BROADCAST, Cmd.SetupBegin, [0]);
+
 /**
  * Number the slots after building the station. Every slot blinks; press the switch at the back of
  * each throat from left to right, and each one takes the next number. Swapping a broken slot later
@@ -35,6 +38,6 @@ export async function setupSlots(bus: Bus, numbers: number[], say: (m: string) =
       break;
     }
   }
-  await bus.send(ADDR_BROADCAST, Cmd.SetupBegin, [0]);
+  await endSetup(bus);
   say('Done.');
 }

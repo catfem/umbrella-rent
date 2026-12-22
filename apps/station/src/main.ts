@@ -7,7 +7,7 @@ import WebSocket from 'ws';
 import type { Wire } from './link.ts';
 import { startScreen } from './screen-server.ts';
 import { openSerial, SerialBus } from './serial-bus.ts';
-import { setupSlots } from './setup.ts';
+import { endSetup, setupSlots } from './setup.ts';
 import { SimBus } from './sim-bus.ts';
 import { Station } from './station.ts';
 import { fileStore } from './store.ts';
@@ -48,6 +48,7 @@ async function main(): Promise<void> {
       await new Promise((r) => setTimeout(r, 200));
     }
     if (cmd === 'setup') {
+      for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(s, () => void endSetup(bus).finally(() => process.exit(130)));
       await setupSlots(bus, opt.only ? [Number(opt.only)] : Array.from({ length: slots }, (_, i) => i + 1), console.log);
     } else {
       for (const a of [...Array.from({ length: slots }, (_, i) => i + 1), ADDR_KIOSK]) {

@@ -23,6 +23,8 @@ export async function loadServer(): Promise<void> {
 }
 export const serverUrl = (): string | null => server;
 export const hasToken = (): boolean => token !== null;
+/** Tells whether somebody signed in or out while a request was on its way. */
+export const sameSession = (): (() => boolean) => { const t = token; return () => t === token; };
 export const whenSignedOut = (f: () => void) => { onSignedOut = f; };
 
 /** Accepts what people type: "umbrella.ck.tp.edu.tw", "192.168.1.5:8080", or a full address. */
@@ -56,6 +58,7 @@ function timed(url: string, init: RequestInit): Promise<Response> {
 
 const send: Transport = async (method, path, body) => {
   if (!server) throw new ApiError('network');
+  const same = sameSession();
   let res: Response;
   try {
     res = await timed(server + path, {
@@ -68,7 +71,7 @@ const send: Transport = async (method, path, body) => {
   }
   const json = (await res.json().catch(() => null)) as { error?: ErrorCode; detail?: unknown } | null;
   if (res.ok && json) return json;
-  if (res.status === 401 && token && json?.error === 'unauthorized') {
+  if (res.status === 401 && token && same() && json?.error === 'unauthorized') {
     await setToken(null);
     onSignedOut();
   }

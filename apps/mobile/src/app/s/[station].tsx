@@ -42,9 +42,11 @@ export default function Borrow() {
   }, [ready, pass]);
 
   const waiting = taking && !taking.done ? taking.rental.id : null;
+  // The slot has locked again by now. No answer means no network, and nobody should be stuck here.
+  const lost = Boolean(waiting) && now > (taking?.until ?? 0) + 6000;
   useEffect(() => {
     if (!waiting) return;
-    const back = BackHandler.addEventListener('hardwareBackPress', () => true);
+    const back = BackHandler.addEventListener('hardwareBackPress', () => !lost);
     const timer = setInterval(async () => {
       try {
         const { rental } = await api.rental(waiting);
@@ -56,7 +58,7 @@ export default function Borrow() {
       } catch { /* next second */ }
     }, 900);
     return () => { clearInterval(timer); back.remove(); };
-  }, [waiting, refresh]);
+  }, [waiting, lost, refresh]);
 
   const s = status?.stations.find((x) => x.code === station);
   const model = (id: string) => status?.models.find((m) => m.id === id);
@@ -79,7 +81,12 @@ export default function Borrow() {
         <T kind="num" size={190} color="#fff" allowFontScaling={false} accessibilityLabel={t(`${taking.slot} 號`, `Slot ${taking.slot}`)}>{taking.slot}</T>
         <View style={{ alignSelf: 'stretch', padding: 14, borderRadius: 18, backgroundColor: '#ffffff1f' }}><Rack slots={s.slots} models={status.models} take={taking.slot} /></View>
         <T color="#fff" size={19} center>{t('握住把手，往自己的方向拉', 'Hold the handle and pull it towards you')}</T>
-        <T kind="num" size={36} color="#fff" accessibilityRole="timer">{Math.max(0, Math.ceil((taking.until - now) / 1000))}</T>
+        {lost ? (
+          <View style={{ alignSelf: 'stretch', gap: 12 }}>
+            <T color="#fff" size={18} center>{t('連不上網路，還不知道結果。拉出來了就是借好了，沒拉出來就沒有借走。', "No connection, so we can't tell yet. If you pulled it out, it's yours. If not, nothing was borrowed.")}</T>
+            <Btn kind="light" label={t('看我的傘', 'See my umbrella')} onPress={() => { void refresh(); router.replace('/me'); }} />
+          </View>
+        ) : <T kind="num" size={36} color="#fff" accessibilityRole="timer">{Math.max(0, Math.ceil((taking.until - now) / 1000))}</T>}
       </SafeAreaView>
     );
   }
@@ -90,7 +97,7 @@ export default function Borrow() {
         <SafeAreaView style={{ flex: 1, padding: 24, gap: 14, alignItems: 'center' }}>
           <T kind="title" size={36} color="#fff" center style={{ marginTop: 24 }}>{t('借好了，路上小心', 'All yours. Stay dry!')}</T>
           <T color="#fff" size={18} center>{t(`${friendlyTime(taking.rental.dueAt, lang)} 前，還到任何一站`, `Return it to any station by ${friendlyTime(taking.rental.dueAt, lang)}`)}</T>
-          <Btn kind="light" icon="clock" label={t('到期前提醒我', 'Remind me before it is due')} onPress={() => { void allowNotices(lang).then(refresh).finally(() => router.replace('/me')); }} />
+          <Btn kind="light" icon="clock" label={t('到期前提醒我', 'Remind me before it is due')} onPress={() => { void allowNotices(taking.rental, lang).then(refresh).finally(() => router.replace('/me')); }} />
           <Btn kind="onDeep" label={t('不用，謝謝', 'No thanks')} onPress={() => router.replace('/me')} />
         </SafeAreaView>
         <OpenUmbrella color={model(taking.rental.modelId)?.color ?? '#c2a878'} style={{ position: 'absolute', bottom: -40, left: '-10%', width: '120%', aspectRatio: 640 / 420 }} />

@@ -16,8 +16,14 @@ if (Platform.OS !== 'web') {
  * Asked right after the first loan, when "remind me to bring it back" makes sense.
  * With push set up the server sends everything. Without it, the phone reminds by itself.
  */
-export async function allowNotices(lang: Lang): Promise<void> {
+export async function allowNotices(rental: RentalView, lang: Lang): Promise<void> {
   if (Platform.OS === 'web') return;
+  await askForNotices(lang);
+  // iPhones drop reminders set before permission was given, so set them now
+  await remind(rental, lang);
+}
+
+async function askForNotices(lang: Lang): Promise<void> {
   if (Platform.OS === 'android') await Notifications.setNotificationChannelAsync('loans', { name: lang === 'zh' ? '借還提醒' : 'Loan reminders', importance: Notifications.AndroidImportance.HIGH, lightColor: '#a63d2f' });
   let { granted, canAskAgain } = await Notifications.getPermissionsAsync();
   if (!granted && canAskAgain) ({ granted } = await Notifications.requestPermissionsAsync());

@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState, Platform } from 'react-native';
 import { ApiError, errorText, type Lang, type Me, type PublicStatus } from '@ckasa/core';
 import { remind } from './notify.ts';
-import { api, hasToken, loadServer, serverUrl, setToken, whenSignedOut } from './server.ts';
+import { api, hasToken, loadServer, sameSession, serverUrl, setToken, whenSignedOut } from './server.ts';
 
 interface Session {
   ready: boolean;
@@ -39,13 +39,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void AsyncStorage.setItem('me', JSON.stringify(m));
   }, []);
   const refresh = useCallback(async () => {
-    if (!serverUrl()) return;
+    const from = serverUrl();
+    if (!from) return;
+    const same = sameSession();
     const [s, m] = await Promise.allSettled([api.status(), hasToken() ? api.me() : Promise.resolve({ me: null })]);
+    if (from !== serverUrl()) return;
     if (s.status === 'fulfilled') {
       setStatus(s.value);
       void AsyncStorage.setItem('status', JSON.stringify(s.value));
     }
     setLive(s.status === 'fulfilled');
+    // An answer from before signing in or out says nothing about now
+    if (!same()) return;
     if (m.status === 'fulfilled') setMe(m.value.me);
     else setMeState((x) => (x === undefined ? null : x));
   }, [setMe]);

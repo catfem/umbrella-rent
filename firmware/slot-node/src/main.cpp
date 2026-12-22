@@ -63,6 +63,8 @@ static bool handle(const bus::Frame& in, bus::Frame& out) {
   switch (in.cmd) {
     case CMD_STATUS: {
       Lock l;
+      // Being polled means the station is at work, so numbering is over, even if it was cut short
+      shared.setup = false;
       out.payload[0] = shared.flags;
       out.payload[1] = shared.events;
       out.payload[2] = shared.uid.len;
