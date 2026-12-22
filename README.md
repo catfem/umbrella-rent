@@ -8,6 +8,8 @@ free slot and you're done.
 
 ![資訊站、手機 App](docs/images/screens.jpg)
 
+![3D 列印的站點，和打開蓋子的插槽](docs/images/station.jpg)
+
 | | |
 |---|---|
 | ![即時狀態頁](docs/images/status.jpg) | ![後台](docs/images/office.jpg) |
