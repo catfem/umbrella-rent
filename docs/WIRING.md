@@ -61,6 +61,18 @@ Leave GPIO 2, 8 and 9 empty. They decide how the chip starts.
 The same board with the `kiosk` firmware. Differences: 12-pixel ring instead of the strip (GPIO 3), a **passive** buzzer
 between GPIO 10 and G instead of a servo, and no switches.
 
+## The Raspberry Pi
+
+| Pi 4 | goes to |
+|---|---|
+| USB-C | converter B, through a USB-C lead with bare ends |
+| DISPLAY socket (flat cable) | the screen's DSI socket, contacts as shown in the screen's leaflet |
+| Pin 2 (5V) and pin 6 (GND) | the screen's power lead |
+| any USB port | the USB-RS485 adapter |
+| Ethernet, or WiFi | the school network |
+
+The screen is upright by nature (720 × 1280), so nothing has to be turned in the settings.
+
 ## Before the lid goes on
 
 1. Meter: no short between 5 V and G, 5.1 V at the first and the last slot with all of them plugged in.
