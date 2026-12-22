@@ -47,6 +47,8 @@ function Idle({ state, send }: { state: KioskState; send: Send }) {
   const free = state.slots.filter((s) => s.state === 'empty').length;
   const w = state.weather;
   const { sky, raining } = skyFor(w, state.now);
+  // Nothing here can take or give an umbrella: say so, and send them on
+  const dead = state.slots.length > 0 && available + free === 0;
   return (
     <main className="idle">
       <div className="stage">
@@ -54,13 +56,13 @@ function Idle({ state, send }: { state: KioskState; send: Send }) {
         <Rack slots={state.slots} models={state.models} />
       </div>
       <section className="ask">
-        <h1>{available ? t('嗶學生證，借一把傘', 'Tap your card to borrow') : t('這站的傘借完了', 'All umbrellas are out')}</h1>
-        {!state.hardwareOk && <p className="flag"><Icon name="alert" size={30} />{t('感應器維修中，請用手機掃碼借傘', 'Card reader is down. Use your phone instead.')}</p>}
-        <div className="ways">
+        <h1>{dead ? t('這站維修中', 'Out of service') : available ? t('嗶學生證，借一把傘', 'Tap your card to borrow') : t('這站的傘借完了', 'All umbrellas are out')}</h1>
+        {dead ? <p className="flag"><Icon name="tool" size={30} />{t('借傘、還傘請到別站，很快就修好。', 'Please borrow and return at another station.')}</p> : !state.hardwareOk && <p className="flag"><Icon name="alert" size={30} />{t('感應器維修中，請用手機掃碼借傘', 'Card reader is down. Use your phone instead.')}</p>}
+        {!dead && <div className="ways">
           {state.qrUrl ? (
             <div className="way phone">
               <Qr text={state.qrUrl} />
-              <p><b>{t('用手機', 'By phone')}</b>{t('掃描後選傘，馬上開鎖', 'Scan to choose')}</p>
+              <p><b>{t('用手機', 'By phone')}</b>{available ? t('掃描後選傘，馬上開鎖', 'Scan to choose') : t('掃描看哪一站還有傘', 'Scan to find one elsewhere')}</p>
             </div>
           ) : (
             <div className="way phone off">
@@ -74,10 +76,10 @@ function Idle({ state, send }: { state: KioskState; send: Send }) {
               : t('這站滿了，請還到別站。', 'This station is full. Please use another one.')}</p>
             <p className="free"><span className="num">{free}</span>{t('個空格', free === 1 ? 'free slot' : 'free slots')}</p>
           </div>
-        </div>
-        <button type="button" className="plain" onClick={() => send({ i: 'keypad' })}><Icon name="key" size={30} />{t('沒帶學生證？用學號借', 'No card? Use your student number')}</button>
+        </div>}
+        {available > 0 && <button type="button" className="plain" onClick={() => send({ i: 'keypad' })}><Icon name="key" size={30} />{t('沒帶學生證？用學號借', 'No card? Use your student number')}</button>}
       </section>
-      <p className="here"><Icon name="down" size={40} />{t('學生證放這裡', 'Hold your card here')}<Icon name="down" size={40} /></p>
+      {!dead && state.hardwareOk && <p className="here"><Icon name="down" size={40} />{t('學生證放這裡', 'Hold your card here')}<Icon name="down" size={40} /></p>}
     </main>
   );
 }

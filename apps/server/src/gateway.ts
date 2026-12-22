@@ -36,7 +36,7 @@ const eventSchemas = {
 
 const Message = z.discriminatedUnion('t', [
   z.object({ t: z.literal('req'), id: z.string().max(64), m: z.enum(['card.tap', 'pin.login', 'rent.start', 'report']), d: z.unknown() }),
-  z.object({ t: z.literal('evt'), id: z.string().max(64), m: z.enum(Object.keys(eventSchemas) as [keyof StationEvents]), at: z.number().int(), d: z.unknown() }),
+  z.object({ t: z.literal('evt'), id: z.string().max(64), m: z.enum(Object.keys(eventSchemas) as [keyof StationEvents]), at: z.number().int(), age: z.number().int().min(0).optional(), d: z.unknown() }),
   z.object({ t: z.literal('res'), id: z.string().max(64), ok: z.boolean(), d: z.unknown().optional(), e: z.string().optional() }),
   z.object({ t: z.literal('ping') }),
 ]);
@@ -127,7 +127,7 @@ export class Gateway {
     }
     try {
       const d = eventSchemas[msg.m].parse(msg.d) as StationEvents[typeof msg.m]['in'];
-      send({ t: 'ack', id: msg.id, d: this.engine.stations.handle(code, msg.id, msg.m, d, msg.at) });
+      send({ t: 'ack', id: msg.id, d: this.engine.stations.handle(code, msg.id, msg.m, d, msg.age === undefined ? msg.at : this.engine.ctx.now() - msg.age) });
     } catch (e) {
       console.error('station event failed', code, msg.m, e);
       // A malformed event will never succeed: acknowledge it so it can't block the queue behind it.

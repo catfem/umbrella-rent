@@ -47,6 +47,8 @@ export class Link {
   private lastHeard = 0;
   private outbox: QueuedEvent[];
   private waiting = new Map<string, { resolve(v: unknown): void; reject(e: Error): void; timer: ReturnType<typeof setTimeout> }>();
+  /** When each event of this run was queued, on the steady clock */
+  private queuedAt = new Map<string, number>();
   private acks = new Map<string, (d: unknown) => void>();
   private sending: { id: string; timer: ReturnType<typeof setTimeout> } | null = null;
   private timers = new Set<ReturnType<typeof setTimeout>>();
@@ -59,6 +61,8 @@ export class Link {
     /** Outbox empty and connected: the moment a snapshot of the slots is meaningful */
     onDrained(): void;
     now?: () => number;
+    /** Counts up steadily whatever happens to the wall clock */
+    ticks?: () => number;
   }) {
     this.outbox = o.store.load();
   }
@@ -153,6 +157,7 @@ export class Link {
       this.o.store.save(this.outbox);
       this.acks.get(msg.id)?.(msg.d);
       this.acks.delete(msg.id);
+      this.queuedAt.delete(msg.id);
       this.flush();
     } else if (msg.t === 'cmd') {
       try {
@@ -182,8 +187,9 @@ export class Link {
 
   /** Written to disk before this returns. `onAck` runs if the server answers while we are still up. */
   event<K extends keyof StationEvents>(m: K, d: StationEvents[K]['in'], onAck?: (out: StationEvents[K]['out']) => void): void {
-    const e: QueuedEvent = { id: uuid(), m, at: this.o.now?.() ?? Date.now(), d };
+    const e: QueuedEvent = { id: uuid(), m, at: this.now(), d };
     this.outbox.push(e);
+    this.queuedAt.set(e.id, this.ticks());
     this.o.store.save(this.outbox);
     if (onAck) this.acks.set(e.id, onAck as (d: unknown) => void);
     this.flush();
@@ -191,7 +197,19 @@ export class Link {
 
   /** For things that are worthless a minute later, like beacon sightings. */
   volatile<K extends keyof StationEvents>(m: K, d: StationEvents[K]['in']): void {
-    if (this.open) this.wire?.send(JSON.stringify({ t: 'evt', id: uuid(), m, at: this.o.now?.() ?? Date.now(), d }));
+    if (this.open) this.wire?.send(JSON.stringify({ t: 'evt', id: uuid(), m, at: this.now(), age: 0, d }));
+  }
+
+  private now = (): number => this.o.now?.() ?? Date.now();
+  private ticks = (): number => this.o.ticks?.() ?? performance.now();
+
+  /**
+   * How long ago it happened. A Raspberry Pi has no clock of its own: after a power cut it carries on from the
+   * moment it lost power until it finds the time on the network, so the hour written on an event can be days out.
+   */
+  private age(e: QueuedEvent): number {
+    const queued = this.queuedAt.get(e.id);
+    return Math.max(0, Math.round(queued !== undefined ? this.ticks() - queued : this.now() - e.at));
   }
 
   private flush(): void {
@@ -207,6 +225,6 @@ export class Link {
       // No answer: drop the line, reconnect, and send it again
       timer: setTimeout(() => wire.close(), ACK_MS),
     };
-    wire.send(JSON.stringify({ t: 'evt', ...next }));
+    wire.send(JSON.stringify({ t: 'evt', ...next, age: this.age(next) }));
   }
 }

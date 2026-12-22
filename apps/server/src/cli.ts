@@ -28,7 +28,7 @@ const USAGE = `ckasa <command>
   station:add <CODE> --zh <name> --en <name> [--slots 8] [--place <where>] [--place-en <where>]
   station:secret <CODE>          new secret, the old one stops working
   admin:add <email> [name]       give someone the admin console
-  roster <file.csv>              import students (UTF-8 or Big5)
+  roster <file.csv>              import students (UTF-8 or Big5), - reads what is piped in
   backup <file.db>               copy the database while it runs`;
 
 function run(): void {
@@ -57,7 +57,7 @@ function run(): void {
     }
     case 'roster': {
       if (!args[0]) break;
-      const parsed = parseRoster(readFileSync(args[0]));
+      const parsed = parseRoster(readFileSync(args[0] === '-' ? 0 : args[0]));
       if (parsed.missing.length) throw new Error(`No column found for: ${parsed.missing.join(', ')}. The file needs 學號 and 姓名.`);
       const r = e.users.importRoster(parsed.rows, 'cli', { markLeavers: false });
       console.log(`${r.added} added, ${r.updated} updated, ${r.cards} cards linked.`);

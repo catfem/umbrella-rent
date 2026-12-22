@@ -5,7 +5,7 @@ import type { Lang } from './format.ts';
  * Station <-> server, over one outbound WebSocket (so no inbound firewall hole at school).
  *
  *   request   { t:'req', id, m, d }     station -> server, answered by { t:'res', id, ok, d | e }
- *   event     { t:'evt', id, m, at, d } station -> server, kept in an outbox until { t:'ack', id }
+ *   event     { t:'evt', id, m, at, age, d } station -> server, kept in an outbox until { t:'ack', id }
  *   command   { t:'cmd', id, m, d }     server -> station, answered by { t:'res', id, ok, d | e }
  *
  * Events are idempotent: the server remembers every id, so a resend after a dropped

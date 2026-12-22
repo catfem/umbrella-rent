@@ -116,7 +116,7 @@ int main(int argc, char** argv) {
     f.cmd = atoi(argv[4]);
     const auto p = unhex(argv[5]);
     f.len = p.size();
-    memcpy(f.payload, p.data(), p.size());
+    if (!p.empty()) memcpy(f.payload, p.data(), p.size());
     uint8_t out[bus::MAX_FRAME];
     const size_t n = bus::encode(f, out);
     for (size_t i = 0; i < n; i++) printf("%02x", out[i]);

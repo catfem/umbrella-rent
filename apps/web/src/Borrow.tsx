@@ -156,7 +156,8 @@ export function Borrow({ station }: { station: string }) {
           );
         })}
       </ul>
-      <p className="fine">{t('按下去就會開鎖，請站在站點前面。', 'It unlocks as soon as you tap, so stand at the station.')}</p>
+      {options?.every((o) => o.available === 0) ? <A href="/" className="btn big">{t('看哪一站還有傘', 'Find one at another station')}</A>
+        : <p className="fine">{t('按下去就會開鎖，請站在站點前面。', 'It unlocks as soon as you tap, so stand at the station.')}</p>}
     </>
   );
   return (

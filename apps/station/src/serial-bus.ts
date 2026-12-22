@@ -23,6 +23,8 @@ export class SerialBus implements Bus {
   private expect: { addr: number; seq: number; cmd: number; done(f: Frame): void } | null = null;
   private seq = 0;
   private closed = false;
+  /** Why there is no bus, while there is none */
+  problem: string | null = null;
 
   constructor(private open: () => Promise<SerialLike>, private log: (m: string) => void = () => {}) {
     void this.connect();
@@ -35,6 +37,7 @@ export class SerialBus implements Bus {
         this.port = port;
         this.parser = new FrameParser();
         this.ok = true;
+        this.problem = null;
         this.log('bus connected');
         let quiet: ReturnType<typeof setTimeout> | undefined;
         const take = (frames: Frame[]) => {
@@ -52,7 +55,10 @@ export class SerialBus implements Bus {
         await new Promise<void>((resolve) => port.onClose(resolve));
         this.log('bus lost');
       } catch (e) {
-        this.log(`bus: ${e instanceof Error ? e.message : String(e)}`);
+        const why = e instanceof Error ? e.message : String(e);
+        // Tried every two seconds, but said once
+        if (why !== this.problem) this.log(`bus: ${why}`);
+        this.problem = why;
       }
       this.ok = false;
       this.port = null;

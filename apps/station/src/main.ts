@@ -42,8 +42,11 @@ function wire(url: string, key: string): Wire {
 
 async function main(): Promise<void> {
   if (cmd === 'setup' || cmd === 'check') {
-    const bus = new SerialBus(openSerial(env.SERIAL_PORT || 'auto'), log);
-    while (!bus.ok) await new Promise((r) => setTimeout(r, 200));
+    const bus = new SerialBus(openSerial(env.SERIAL_PORT || 'auto'), () => {});
+    for (const end = Date.now() + 6000; !bus.ok;) {
+      if (Date.now() > end) throw new Error(`Can't reach the slots: ${bus.problem ?? 'the adapter does not answer'}. Is the USB RS-485 adapter plugged in?`);
+      await new Promise((r) => setTimeout(r, 200));
+    }
     if (cmd === 'setup') {
       await setupSlots(bus, opt.only ? [Number(opt.only)] : Array.from({ length: slots }, (_, i) => i + 1), console.log);
     } else {

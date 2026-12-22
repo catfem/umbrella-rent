@@ -19,6 +19,8 @@ let networkUp: boolean;
 let dropAcks: boolean;
 let live: Wire | null;
 let said: string[];
+/** How far out the station's own clock is */
+let wrong: number;
 const memory = () => { let saved: QueuedEvent[] = []; return { load: () => saved, save: (e) => { saved = structuredClone(e); } } satisfies OutboxStore; };
 let store: OutboxStore;
 
@@ -45,11 +47,11 @@ const until = async (f: () => boolean, what: string) => { for (let i = 0; i < 40
 const screen = <S extends KioskScreen['s']>(s: S) => { const now = station.state().screen; expect(now.s).toBe(s); return now as Extract<KioskScreen, { s: S }>; };
 const on = (s: KioskScreen['s']) => until(() => station.state().screen.s === s, s);
 
-const make = () => new Station({ code: 'CK1', slots: 8, bus, connect, store, now: () => w.clock.t });
+const make = () => new Station({ code: 'CK1', slots: 8, bus, connect, store, now: () => w.clock.t + wrong, ticks: () => w.clock.t });
 beforeEach(async () => {
   w = world();
   gateway = new Gateway(w.engine);
-  networkUp = true; dropAcks = false; live = null; said = [];
+  networkUp = true; dropAcks = false; live = null; said = []; wrong = 0;
   store = memory();
   bus = new SimBus([1, 2, 3, 4, 5].map((n) => w.tag(n) as string | null).concat([null, null, null]), () => w.clock.t);
   station = make();
@@ -217,6 +219,22 @@ describe('when the network drops', () => {
     await back();
     expect(active()).toBeNull();
     expect(w.db.get<{ m: number }>("SELECT returned_at - picked_up_at AS m FROM rentals WHERE status = 'returned'")!.m).toBe(HOUR);
+  });
+  it('books things at the right hour even when its own clock is days behind', async () => {
+    await new Promise((r) => setTimeout(r, 600));
+    await cut();
+    // Back from a power cut: a Raspberry Pi carries on from the moment it went dark
+    wrong = -5 * 24 * HOUR;
+    const at = w.clock.t;
+    bus.tap(CARD);
+    await on('take');
+    bus.pull(screen('take').slot);
+    await on('taken');
+    w.clock.t += HOUR;
+    // The network brings the time back just before the loan is sent
+    wrong = 0;
+    await back();
+    expect(active()).toMatchObject({ umbrella: 'A001', startedAt: at, overdue: false });
   });
   it('delivers an event once even when the answer is lost', async () => {
     w.borrow(w.a.id, 'storm');

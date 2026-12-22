@@ -43,6 +43,7 @@ export interface StationOptions {
   connect: () => Wire;
   store: OutboxStore;
   now?: () => number;
+  ticks?: () => number;
   onChange?: () => void;
   log?: (msg: string) => void;
 }
@@ -82,6 +83,7 @@ export class Station {
       connect: o.connect,
       store: o.store,
       now: this.now,
+      ticks: o.ticks,
       onStatus: () => this.changed(),
       onDrained: () => this.snapshot(),
       handlers: {
