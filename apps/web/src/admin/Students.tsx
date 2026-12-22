@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, duration, friendlyTime, money, type LedgerLine, type Me, type RentalView, type Role, type UserStatus } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
-import { Confirm, Problem, useAction, useSession } from '../lib.tsx';
+import { Confirm, nav, Problem, useAction, useSession } from '../lib.tsx';
 import { adm, useData } from './Admin.tsx';
 
 interface Row { id: string; studentNo: string | null; name: string; className: string | null; seat: number | null; email: string | null; role: Role; status: UserStatus; hasPin: number; cards: number; owes: number; umbrella: string | null }
@@ -86,7 +86,7 @@ export function Students() {
   const { me } = useSession();
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
-  const [owing, setOwing] = useState(() => new URLSearchParams(location.search).get('owing') === '1');
+  const [owing, setOwing] = useState(() => nav.query().get('owing') === '1');
   const [who, setWho] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   useEffect(() => { const x = setTimeout(() => setTerm(q), 250); return () => clearTimeout(x); }, [q]);

@@ -1,34 +1,19 @@
 import { StrictMode, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { KioskIntent, KioskState } from '@ckasa/core';
+import type { KioskState } from '@ckasa/core';
 import '@ckasa/ui/base.css';
 import './kiosk.css';
 import { Kiosk } from './Kiosk.tsx';
+import { connect } from './link.ts';
 
-/** The station agent on this same machine decides everything. We draw, and pass on what is touched. */
 function App() {
   const [state, setState] = useState<KioskState | null>(null);
-  const ws = useRef<WebSocket | null>(null);
+  const link = useRef<ReturnType<typeof connect> | null>(null);
   useEffect(() => {
-    let stop = false;
-    let retry: ReturnType<typeof setTimeout>;
-    const dial = () => {
-      const s = new WebSocket(`ws://${location.host}/ws`);
-      ws.current = s;
-      s.onmessage = (e) => setState(JSON.parse(String(e.data)) as KioskState);
-      s.onclose = () => {
-        setState(null);
-        if (!stop) retry = setTimeout(dial, 1000);
-      };
-    };
-    dial();
-    return () => {
-      stop = true;
-      clearTimeout(retry);
-      ws.current?.close();
-    };
+    link.current = connect(setState);
+    return () => link.current?.close();
   }, []);
-  return <Kiosk state={state} send={(i: KioskIntent) => ws.current?.readyState === 1 && ws.current.send(JSON.stringify(i))} />;
+  return <Kiosk state={state} send={(i) => link.current?.send(i)} />;
 }
 
 // It is a machine in a hallway, not a web page

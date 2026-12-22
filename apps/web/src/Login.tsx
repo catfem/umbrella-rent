@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { AuthOptions } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
-import { api, go, Problem, useAction, useSession } from './lib.tsx';
+import { api, go, nav, Problem, useAction, useSession } from './lib.tsx';
 
 /** Where to go once signed in. Only ever a page of ours. */
 export function nextPath(): string {
-  const n = new URLSearchParams(location.search).get('next') ?? '';
+  const n = nav.query().get('next') ?? '';
   return /^\/(?![/\\])/.test(n) ? n : '/me';
 }
 
@@ -22,7 +22,7 @@ export function Login() {
 
   useEffect(() => {
     api.authOptions().then(setOpts).catch(() => setOpts({ google: false, tpsso: false, demo: false, emailDomain: '' }));
-    const e = new URLSearchParams(location.search).get('error');
+    const e = nav.query().get('error');
     if (e) act.setCode(e);
     // Once, on arrival
   }, []);

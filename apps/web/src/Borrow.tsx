@@ -4,7 +4,7 @@ import {
   type Me, type ModelOption, type PublicStatus, type RentalView, type ReportKind,
 } from '@ckasa/core';
 import { Icon, OpenUmbrella, Rack, Umbrella, useLang } from '@ckasa/ui';
-import { A, api, go, Problem, useAction, useNow, useSession } from './lib.tsx';
+import { A, api, go, nav, Problem, useAction, useNow, useSession } from './lib.tsx';
 
 interface Pass { station: string; presence: string; expiresAt: number }
 const KEY = 'pass';
@@ -19,7 +19,7 @@ const loadPass = (station: string): Pass | null => {
 // An NFC tap counts once, so never spend the same link twice, even if React mounts us twice
 const spent = new Map<string, Promise<Pass>>();
 function redeem(url: string): Promise<Pass> | null {
-  const link = readLink(url, location.origin);
+  const link = readLink(url, nav.origin());
   if (link?.to !== 'station') return null;
   let p = spent.get(url);
   if (!p) {
@@ -68,9 +68,9 @@ export function Borrow({ station }: { station: string }) {
 
   useEffect(() => {
     api.status().then(setStatus).catch(() => {});
-    const p = redeem(location.href);
+    const p = redeem(nav.href());
     if (!p) return;
-    history.replaceState(null, '', location.pathname);
+    nav.tidy();
     p.then(setPass).catch((e: unknown) => act.setCode(e instanceof ApiError ? e.code : 'internal'));
   }, []);
 

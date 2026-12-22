@@ -1,9 +1,9 @@
-import { randomUUID } from 'node:crypto';
 import {
   AppError, type StationCommands, type StationEvents, type StationRequests, type TapResult, type UnlockOrder,
 } from '@ckasa/core';
 import { z } from 'zod';
 import type { Engine } from './engine/engine.ts';
+import { uuid } from './platform.ts';
 
 /** The bit of a WebSocket the gateway needs, so tests and the demo can pass a fake. */
 export interface Socket {
@@ -188,7 +188,7 @@ export class Gateway {
   command<K extends keyof StationCommands>(code: string, m: K, d: StationCommands[K]['in']): Promise<StationCommands[K]['out']> {
     const link = this.links.get(code);
     if (!link) return Promise.reject(new AppError('station_offline', 503));
-    const id = randomUUID();
+    const id = uuid();
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         link.pending.delete(id);

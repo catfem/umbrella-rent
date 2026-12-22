@@ -9,19 +9,12 @@ import { Borrow, LinkCard, Report } from './Borrow.tsx';
 import { Home } from './Home.tsx';
 import { Login } from './Login.tsx';
 import { Mine } from './Mine.tsx';
+import { savedLang } from './platform.ts';
 
 const Admin = lazy(() => import('./admin/Admin.tsx'));
 
-function storedLang(): Lang {
-  try {
-    const l = localStorage.getItem('lang');
-    if (l === 'zh' || l === 'en') return l;
-  } catch { /* private window */ }
-  return navigator.language.startsWith('zh') ? 'zh' : navigator.language.startsWith('en') ? 'en' : 'zh';
-}
-
 function App() {
-  const [lang, setLangState] = useState<Lang>(storedLang);
+  const [lang, setLangState] = useState<Lang>(savedLang.get);
   const [me, setMe] = useState<Me | null | undefined>(undefined);
   const path = usePath();
   const refresh = useCallback(async () => {
@@ -32,14 +25,13 @@ function App() {
     }
   }, []);
   useEffect(() => void refresh(), [refresh]);
+  useEffect(() => savedLang.listen(setLangState), []);
   useEffect(() => {
     document.documentElement.lang = lang === 'zh' ? 'zh-Hant' : 'en';
   }, [lang]);
   const setLang = (l: Lang) => {
     setLangState(l);
-    try {
-      localStorage.setItem('lang', l);
-    } catch { /* private window */ }
+    savedLang.set(l);
     // So reminders arrive in the language they read
     if (me) api.setLang(l).catch(() => {});
   };

@@ -1,44 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type AnchorHTMLAttributes, type ReactNode } from 'react';
-import { ApiError, createApi, errorText, type ErrorCode, type Me, type PublicStatus, type Transport } from '@ckasa/core';
+import { ApiError, createApi, errorText, type Me, type PublicStatus } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
+import { http, nav, stream } from './platform.ts';
 
-export const http: Transport = async (method, path, body) => {
-  let res: Response;
-  const raw = body instanceof Blob;
-  try {
-    res = await fetch(path, {
-      method, credentials: 'same-origin',
-      ...(body === undefined ? {} : raw ? { headers: { 'content-type': 'application/octet-stream' }, body } : { headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-    });
-  } catch {
-    throw new ApiError('network');
-  }
-  const json = (await res.json().catch(() => null)) as { error?: ErrorCode; detail?: unknown } | null;
-  if (!res.ok) throw new ApiError(json?.error ?? 'internal', res.status, json?.detail);
-  return json;
-};
+export { http, nav };
 export const api = createApi(http, 'web');
 
 // --- a router small enough to read ---
 
-const listeners = new Set<() => void>();
-export function go(path: string, replace = false): void {
-  if (replace) history.replaceState(null, '', path);
-  else history.pushState(null, '', path);
-  listeners.forEach((l) => l());
-  scrollTo(0, 0);
-}
+export const go = nav.go;
 export function usePath(): string {
-  const [p, set] = useState(location.pathname);
-  useEffect(() => {
-    const on = () => set(location.pathname);
-    listeners.add(on);
-    addEventListener('popstate', on);
-    return () => {
-      listeners.delete(on);
-      removeEventListener('popstate', on);
-    };
-  }, []);
+  const [p, set] = useState(nav.path);
+  useEffect(() => nav.listen(() => set(nav.path())), []);
   return p;
 }
 export function A({ href, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
@@ -65,24 +38,18 @@ export function useStatus(): { status: PublicStatus | null; live: boolean } {
   const [status, setStatus] = useState<PublicStatus | null>(null);
   const [live, setLive] = useState(true);
   useEffect(() => {
-    let es: EventSource | null = null;
-    const open = () => {
-      es?.close();
-      es = new EventSource('/api/stream');
-      es.onmessage = (e) => {
-        setStatus(JSON.parse(String(e.data)) as PublicStatus);
-        setLive(true);
-      };
-      es.onerror = () => setLive(false);
-    };
+    let stop: (() => void) | null = null;
     const wake = () => {
-      if (document.visibilityState === 'visible') open();
-      else es?.close();
+      stop?.();
+      stop = document.visibilityState !== 'visible' ? null : stream((s) => {
+        setStatus(s);
+        setLive(true);
+      }, () => setLive(false));
     };
-    open();
+    wake();
     document.addEventListener('visibilitychange', wake);
     return () => {
-      es?.close();
+      stop?.();
       document.removeEventListener('visibilitychange', wake);
     };
   }, []);

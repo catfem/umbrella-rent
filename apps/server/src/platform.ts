@@ -1,5 +1,7 @@
 /** The only place the engine touches Node. The in-browser demo swaps this file for a pure JS one. */
-import { createHmac, randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import { createHash, createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'node:crypto';
+
+export const uuid = (): string => randomUUID();
 
 export function hmacHex(key: string, data: string): string {
   return createHmac('sha256', key).update(data).digest('hex');

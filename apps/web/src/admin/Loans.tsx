@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { duration, friendlyTime, money, type RentalView } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
-import { Confirm, Problem, useAction, useNow, useStatus } from '../lib.tsx';
+import { Confirm, nav, Problem, useAction, useNow, useStatus } from '../lib.tsx';
 import { adm, useData } from './Admin.tsx';
 
 type Row = RentalView & { user: { id: string; name: string; studentNo: string | null; className: string | null }; seen: { station: string; at: number } | null };
@@ -10,7 +10,7 @@ const FILTERS = [['out', '外借中', 'Out now'], ['overdue', '逾期', 'Overdue
 export function Loans() {
   const { t, lang, pick } = useLang();
   const now = useNow();
-  const [filter, setFilter] = useState(() => new URLSearchParams(location.search).get('f') ?? 'out');
+  const [filter, setFilter] = useState(() => nav.query().get('f') ?? 'out');
   const { data, error, reload } = useData<{ rentals: Row[] }>(`rentals?filter=${filter}`, 20_000);
   const { status } = useStatus();
   const act = useAction();

@@ -305,7 +305,7 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
   /** Send the file once with ?dry=1 to see what it would do. */
   app.post('/roster', { preHandler: adminOnly }, async (req) => {
     const q = z.object({ dry: z.enum(['0', '1']).default('0'), leavers: z.enum(['0', '1']).default('0') }).parse(req.query);
-    if (!Buffer.isBuffer(req.body)) throw new AppError('bad_request');
+    if (!(req.body instanceof Uint8Array)) throw new AppError('bad_request');
     const parsed = parseRoster(req.body);
     if (parsed.missing.length > 0) throw new AppError('bad_request', 400, { missing: parsed.missing });
     if (q.dry === '1') {

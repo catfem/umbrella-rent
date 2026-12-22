@@ -6,6 +6,7 @@ import type { ExpoConfig } from 'expo/config';
  *                    Without it the app asks for the address on first start, which is handy for trying things out.
  *   EAS_PROJECT_ID   turns on push notifications. Without it, reminders are scheduled on the phone itself.
  *   GOOGLE_SERVICES  path to google-services.json, needed for push on Android
+ *   IOS_PUSH         "development" when running on an iPhone straight from Xcode; anything signed for others needs the default
  *   APP_VERSION, BUILD_NUMBER
  */
 const url = process.env.CKASA_URL?.replace(/\/$/, '') ?? '';
@@ -62,8 +63,8 @@ const config: ExpoConfig = {
     ['expo-splash-screen', { image: './assets/splash.png', imageWidth: 180, backgroundColor: '#17363d' }],
     'expo-status-bar',
     ['expo-camera', { cameraPermission: camera, recordAudioAndroid: false, microphonePermission: false }],
-    ['expo-notifications', { icon: './assets/mono.png', color: '#a63d2f' }],
-    ['react-native-nfc-manager', { nfcPermission: nfc, includeNdefEntitlement: true, selectIdentifiers: ['D2760000850101'] }],
+    ['expo-notifications', { icon: './assets/mono.png', color: '#a63d2f', mode: process.env.IOS_PUSH === 'development' ? 'development' : 'production' }],
+    ['react-native-nfc-manager', { nfcPermission: nfc, includeNdefEntitlement: false, selectIdentifiers: ['D2760000850101'] }],
     ['expo-build-properties', { android: { usesCleartextTraffic: !url, enableMinifyInReleaseBuilds: true, enableShrinkResourcesInReleaseBuilds: true } }],
   ],
   extra: { url, eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined },
