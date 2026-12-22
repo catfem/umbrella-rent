@@ -7,7 +7,7 @@ more than 12 V. Unplug it before you touch a wire.
  12 V adapter ──► fuse 5 A ──► 12→5 V converter A (5 A) ──► slot bus: 5 V, GND
                          └──► 12→5 V converter B (5 A) ──► Raspberry Pi, screen, card reader board
 
- Raspberry Pi USB ──► USB-RS485 adapter ──► A, B ──► slot 1 ──► slot 2 ──► … ──► slot 8 ──► card reader board
+ Raspberry Pi USB ──► USB-RS485 adapter ──► A, B ──► card reader board, and down the mast to the slots
 ```
 
 The Pi has its own converter, so eight servos starting at once can't make it restart. Set both converters to
@@ -17,16 +17,19 @@ The Pi has its own converter, so eight servos starting at once can't make it res
 
 | Wire | Colour we use | |
 |---|---|---|
-| 5 V | red | 22 AWG, the thickest a JST-XH plug takes |
-| GND | black | 22 AWG. Shared by everything, converters and USB adapter included |
+| 5 V | red | 0.75 mm² (18 AWG) |
+| GND | black | 0.75 mm². Shared by everything, converters and USB adapter included |
 | A | yellow | twist A and B around each other |
 | B | blue | |
 
-* Each slot has two 4-pin JST-XH sockets joined pin to pin: one from the last slot, one to the next.
+* One 4-core cable runs through the windows in every slot's side walls. In each slot, two "2 in 4 out" lever connectors
+  (SPL-42 or alike) pass it on and branch it off: 5 V and GND in one, A and B in the other. To take a slot out, open the
+  levers. Nothing is cut or soldered.
 * 120 Ω between A and B at **both ends** of the line, and nowhere else. Many modules have one soldered on already: keep
   it on the first and the last board and take it off the others.
 * If no slot answers, swap A and B. Makers don't agree on which is which, and it does no harm.
-* Feed 5 V in at the **middle** of the row, not at one end. A plug carries 3 A, and this way each half carries only its own.
+* The cable comes down the left mast into the **middle** of the row, not to one end, so each half carries only its own
+  current. The ends of the line are then slot 1 and slot 8.
 
 ## Inside a slot
 

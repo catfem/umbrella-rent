@@ -12,5 +12,5 @@ export default defineConfig({
     { find: '@ckasa/core', replacement: at('../../packages/core/src/index.ts') },
   ] },
   build: { target: 'es2022', assetsInlineLimit: 0, chunkSizeWarningLimit: 900 },
-  server: { port: 5174, proxy: { '/ws': { target: 'ws://localhost:8090', ws: true, rewriteWsOrigin: true } } },
+  server: { port: 5174, proxy: { '/ws': { target: 'http://localhost:8090', ws: true } } },
 });
