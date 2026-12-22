@@ -11,6 +11,7 @@ button { min-height: 44px; }
 .opening { min-height: 100vh; }
 .floor header { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 6px 14px; margin-bottom: 22px; text-shadow: 0 1px 14px #0c2027aa; }
 .floor h1 { font-size: clamp(30px, 4.4vw, 46px); }
+.floor h1 span { display: inline-block; white-space: pre-wrap; }
 .floor header p { grid-row: 2; grid-column: 1 / -1; max-width: 62ch; }
 .tongue { padding: 0 16px; border: 1.5px solid #ffffff66; border-radius: 12px; background: #17363d99; color: #fff; }
 

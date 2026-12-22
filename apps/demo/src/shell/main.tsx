@@ -28,6 +28,10 @@ function Device({ who, src, w, h, title, frame }: { who: Who; src: string; w: nu
   );
 }
 
+const RAIN = { zh: ['下雨了。', '嗶一下，拿把傘。'], en: ["It's raining.", 'Tap, and take one.'] };
+/** Breaks between sentences, never inside one */
+const Say = ({ lines }: { lines: string[] }) => <h1>{lines.map((l) => <span key={l}>{l} </span>)}</h1>;
+
 interface Hand { tag: string; label: string; modelId: string; from: string }
 
 function Demo({ world }: { world: World }) {
@@ -143,7 +147,7 @@ function Demo({ world }: { world: World }) {
         <Scene sky={sky} raining={raining} />
         <header>
           <Logo size={44} />
-          <h1>{world.weather === 'wet' ? t('下雨了。嗶一下，拿把傘。', "It's raining. Tap, and take one.") : t('放晴了。往空格一推，還好了。', 'The sun is out. Push it in, done.')}</h1>
+          <Say lines={world.weather === 'wet' ? RAIN[lang] : lang === 'zh' ? ['放晴了。', '往空格一推，還好了。'] : ['The sun is out.', 'Push it in, done.']} />
           <p>{t('建傘的互動示範：真正的伺服器、站點程式、螢幕和網頁，都在這一頁裡跑。學生都是虛構的。', 'A working demo of CKasa: the real server, station software, screen and web app all run inside this page. The students are invented.')}</p>
           <button type="button" className="tongue" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}>{lang === 'zh' ? 'English' : '中文'}</button>
         </header>
@@ -246,7 +250,7 @@ function App() {
       {world ? <Demo world={world} /> : (
         <section className="floor opening" data-ground={early.sky === 'night' ? 'night' : 'wet'}>
           <Scene {...early} />
-          <header><Logo size={44} /><h1>{lang === 'zh' ? '下雨了。嗶一下，拿把傘。' : "It's raining. Tap, and take one."}</h1><p>{failed ? (lang === 'zh' ? '示範開不起來，請重新整理，或換一個較新的瀏覽器。' : "The demo couldn't start. Reload, or try a newer browser.") : lang === 'zh' ? '正在把三個站點打開…' : 'Opening three stations…'}</p></header>
+          <header><Logo size={44} /><Say lines={RAIN[lang]} /><p>{failed ? (lang === 'zh' ? '示範開不起來，請重新整理，或換一個較新的瀏覽器。' : "The demo couldn't start. Reload, or try a newer browser.") : lang === 'zh' ? '正在把三個站點打開…' : 'Opening three stations…'}</p></header>
         </section>
       )}
     </LangContext>
