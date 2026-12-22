@@ -1,0 +1,155 @@
+# Builds the phone app. Start it by hand (Actions > Phone app > Run workflow) or push a tag like app-v1.0.0.
+# Every signing secret is optional: see docs/APP.md.
+name: Phone app
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: What to build
+        type: choice
+        options: [both, android, ios]
+        default: both
+      server:
+        description: School server, https://… (empty = the app asks on first start)
+        type: string
+        default: ''
+  push:
+    tags: ['app-v*']
+
+permissions:
+  contents: read
+
+env:
+  CKASA_URL: ${{ inputs.server || vars.CKASA_URL }}
+  EAS_PROJECT_ID: ${{ vars.EAS_PROJECT_ID }}
+  BUILD_NUMBER: ${{ github.run_number }}
+  EXPO_NO_TELEMETRY: '1'
+
+defaults:
+  run:
+    shell: bash
+    working-directory: apps/mobile
+
+jobs:
+  android:
+    if: github.event_name == 'push' || inputs.platform != 'ios'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+      GOOGLE: ${{ secrets.GOOGLE_SERVICES_JSON }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21, cache: gradle }
+      - run: npm ci
+      - name: Read the secrets, if there are any
+        run: |
+          [ "${GITHUB_REF_TYPE}" != tag ] || echo "APP_VERSION=${GITHUB_REF_NAME#app-v}" >> "$GITHUB_ENV"
+          if [ -n "$GOOGLE" ]; then printf %s "$GOOGLE" > "$RUNNER_TEMP/google-services.json"; echo "GOOGLE_SERVICES=$RUNNER_TEMP/google-services.json" >> "$GITHUB_ENV"; fi
+          if [ -n "$KEYSTORE" ]; then printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/upload.keystore"; fi
+      - run: npx expo prebuild -p android --no-install
+      - name: Build
+        working-directory: apps/mobile/android
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          sign=()
+          if [ -n "$KEYSTORE" ]; then
+            sign=(-Pandroid.injected.signing.store.file="$RUNNER_TEMP/upload.keystore" -Pandroid.injected.signing.store.password="$STORE_PASSWORD"
+                  -Pandroid.injected.signing.key.alias="$KEY_ALIAS" -Pandroid.injected.signing.key.password="${KEY_PASSWORD:-$STORE_PASSWORD}")
+          else
+            echo "::warning::No ANDROID_KEYSTORE secret: this APK carries the public debug key. Fine for trying out, not for the Play Store."
+          fi
+          ./gradlew assembleRelease bundleRelease --no-daemon "${sign[@]}"
+          mkdir -p out && cp app/build/outputs/apk/release/*.apk out/CKasa.apk && cp app/build/outputs/bundle/release/*.aab out/CKasa.aab
+      - uses: actions/upload-artifact@v7
+        with: { name: CKasa-android, path: apps/mobile/android/out }
+
+  ios:
+    if: github.event_name == 'push' || inputs.platform != 'android'
+    runs-on: macos-26
+    timeout-minutes: 90
+    env:
+      CERT: ${{ secrets.IOS_CERTIFICATE }}
+      PROFILE: ${{ secrets.IOS_PROFILE }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - run: npm ci
+      - run: '[ "${GITHUB_REF_TYPE}" != tag ] || echo "APP_VERSION=${GITHUB_REF_NAME#app-v}" >> "$GITHUB_ENV"'
+      - run: npx expo prebuild -p ios --no-install
+      - run: pod install
+        working-directory: apps/mobile/ios
+
+      - name: Unsigned IPA
+        working-directory: apps/mobile/ios
+        run: |
+          set -o pipefail
+          name=$(basename *.xcworkspace .xcworkspace)
+          xcodebuild archive -workspace "$name.xcworkspace" -scheme "$name" -configuration Release -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/unsigned.xcarchive" CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY= | xcbeautify
+          mkdir -p "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/out"
+          cp -R "$RUNNER_TEMP/unsigned.xcarchive/Products/Applications/"*.app "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$RUNNER_TEMP/out/CKasa-unsigned.ipa" Payload)
+          # Whoever signs it needs these
+          cp "$name/$name.entitlements" "$RUNNER_TEMP/out/CKasa.entitlements"
+
+      - name: Signed IPA
+        if: env.CERT != '' && env.PROFILE != ''
+        working-directory: apps/mobile/ios
+        env:
+          CERT_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
+        run: |
+          set -o pipefail
+          t=$RUNNER_TEMP; kc=$t/ci.keychain-db; pass=$(uuidgen)
+          printf %s "$CERT" | base64 -D > "$t/cert.p12"
+          printf %s "$PROFILE" | base64 -D > "$t/app.mobileprovision"
+          security create-keychain -p "$pass" "$kc" && security set-keychain-settings -lut 21600 "$kc" && security unlock-keychain -p "$pass" "$kc"
+          security import "$t/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$kc"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$pass" "$kc" > /dev/null
+          security list-keychains -d user -s "$kc" login.keychain-db
+          security cms -D -i "$t/app.mobileprovision" > "$t/profile.plist"
+          read_profile() { /usr/libexec/PlistBuddy -c "Print $1" "$t/profile.plist" 2>/dev/null; }
+          uuid=$(read_profile :UUID); team=$(read_profile :TeamIdentifier:0); profile=$(read_profile :Name)
+          for d in "$HOME/Library/MobileDevice/Provisioning Profiles" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"; do mkdir -p "$d"; cp "$t/app.mobileprovision" "$d/$uuid.mobileprovision"; done
+          if [ "$(read_profile :Entitlements:get-task-allow)" = true ]; then method=debugging
+          elif read_profile :ProvisionsAllDevices > /dev/null; then method=enterprise
+          elif read_profile :ProvisionedDevices > /dev/null; then method=release-testing
+          else method=app-store-connect; fi
+          identity=$(security find-identity -v -p codesigning "$kc" | sed -n 's/.*"\(.*\)".*/\1/p' | head -1)
+          name=$(basename *.xcworkspace .xcworkspace)
+          # Only the app itself takes the profile; the pods stay as they are
+          ruby - "$name" "$team" "$profile" "$identity" <<'RUBY'
+          require 'xcodeproj'
+          name, team, profile, identity = ARGV
+          p = Xcodeproj::Project.open("#{name}.xcodeproj")
+          p.targets.find { |t| t.name == name }.build_configurations.each do |c|
+            c.build_settings.merge!('CODE_SIGN_STYLE' => 'Manual', 'DEVELOPMENT_TEAM' => team, 'PROVISIONING_PROFILE_SPECIFIER' => profile,
+                                    'CODE_SIGN_IDENTITY' => identity, 'CODE_SIGN_IDENTITY[sdk=iphoneos*]' => identity)
+          end
+          p.save
+          RUBY
+          xcodebuild archive -workspace "$name.xcworkspace" -scheme "$name" -configuration Release -destination 'generic/platform=iOS' -archivePath "$t/signed.xcarchive" | xcbeautify
+          cat > "$t/export.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>$method</string>
+            <key>teamID</key><string>$team</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>provisioningProfiles</key><dict><key>tw.edu.ck.kasa</key><string>$profile</string></dict>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$t/signed.xcarchive" -exportOptionsPlist "$t/export.plist" -exportPath "$t/export" | xcbeautify
+          cp "$t/export/"*.ipa "$t/out/CKasa.ipa"
+      - name: Remove the signing files
+        if: always()
+        run: security delete-keychain "$RUNNER_TEMP/ci.keychain-db" 2>/dev/null || true; rm -f "$RUNNER_TEMP/cert.p12" "$RUNNER_TEMP/app.mobileprovision"
+      - uses: actions/upload-artifact@v7
+        with: { name: CKasa-ios, path: '${{ runner.temp }}/out' }
