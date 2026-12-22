@@ -245,7 +245,7 @@ static void nodeSetup() {
 }
 
 static void nodeLoop() {
-  static bool wasOpen = false, wasSeated = false, everRead = false;
+  static bool wasOpen = false, wasSeated = false, everRead = false, parked = false;
   static uint32_t servoOffAt = 0, readAt = 0;
   const uint32_t now = millis();
 
@@ -262,6 +262,16 @@ static void nodeLoop() {
   if (unlockFor) latch.unlock(now, unlockFor);
   if (relock) latch.close(now);
   latch.update(now, digitalRead(PIN_SEATED) == LOW, digitalRead(PIN_LOCKED) == LOW);
+
+  // Power may have gone while the arm held the hook open, so always start from rest. One slot after
+  // the other: eight servos starting together would pull the supply down.
+  if (!parked && now > 400u + (address ? address * 250u : mac[5] * 8u)) {
+    parked = true;
+    if (!wasOpen) {
+      servo(SERVO_REST_US);
+      servoOffAt = now + Latch::MOVE_MS;
+    }
+  }
 
   // Move, then cut the signal: a servo holding its place hums and gets hot. While the slot is
   // open it has to hold, because it is pushing against the spring.

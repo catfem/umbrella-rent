@@ -100,7 +100,7 @@ First build it: [ASSEMBLY.md](../hardware/ASSEMBLY.md) and [WIRING.md](WIRING.md
 
    `ckasa-station check` then asks every slot whether it is there.
 
-**A slot breaks?** Four wires and two screws. Swap it, then `ckasa-station setup --only 3` and press its switch.
+**A slot breaks?** Switch the station off, open four levers and undo four screws. Fit the new one, then `ckasa-station setup --only 3` and press its switch.
 Meanwhile switch it off in the console, and the rest of the station carries on.
 
 ## 5. Umbrellas
