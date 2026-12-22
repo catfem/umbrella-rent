@@ -70,6 +70,7 @@ export class Station {
   private stopped = false;
   private snapshotAt = 0;
   private beaconsAt = 0;
+  private watchAt = 0;
   private now: () => number;
 
   constructor(private o: StationOptions) {
@@ -86,6 +87,7 @@ export class Station {
       handlers: {
         config: (c) => {
           this.config = c;
+          this.watchAt = 0;
           this.changed();
           return null;
         },
@@ -530,7 +532,17 @@ export class Station {
 
   private async beacons(): Promise<void> {
     this.beaconsAt = this.now();
+    const ours = this.config?.beacons ?? [];
+    if (ours.length === 0) return;
     try {
+      // Again now and then, in case the node was restarted and forgot
+      if (this.now() - this.watchAt > 5 * 60_000) {
+        for (let i = 0; i < ours.length; i += 10) {
+          const bytes = ours.slice(i, i + 10).flatMap((id) => (id.match(/../g) ?? []).map((h) => parseInt(h, 16)));
+          await this.o.bus.request(ADDR_KIOSK, Cmd.Watch, [i / 10, ...bytes]);
+        }
+        this.watchAt = this.now();
+      }
       const seen = decodeBeacons(await this.o.bus.request(ADDR_KIOSK, Cmd.Beacons));
       if (seen.length > 0) this.link.volatile('beacons', { seen });
     } catch {

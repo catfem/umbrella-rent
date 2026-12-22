@@ -23,6 +23,8 @@ export const Cmd = {
   Beep: 0x07,
   Info: 0x08,
   Relock: 0x09,
+  /** Which beacons to listen for: [page, address x 10], page 0 starts a new list */
+  Watch: 0x0a,
 } as const;
 
 export const Light = {

@@ -90,6 +90,7 @@ export class Stations {
       disabledSlots: this.ctx.db.all<{ no: number }>('SELECT no FROM slots WHERE station = ? AND disabled = 1', code).map((r) => r.no),
       models: models(this.ctx),
       tagModels: Object.fromEntries(this.ctx.db.all<{ uid: string; m: string }>('SELECT t.uid, u.model_id AS m FROM tags t JOIN umbrellas u ON u.id = t.umbrella_id').map((r) => [r.uid, r.m])),
+      beacons: this.ctx.db.all<{ b: string }>('SELECT beacon AS b FROM umbrellas WHERE beacon IS NOT NULL ORDER BY beacon').map((r) => r.b),
     };
   }
 

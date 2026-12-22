@@ -35,6 +35,8 @@ export interface StationConfig {
   models: UmbrellaModel[];
   /** Tag UID to model id, so the screen can draw each umbrella in its colour */
   tagModels: Record<string, string>;
+  /** Addresses of our own locator beacons. The station ignores every other Bluetooth device. */
+  beacons: string[];
 }
 
 /** Lets the station lend basic umbrellas while the network is down. Held in memory only. */
