@@ -298,6 +298,8 @@ export class Station {
       this.flash(this.slot(this.screen.slot), 'Take', 3000);
       return;
     }
+    // A phone or watch makes up a new number, starting with 08, for every tap. It can never be linked.
+    if (uid.length === 8 && uid.startsWith('08')) return this.message('info', 'phone_tapped');
     this.beep('Tap');
     if (!this.config) return this.message('warn', 'offline_returns_only');
     const card = hmacHex(this.config.cardKey, uid);

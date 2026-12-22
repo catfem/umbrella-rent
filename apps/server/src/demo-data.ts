@@ -38,7 +38,7 @@ export function seedDemo(e: Engine, random: () => number = Math.random): DemoWor
   let n = 1;
   const umb = (model: string) => {
     const label = `${{ basic: 'A', storm: 'S', finder: 'F' }[model]}${String(n).padStart(3, '0')}`;
-    const tag = `04${(0x5a0000 + n * 257).toString(16).toUpperCase()}${(0x81000000 + n * 7919).toString(16).toUpperCase()}`;
+    const tag = `04${(0x5a00 + n * 257).toString(16).toUpperCase()}${(0x81000000 + n * 7919).toString(16).toUpperCase()}`;
     const id = e.fleet.addUmbrella(label, model, [tag], model === 'finder' ? `C4A5B6${(0x100000 + n).toString(16).toUpperCase()}` : null, null);
     n++;
     return { id, tag, label };

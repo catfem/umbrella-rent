@@ -1,0 +1,13 @@
+{
+  "name": "@ckasa/ui",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts", "./base.css": "./src/base.css" },
+  "dependencies": {
+    "@ckasa/core": "*",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/noto-serif-tc": "^5.3.2",
+    "react": "^19.3.1"
+  }
+}

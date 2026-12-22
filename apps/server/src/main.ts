@@ -58,7 +58,10 @@ const timers = [
 ];
 if (config.WEATHER === 'open-meteo') {
   timers.push(every(10 * 60_000, async () => {
-    engine.weather = (await fetchWeather(config.WEATHER_LAT, config.WEATHER_LON)) ?? (engine.weather && Date.now() - engine.weather.updatedAt < 2 * 3600_000 ? engine.weather : null);
+    const fresh = await fetchWeather(config.WEATHER_LAT, config.WEATHER_LON);
+    if (fresh) engine.weather = fresh;
+    else if (config.DEMO) engine.weather = { tempC: 17, rainNow: true, rainChance: 90, rainAt: null, updatedAt: Date.now() };
+    else if (engine.weather && Date.now() - engine.weather.updatedAt > 2 * 3600_000) engine.weather = null;
     engine.ctx.emit({ type: 'station', code: '' });
     gateway.sendWeather();
   }));

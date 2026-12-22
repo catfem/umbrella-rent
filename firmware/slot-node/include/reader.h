@@ -38,8 +38,6 @@ class Reader {
     if (s != MFRC522::STATUS_OK && s != MFRC522::STATUS_COLLISION) return false;
     if (chip_.PICC_Select(&chip_.uid) != MFRC522::STATUS_OK) return false;
     chip_.PICC_HaltA();
-    // Phones make up a new UID starting with 08 for every tap. It would never match anything.
-    if (chip_.uid.size == 4 && chip_.uid.uidByte[0] == 0x08) return false;
     out.len = chip_.uid.size;
     memcpy(out.b, chip_.uid.uidByte, out.len);
     return out.len == 4 || out.len == 7 || out.len == 10;

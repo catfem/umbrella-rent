@@ -165,6 +165,26 @@ describe('damage', () => {
   });
 });
 
+describe('alerts for the office', () => {
+  const open = () => w.db.all<{ kind: string }>('SELECT kind FROM alerts WHERE cleared_at IS NULL').map((a) => a.kind);
+  it('come once and withdraw themselves', () => {
+    w.db.run('UPDATE stations SET last_seen_at = ? WHERE code = ?', w.clock.t, 'CK1');
+    w.db.run("UPDATE umbrellas SET status = 'maintenance' WHERE station = 'CK1'");
+    w.engine.rentals.sweep(); w.engine.rentals.sweep();
+    expect(open()).toEqual(['station_low']);
+    w.db.run("UPDATE umbrellas SET status = 'docked' WHERE station = 'CK1'");
+    w.engine.rentals.sweep();
+    expect(open()).toEqual([]);
+  });
+  it('point out a tag nobody registered, until somebody does', () => {
+    w.ev('umbrella.returned', { slot: 7, tag: '04CCCCCCCCCCCC' });
+    expect(open()).toEqual(['unknown_tag']);
+    w.engine.fleet.addUmbrella('A009', 'basic', ['04CCCCCCCCCCCC'], null, null);
+    w.ev('snapshot', { slots: [{ no: 7, seated: true, locked: true, fault: false, tag: '04CCCCCCCCCCCC' }] });
+    expect(open()).toEqual([]);
+  });
+});
+
 describe('locator beacon privacy', () => {
   const seen = () => w.db.get<{ s: string | null }>("SELECT seen_station AS s FROM umbrellas WHERE label = 'F001'")!.s;
   it('stores nothing during a normal loan, and only then starts to look', () => {

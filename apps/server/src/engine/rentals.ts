@@ -5,7 +5,7 @@ import {
 import { randomId } from '../platform.ts';
 import type { Ctx } from './context.ts';
 import type { UserRow, Users } from './users.ts';
-import { models, openRentalView, type RentalRow } from './views.ts';
+import { models, openRentalView, type RentalRow, stationViews } from './views.ts';
 
 export interface UmbrellaRow {
   id: string; label: string; model_id: string; status: string; station: string | null; slot: number | null;
@@ -154,7 +154,12 @@ export class Rentals {
     const at = Math.min(atRaw, now());
     const umb = this.byTag(tag);
     if (!umb) {
+      const before = db.get<{ unknown_tag: string | null }>('SELECT unknown_tag FROM slots WHERE station = ? AND no = ?', station, slot)?.unknown_tag;
       this.setSlot(station, slot, 'unknown_tag', tag);
+      if (before !== tag) {
+        db.run("INSERT INTO alerts (kind, station, detail, at) VALUES ('unknown_tag', ?, ?, ?)", station, `slot ${slot}: ${tag}`, now());
+        this.ctx.emit({ type: 'alert', kind: 'unknown_tag', station, detail: `${slot}` });
+      }
       this.ctx.emit({ type: 'station', code: station });
       return { kind: 'unknown_tag', umbrella: null, modelId: null, name: null, minutes: 0, price: 0, lateFee: 0 };
     }
@@ -300,9 +305,25 @@ export class Rentals {
       if (now() > r.due_at) notice(r, 'overdue');
       else if (r.due_at - now() < 2 * 60 * MINUTE) notice(r, 'due_soon');
     }
+    this.stockAlerts();
     db.run('DELETE FROM codes WHERE expires_at < ?', now());
     db.run('DELETE FROM sessions WHERE expires_at < ?', now());
     db.run('DELETE FROM station_events WHERE at < ?', now() - 30 * 86_400_000);
+  }
+
+  /** One alert when a rack runs empty or full, withdrawn by itself once someone has balanced it. */
+  private stockAlerts(): void {
+    const { db, now } = this.ctx;
+    for (const s of stationViews(this.ctx)) {
+      if (!s.online) continue;
+      for (const [kind, bad] of [['station_low', s.available === 0], ['station_full', s.free === 0]] as const) {
+        const open = db.get('SELECT 1 FROM alerts WHERE kind = ? AND station = ? AND cleared_at IS NULL', kind, s.code);
+        if (bad && !open) {
+          db.run('INSERT INTO alerts (kind, station, detail, at) VALUES (?, ?, ?, ?)', kind, s.code, '', now());
+          this.ctx.emit({ type: 'alert', kind, station: s.code, detail: s.nameZh });
+        } else if (!bad && open) db.run('UPDATE alerts SET cleared_at = ? WHERE kind = ? AND station = ? AND cleared_at IS NULL', now(), kind, s.code);
+      }
+    }
   }
 
   private charge(userId: string, rentalId: string, kind: 'loan' | 'late' | 'replacement' | 'refund', amount: number, at: number): void {

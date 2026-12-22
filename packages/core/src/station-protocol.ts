@@ -127,7 +127,7 @@ export type KioskScreen =
   | { s: 'already'; name: string; umbrella: string; modelId: string; dueAt: number; overdue: boolean }
   | { s: 'link'; url: string; code: string; until: number }
   | { s: 'keypad'; error: ErrorCode | null; busy: boolean; linking: boolean }
-  | { s: 'message'; tone: 'info' | 'warn' | 'bad'; code: ErrorCode | 'not_taken' | 'offline_returns_only' | 'jammed' | 'starting'; name?: string; owes?: number };
+  | { s: 'message'; tone: 'info' | 'warn' | 'bad'; code: ErrorCode | 'not_taken' | 'offline_returns_only' | 'jammed' | 'starting' | 'phone_tapped'; name?: string; owes?: number };
 
 export interface KioskState {
   station: { code: string; nameZh: string; nameEn: string };

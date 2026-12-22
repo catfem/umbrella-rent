@@ -9,6 +9,7 @@
   },
   "workspaces": [
     "packages/core",
+    "packages/ui",
     "apps/server",
     "apps/station",
     "apps/web",

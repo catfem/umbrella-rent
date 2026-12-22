@@ -1,0 +1,96 @@
+import { useState } from 'react';
+import { duration, friendlyTime, type SlotState, type StationView } from '@ckasa/core';
+import { Icon, Rack, useLang } from '@ckasa/ui';
+import { Confirm, Problem, useAction, useSession, useStatus } from '../lib.tsx';
+import { adm, useData } from './Admin.tsx';
+
+interface SlotRow { no: number; state: SlotState; unknownTag: string | null; disabled: number; umbrellaId: string | null; label: string | null; modelId: string | null; status: string | null; dockedAt: number | null }
+interface Detail { station: StationView; linked: boolean; slots: SlotRow[]; phoneTags: { uid: string }[] }
+
+const STATE: Record<SlotState, [string, string]> = { empty: ['空的', 'Free'], docked: ['有傘', 'Has an umbrella'], unknown_tag: ['沒登記的傘', 'Unregistered umbrella'], fault: ['故障', 'Fault'], disabled: ['停用', 'Switched off'] };
+const BLANK = { code: '', nameZh: '', nameEn: '', locationZh: '', locationEn: '', capacity: 8, sort: 0 };
+
+function One({ code, onSecret }: { code: string; onSecret: (code: string, secret: string) => void }) {
+  const { t, lang, pick } = useLang();
+  const { me } = useSession();
+  const { data, error, reload } = useData<Detail>(`stations/${code}`, 5000);
+  const { status } = useStatus();
+  const [no, setNo] = useState<number | null>(null);
+  const [edit, setEdit] = useState<typeof BLANK | null>(null);
+  const act = useAction();
+  if (!data) return <section className="unit-card"><Problem text={error} /></section>;
+  const s = data.station;
+  const slot = data.slots.find((x) => x.no === no);
+  const admin = me?.role === 'admin';
+  const slotDo = (what: string) => act.run(async () => { await adm('POST', `stations/${code}/slots/${no}/${what}`, {}); await reload(); });
+  return (
+    <section className="unit-card">
+      <div className="bar">
+        <h2>{pick(s)} <small className="num">{code}</small></h2>
+        <p className={data.linked ? 'ok' : 'bad'}><Icon name="signal" size={18} />{data.linked ? t('連線中', 'Online') : s.lastSeenAt ? t(`離線 ${duration(Date.now() - s.lastSeenAt, lang)}`, `Offline ${duration(Date.now() - s.lastSeenAt, lang)}`) : t('從未連線', 'Never connected')}</p>
+      </div>
+      <Rack slots={s.slots} models={status?.models ?? []} onSlot={(x) => setNo(no === x.no ? null : x.no)} />
+      {!slot && <p className="fine">{t('點一格來開鎖、閃燈或停用。', 'Tap a slot to unlock it, blink it or switch it off.')}</p>}
+      <Problem text={error ?? act.error} />
+      {slot && (
+        <div className="slot-card">
+          <p><b>{t(`${slot.no} 號`, `Slot ${slot.no}`)}</b>{t('，', ', ')}{slot.label ? <b className="num">{slot.label}</b> : slot.unknownTag ? <span className="num">{slot.unknownTag}</span> : STATE[slot.disabled ? 'disabled' : slot.state][lang === 'zh' ? 0 : 1]}{slot.dockedAt && t(`，${friendlyTime(slot.dockedAt, lang)} 放入`, `, since ${friendlyTime(slot.dockedAt, lang)}`)}</p>
+          <div className="row">
+            <button type="button" className="btn" disabled={act.busy || !data.linked} onClick={() => slotDo('unlock')}>{t('開鎖 20 秒', 'Unlock for 20 s')}</button>
+            <button type="button" className="btn quiet" disabled={act.busy || !data.linked} onClick={() => slotDo('identify')}>{t('閃燈', 'Blink')}</button>
+            <button type="button" className="btn quiet" disabled={act.busy} onClick={() => act.run(async () => { await adm('PATCH', `stations/${code}/slots/${no}`, { disabled: !slot.disabled }); await reload(); })}>{slot.disabled ? t('恢復使用', 'Switch on') : t('停用', 'Switch off')}</button>
+          </div>
+        </div>
+      )}
+      {admin && !edit && (
+        <div className="row">
+          <button type="button" className="btn quiet" onClick={() => setEdit({ code, nameZh: s.nameZh, nameEn: s.nameEn, locationZh: s.locationZh, locationEn: s.locationEn, capacity: s.capacity, sort: status?.stations.findIndex((x) => x.code === code) ?? 0 })}>{t('改名稱與位置', 'Edit name and place')}</button>
+          <Confirm busy={act.busy} label={t('換新金鑰', 'New station key')} sure={t('舊金鑰會立刻失效，站點要改用新的才能連線。', 'The old key stops working at once. The station needs the new one to reconnect.')} onYes={() => act.run(async () => onSecret(code, (await adm<{ secret: string }>('POST', `stations/${code}/secret`, {})).secret))} />
+        </div>
+      )}
+      {edit && <StationForm value={edit} busy={act.busy} onCancel={() => setEdit(null)} onSave={(v) => act.run(async () => { const { code: _c, ...body } = v; await adm('PATCH', `stations/${code}`, body); setEdit(null); await reload(); })} />}
+    </section>
+  );
+}
+
+function StationForm({ value, isNew = false, busy, onSave, onCancel }: { value: typeof BLANK; isNew?: boolean; busy: boolean; onSave: (v: typeof BLANK) => void; onCancel: () => void }) {
+  const { t } = useLang();
+  const [v, setV] = useState(value);
+  const field = (k: 'nameZh' | 'nameEn' | 'locationZh' | 'locationEn', label: string, required = false) => <label>{label}<input id={`st-${k}`} value={v[k]} required={required} maxLength={60} onChange={(e) => setV({ ...v, [k]: e.target.value })} /></label>;
+  return (
+    <form className="panel" onSubmit={(e) => { e.preventDefault(); onSave(v); }}>
+      <div className="fields">
+        {isNew && <label>{t('代碼（英數，之後不能改）', 'Code (letters and digits, permanent)')}<input id="st-code" value={v.code} required pattern="[A-Za-z0-9]{2,8}" placeholder="CK4" onChange={(e) => setV({ ...v, code: e.target.value.toUpperCase() })} /></label>}
+        {field('nameZh', t('中文名稱', 'Name in Chinese'), true)}{field('nameEn', t('英文名稱', 'Name in English'), true)}
+        {field('locationZh', t('中文位置', 'Place in Chinese'))}{field('locationEn', t('英文位置', 'Place in English'))}
+        <label>{t('格數', 'Slots')}<input id="st-cap" type="number" min={1} max={30} value={v.capacity} onChange={(e) => setV({ ...v, capacity: Number(e.target.value) })} /></label>
+      </div>
+      <div className="row"><button className="btn" disabled={busy}>{t('存起來', 'Save')}</button><button type="button" className="btn quiet" onClick={onCancel}>{t('取消', 'Cancel')}</button></div>
+    </form>
+  );
+}
+
+export function Stations() {
+  const { t } = useLang();
+  const { me } = useSession();
+  const { status } = useStatus();
+  const [adding, setAdding] = useState(false);
+  const [secret, setSecret] = useState<{ code: string; secret: string } | null>(null);
+  const act = useAction();
+  return (
+    <>
+      <div className="bar"><h1>{t('站點', 'Stations')}</h1>{me?.role === 'admin' && !adding && <button type="button" className="btn" onClick={() => setAdding(true)}>{t('新增站點', 'Add a station')}</button>}</div>
+      <Problem text={act.error} />
+      {secret && (
+        <div className="panel secret">
+          <h2>{t(`${secret.code} 的金鑰，只會出現這一次`, `Key for ${secret.code}, shown only once`)}</h2>
+          <p>{t('在站點的 Raspberry Pi 執行安裝程式時貼上。', 'Paste it when you run the installer on the station’s Raspberry Pi.')}</p>
+          <code>{`${secret.code}.${secret.secret}`}</code>
+          <div className="row"><button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(`${secret.code}.${secret.secret}`)}>{t('複製', 'Copy')}</button><button type="button" className="btn quiet" onClick={() => setSecret(null)}>{t('我存好了', "I've saved it")}</button></div>
+        </div>
+      )}
+      {adding && <StationForm isNew value={{ ...BLANK, sort: status?.stations.length ?? 0 }} busy={act.busy} onCancel={() => setAdding(false)} onSave={(v) => act.run(async () => { const r = await adm<{ secret: string }>('POST', 'stations', v); setSecret({ code: v.code, secret: r.secret }); setAdding(false); })} />}
+      {(status?.stations ?? []).map((s) => <One key={s.code} code={s.code} onSecret={(code, sec) => { setSecret({ code, secret: sec }); scrollTo(0, 0); }} />)}
+    </>
+  );
+}

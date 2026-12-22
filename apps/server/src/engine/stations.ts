@@ -214,7 +214,10 @@ export class Stations {
         const still = db.get<{ id: string }>('SELECT id FROM umbrellas WHERE station = ? AND slot = ?', station, s.no);
         if (still) this.rentals.removed(station, s.no, null);
         else this.rentals.setSlot(station, s.no, 'empty', null);
-      } else if (s.tag && db.get<{ state: string }>('SELECT state FROM slots WHERE station = ? AND no = ?', station, s.no)?.state === 'fault') {
+      }
+      if (!s.fault) db.run("UPDATE alerts SET cleared_at = ? WHERE kind = 'slot_fault' AND station = ? AND detail LIKE ? AND cleared_at IS NULL", this.ctx.now(), station, `slot ${s.no}:%`);
+      if (!s.tag || this.rentals.byTag(s.tag)) db.run("UPDATE alerts SET cleared_at = ? WHERE kind = 'unknown_tag' AND station = ? AND detail LIKE ? AND cleared_at IS NULL", this.ctx.now(), station, `slot ${s.no}:%`);
+      if (s.tag && !s.fault && db.get<{ state: string }>('SELECT state FROM slots WHERE station = ? AND no = ?', station, s.no)?.state === 'fault') {
         this.rentals.setSlot(station, s.no, 'docked', null);
       }
     }

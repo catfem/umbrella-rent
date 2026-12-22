@@ -134,6 +134,11 @@ describe('at the kiosk', () => {
     await on('choose');
     expect(screen('choose').name).toBe('林○宇');
   });
+  it('sends a tapped phone to the QR code instead of ignoring it', async () => {
+    bus.tap('08A1B2C3');
+    await on('message');
+    expect(screen('message').code).toBe('phone_tapped');
+  });
   it('or with student number and PIN, without a phone at all', async () => {
     w.engine.users.setPin(w.b.id, '802461');
     bus.tap('04FFFFFF');

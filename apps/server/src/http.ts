@@ -148,7 +148,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
   app.post('/api/auth/demo', strict, async (req, reply) => {
     if (!config.DEMO) throw new AppError('not_found', 404);
     const b = z.object({ who: z.enum(['student', 'admin']), client: Client }).parse(req.body);
-    const u = ctx.db.get<UserRow>('SELECT * FROM users WHERE role = ? ORDER BY created_at, id LIMIT 1', b.who);
+    const u = ctx.db.get<UserRow>('SELECT * FROM users WHERE role = ? ORDER BY rowid LIMIT 1', b.who);
     if (!u) throw new AppError('not_found', 404);
     return signIn(reply, u, b.client);
   });

@@ -14,7 +14,7 @@
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "paths": { "@ckasa/core": ["./packages/core/src/index.ts"] }
+    "paths": { "@ckasa/core": ["./packages/core/src/index.ts"], "@ckasa/ui": ["./packages/ui/src/index.ts"] }
   },
   "include": ["packages/*/src", "packages/*/test", "apps/server/src", "apps/server/test", "apps/station/src", "apps/station/test", "apps/web/src", "apps/kiosk/src", "apps/demo/src", "vitest.config.ts", "apps/*/vite.config.ts"]
 }
