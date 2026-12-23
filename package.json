@@ -1,0 +1,43 @@
+{
+  "name": "ckasa",
+  "private": true,
+  "version": "1.0.0",
+  "description": "CKasa 建傘: umbrella sharing for Taipei Municipal Chien Kuo High School",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "workspaces": [
+    "packages/core",
+    "packages/ui",
+    "apps/server",
+    "apps/station",
+    "apps/web",
+    "apps/kiosk",
+    "apps/demo"
+  ],
+  "scripts": {
+    "dev": "node scripts/dev.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "e2e": "node scripts/e2e.mjs",
+    "try": "npm run build -w @ckasa/demo && vite preview apps/demo --port 5175 --strictPort",
+    "demo": "npm run build -w @ckasa/demo && node scripts/demo-check.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/sql.js": "^1.16.1",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4"
+  }
+}

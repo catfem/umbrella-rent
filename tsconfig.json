@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node", "vite/client"],
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "paths": { "@ckasa/core": ["./packages/core/src/index.ts"], "@ckasa/ui": ["./packages/ui/src/index.ts"] }
+  },
+  "include": ["packages/*/src", "packages/*/test", "apps/server/src", "apps/server/test", "apps/station/src", "apps/station/test", "apps/web/src", "apps/kiosk/src", "apps/demo/src", "vitest.config.ts", "apps/*/vite.config.ts"]
+}

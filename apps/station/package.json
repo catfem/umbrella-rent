@@ -1,0 +1,1 @@
+{ "name": "@ckasa/station", "version": "1.0.0", "private": true, "type": "module", "scripts": { "dev": "tsx watch src/main.ts --sim" }, "dependencies": { "@ckasa/core": "*", "serialport": "^13.0.0", "ws": "^8.23.4" } }

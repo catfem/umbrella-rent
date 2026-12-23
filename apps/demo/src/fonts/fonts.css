@@ -1,0 +1,4 @@
+@font-face { font-family: 'Noto Serif TC'; font-weight: 900; font-display: swap; src: url(./head.woff2) format('woff2'); }
+@font-face { font-family: 'Barlow Semi Condensed'; font-weight: 600; font-display: swap; src: url(./num.woff2) format('woff2'); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }

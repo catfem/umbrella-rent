@@ -1,0 +1,62 @@
+name: Checks
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  system:
+    name: Server, station, web and kiosk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npm i --no-save playwright && npx playwright install --with-deps chromium
+      - name: Borrow and return end to end
+        run: npm run e2e -- --shots shots
+      - name: Play through the in-browser demo
+        run: npm run demo -- --shots shots/demo
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: screenshots, path: shots, if-no-files-found: ignore }
+
+  firmware:
+    name: Slot and kiosk firmware
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: { python-version: '3.13' }
+      - run: pip install platformio
+      - run: pio run -d firmware/slot-node -e slot -e kiosk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: firmware
+          path: |
+            firmware/slot-node/.pio/build/slot/firmware.bin
+            firmware/slot-node/.pio/build/kiosk/firmware.bin
+
+  app:
+    name: Phone app types
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    defaults: { run: { working-directory: apps/mobile } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+      - run: npm ci
+      - run: npx tsc --noEmit
