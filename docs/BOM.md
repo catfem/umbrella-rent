@@ -5,9 +5,9 @@ NT$, prices seen on 2026-12-24. One station has two layers, 16 slots in all, and
 
 | 每站平均 Per station | 做 1 站 Building 1 | 一次 10 站 10 at once | 一次 100 站 100 at once |
 |---|---:|---:|---:|
-| 站點本身 The station itself | 7,100–12,700 | 5,800–9,000 | 4,100–5,600 |
-| **加上 20 把傘 With 20 umbrellas** | **9,500–16,200** | **7,300–11,400** | **5,500–7,700** |
-| 只裝一層，8 格 One layer, 8 slots | 4,500–7,800 | 3,200–5,000 | 2,300–3,200 |
+| 站點本身 The station itself | 7,200–12,800 | 5,800–9,000 | 4,100–5,700 |
+| **加上 20 把傘 With 20 umbrellas** | **9,500–16,200** | **7,400–11,400** | **5,600–7,800** |
+| 只裝一層，8 格 One layer, 8 slots | 4,600–7,900 | 3,200–5,000 | 2,300–3,200 |
 
 * **每一格 NT$450–800**，上一版（一層、傘上有傘扣）是 650–1,100。That is per slot. The last version, one layer with collars, came to 650–1,100.
 * 三站一起做，全校 3,300 人每人大約 NT$12，付一次。Three stations come to about NT$12 for each of 3,300 students, once.
@@ -19,8 +19,8 @@ NT$, prices seen on 2026-12-24. One station has two layers, 16 slots in all, and
 | 每站平均 Per station | 1 站 | 10 站 | 100 站 |
 |---|---:|---:|---:|
 | 電子零件 Electronics | 4,590–7,650 | 3,450–5,320 | 2,530–3,520 |
-| 五金 Hardware | 1,720–4,060 | 1,600–2,780 | 1,280–1,610 |
-| 列印線材 Filament | 820–1,030 | 700–880 | 260–510 |
+| 五金 Hardware | 1,740–4,080 | 1,640–2,830 | 1,320–1,660 |
+| 列印線材 Filament | 820–1,030 | 670–850 | 250–490 |
 | 雨傘 Umbrellas | 2,380–3,460 | 1,590–2,380 | 1,480–2,100 |
 
 **便宜在哪裡 What made it cheaper**
@@ -85,12 +85,12 @@ A printer and tools, labour, a server (any old computer will do), a domain name,
 |---|---:|---:|---:|---:|---:|---|
 | 木板 244 × 14 × 1.8 cm<br>Pine plank, 244 x 14 x 1.8 cm<br><sub>裁成 64、64、65、36.5 cm 四段。價格依賣家的尺寸表按面積估。Cut into 64, 64, 65 and 36.5 cm. Price worked out by area from the shop’s range of sizes</sub> | 230 | 1 × 244 cm | 430–560 | 1.8–2.3 | 1.4–1.8 | [露天](https://www.ruten.com.tw/item/22131261027692/) |
 | 牆面螺絲 5 × 60 和 8 mm 尼龍壁虎<br>Wall screws 5 x 60 with 8 mm nylon plugs<br><sub>依牆面材質，請總務處確認。Ask the school’s maintenance office</sub> | 13 | 2 × 10 組 | 72–216 | ~3.6–7.2 | ~2.9–3.6 | [露天](https://www.ruten.com.tw/item/22321779188224/) |
-| M5 四爪螺帽<br>M5 pronged tee nut<br><sub>一包數量下單前確認。Check how many are in a pack</sub> | 36 | 2 × 20 個 | 44–200 | ~1.1–3 | ~0.88–1.1 | [露天](https://www.ruten.com.tw/item/22622779946804/) |
+| M5 四爪螺帽<br>M5 pronged tee nut<br><sub>螺紋段要 8 mm 以上，一包幾顆下單前確認。The threaded barrel must be 8 mm or longer. Check how many are in a pack</sub> | 36 | 2 × 20 個 | 44–200 | ~1.1–3 | ~0.88–1.1 | [露天](https://www.ruten.com.tw/item/22622779946804/) |
 | M5 × 20 圓頭內六角，不鏽鋼<br>M5 x 20 button head, stainless | 36 | 2 × 20 個 | 56–122 | ~1.4–2.2 | ~1.1–1.4 | [露天](https://www.ruten.com.tw/item/21916032010500/) |
 | 不鏽鋼圓柱銷 5 × 35<br>Steel dowel pin 5 x 35 | 32 | 32 個 | 128–640 | ~4–12 | ~3.2–4 | [露天](https://www.ruten.com.tw/item/21948933149171/) |
 | 不鏽鋼扭簧，線徑 0.8、外徑 8、4 圈<br>Torsion spring, 0.8 wire, 8 outside, 4 coils | 32 | 36 個 | 468–1,080 | ~13–22 | ~10–13 | [露天](https://www.ruten.com.tw/find/?q=%E6%89%AD%E5%8A%9B%E5%BD%88%E7%B0%A7+0.8) |
-| M3 × 10 沉頭防盜梅花螺絲<br>M3 x 10 countersunk security Torx<br><sub>上蓋和主機。Lids and head</sub> | 56 | 7 × 10 個 | 140–168 | ~2–2.2 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22625923526903/) |
-| M3 熱熔銅螺母，長 5.7，100 顆<br>M3 heat-set inserts, 5.7 long, 100 | 52 | 1 × 100 個 | 81–106 | ~0.81–0.94 | ~0.65–0.81 | [露天](https://www.ruten.com.tw/find/?q=M3+%E7%86%B1%E7%86%94+%E9%8A%85%E8%9E%BA%E6%AF%8D) |
+| M3 × 10 沉頭防盜梅花螺絲<br>M3 x 10 countersunk security Torx<br><sub>上蓋和主機。Lids and head</sub> | 72 | 8 × 10 個 | 160–192 | ~2–2.2 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22625923526903/) |
+| M3 熱熔銅螺母，長 5.7，100 顆<br>M3 heat-set inserts, 5.7 long, 100 | 68 | 1 × 100 個 | 81–106 | ~0.81–0.94 | ~0.65–0.81 | [露天](https://www.ruten.com.tw/find/?q=M3+%E7%86%B1%E7%86%94+%E9%8A%85%E8%9E%BA%E6%AF%8D) |
 | 小螺絲：M2 × 8 自攻、M3 × 12 頂絲、4 × 16 木螺絲<br>Small screws: M2 x 8 self-tapping, M3 x 12 set screws, 4 x 16 wood screws<br><sub>開關、舵臂、水槽架。伺服馬達的螺絲隨馬達附。For switches, servo arms and the gutter. The servos bring their own</sub> | 85 | 1 × 100 顆 | 60–120 | ~0.6–0.9 | ~0.48–0.6 | [露天](https://www.ruten.com.tw/find/?q=M2+%E8%87%AA%E6%94%BB+%E8%9E%BA%E7%B5%B2) |
 | 線槽 15 × 10 mm，有背膠，1 m<br>Cable duct 15 x 10 mm, self-adhesive, 1 m | 1 | 1 條 | 14–28 | ~14–21 | ~11–14 | [露天](https://www.ruten.com.tw/item/21405109356523/) |
 | 長水盤或 PVC 方形天溝，64 × 11 × 4 cm<br>Long tray or square PVC gutter, 64 x 11 x 4 cm<br><sub>兩層之間接水。寬度不能超過 11 cm。Between the layers. No wider than 11 cm</sub> | 1 | 1 個 | 87–420 | ~87–254 | ~70–87 | [露天](https://www.ruten.com.tw/item/22628065831676/) |
@@ -102,8 +102,8 @@ A printer and tools, labour, a server (any old computer will do), a domain name,
 
 | 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
 |---|---:|---:|---:|---:|---:|---|
-| PETG 1 kg，米白<br>PETG 1 kg, light beige<br><sub>插槽和主機。Slots and head</sub> | 1,593 | 2 × 1,000 g | 548–688 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
-| PETG 1 kg，磚紅<br>PETG 1 kg, brick red<br><sub>上蓋、鎖鉤、主機面板。Lids, hooks, the head’s face</sub> | 742 | 1 × 1,000 g | 274–344 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
+| PETG 1 kg，米白<br>PETG 1 kg, light beige<br><sub>插槽和主機。Slots and head</sub> | 1,543 | 2 × 1,000 g | 548–688 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
+| PETG 1 kg，磚紅<br>PETG 1 kg, brick red<br><sub>上蓋、鎖鉤、主機面板。Lids, hooks, the head’s face</sub> | 694 | 1 × 1,000 g | 274–344 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
 
 ## 雨傘 Umbrellas
 

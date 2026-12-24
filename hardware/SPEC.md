@@ -52,15 +52,17 @@ A folding umbrella doesn't fit. Check one umbrella of every kind in a printed sl
 | `LOCKED` | the hook is fully shut | `COM` + `NO` | the hook is shut |
 
 * **Fails locked, returns still work:** no power means the hooks stay shut by spring, and a hook that isn't bolted still lets an umbrella in.
-* **Manual release:** with the lid off, turn the servo's arm aside and open the hook by finger. Three security screws hold the lid.
+* **Manual release:** with the lid off, turn the servo's arm aside and open the hook by finger. Four security screws hold the lid.
 * **Circuit board:** `ckasa-node`, 40.4 x 31.0 x 1.6, parts to the front, USB-C up, slides down into printed grooves behind the throat.
   Its reader header stays empty. The slot must take the **head version** of the board too, so that larger orders need only one version.
 * **Light:** two upright WS2812B strips, one on each side of the mouth, 2 LEDs each at 60/m (10 wide, 33.3 long), behind windows printed 0.8
   thick in the body's own beige. Both hang on the same data pin. Both windows show the slot's number, 1 to 16, so that it can't be read as the neighbour's.
-* **Leads:** the bus passes through openings in the side walls. A printed blank closes the one at the far end of each layer.
-* **Fixing:** two M5 x 20 button heads from inside, 28.5 left and right of the slot's middle, into tee nuts in the back of the board.
-* **Strength:** a 200 N pull on the umbrella straight out, a 200 N lift and 10 kg of leaning on the front, each with a calculated safety factor
-  of 2 or more in PETG. Results are in PRINTING.md.
+* **Leads:** the bus passes through openings in the side walls, 8 x 13.4, their middle 23.9 above the slot's underside and 22.4 in front of the board. A printed blank closes the one at the far end of each layer.
+* **Fixing:** two M5 x 20 button heads from inside, 28.5 left and right of the slot's middle, through 6 of plastic into tee nuts in the
+  back of the board (barrel 8 or longer).
+* **Strength:** a 200 N pull on the umbrella straight out, a 200 N lift and 10 kg of leaning on the front, with a goal of a
+  calculated safety factor of 2 in PETG. **Pulling reaches it. Leaning just misses it and lifting stays at about 1.5**, both with the lid screwed on, which carries part of
+  the load. Results are in PRINTING.md.
 * **Drainage:** no pocket in the throat may hold water. Electronics sit behind and beside it, above a drip edge, never under it.
 * **No finger traps:** no gap that can shear a finger.
 

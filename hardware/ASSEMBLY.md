@@ -31,8 +31,8 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 
 ![一格的順序 How a slot goes together](renders/slot-exploded.jpg)
 
-1. **銅螺母。** 烙鐵約 240 °C，把三顆 M3 銅螺母壓進本體頂面，壓到齊平。開窗通風。
-   **Inserts.** Melt three M3 inserts into the top of the body until flush, at about 240 °C, in fresh air.
+1. **銅螺母。** 烙鐵約 240 °C，把四顆 M3 銅螺母壓進本體頂面，壓到齊平。開窗通風。
+   **Inserts.** Melt four M3 inserts into the top of the body until flush, at about 240 °C, in fresh air.
 2. **燈。** 兩片同號的燈窗從上面插進溝裡，左右各一。燈條剪成 2 顆一段，焊好線，貼在窗後面。
    **Lights.** Slide the two windows into their grooves from above. Both carry the slot's number. Cut the
    strip into pairs, solder the wires, and stick them behind the windows.
@@ -76,8 +76,8 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
    Cut one 244 x 14 x 1.8 cm plank into **64, 64, 65 and 36.5 cm**. The timber shop will do it.
 2. 照圖鑽孔：上下兩層一模一樣。插槽的孔用一個印好的本體當樣板最準。
    Drill as drawn. Both layers are the same. A printed slot body makes the best template for its two holes.
-3. 背面的 6.5 mm 孔先用 20 mm 鑽頭淺淺挖 1.5 mm，再敲進四爪螺帽（每層 16 顆、主機 4 顆），敲到齊平。木板才貼得住牆。
-   On the back, sink a 20 mm seat 1.5 mm deep around each 6.5 mm hole, then hammer in the tee nuts, 16 in each layer and 4 for the head, until flush, so that the boards lie flat on the wall.
+3. 背面的 6.5 mm 孔先用 20 mm 鑽頭淺淺挖 1.5 mm，再敲進四爪螺帽（每層 16 顆、主機 4 顆，螺紋段 8 mm 以上），敲到齊平。木板才貼得住牆。
+   On the back, sink a 20 mm seat 1.5 mm deep around each 6.5 mm hole, then hammer in the tee nuts, 16 in each layer and 4 for the head, with a barrel of 8 mm or longer, until flush, so that the boards lie flat on the wall.
 4. 兩面和切口塗護木漆，晾乾。Oil or varnish both sides and the cut ends, and let them dry.
 5. 兩個人扶著量水平，標孔。8 mm 鑽頭鑽牆、放壁虎，鎖 5 × 60。**先下層，再立板，最後上層：**
    Two people: hold each board level and mark its holes. Drill 8 mm, push in the plugs, and drive the 5 x 60 screws. **Lower layer first, then the column, then the upper layer:**
@@ -106,8 +106,8 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
    Plug in the screen, reader and light. Hang the red face over the top of the back and close it with four M3 x 10 security screws, one at each side and two underneath.
 7. 照 [WIRING.md](../docs/WIRING.md) 最後的檢查做一次，再通電，照 [DEPLOY.md](../docs/DEPLOY.md) 編號。
    Do the checks at the end of WIRING.md, switch on, and number the slots as in DEPLOY.md.
-8. 蓋上蓋子，每格三顆 M3 × 10。**一顆都不能少**：蓋子也撐著兩支銷子的上端。
-   Lids on, three M3 x 10 each. **Every one of them**: the lid also holds the tops of the pins.
+8. 蓋上蓋子，每格四顆 M3 × 10。**一顆都不能少**：蓋子撐著兩支銷子的上端，也幫本體分擔力量。
+   Lids on, four M3 x 10 each. **Every one of them**: the lid holds the tops of the pins and carries part of the load.
 9. **接水盤。** 兩個支架放在下層木板的上緣，中心離左端 16 和 48 公分，各用兩顆 4 × 16 木螺絲。長水盤放上去，端起來就能倒水。地上再放兩個水盤。
    **Drip trays.** Two brackets stand on the top edge of the lower board, 16 and 48 cm from its left end, two 4 x 16 wood screws each. The long tray sits on them and lifts out to be emptied. Two more trays go on the floor.
 10. 貼告示（[sign.pdf](sign/sign.pdf)，A3，剪成四張）：每一層左邊「借傘」、右邊「還傘」，剛好蓋住牆面螺絲。
@@ -125,6 +125,7 @@ Hang plain umbrellas in free slots until they click. Nothing goes on them. 27 in
 - [ ] 每一格掛進去都會「喀」，拔掉電源也一樣。Every slot clicks and holds, with the power off too.
 - [ ] 每一種傘都試過：鎖得住、放得開、抬不出來。Every kind of umbrella: it locks, lets go, and can't be lifted out.
 - [ ] **每一格用行李秤直直拉 20 公斤。** 裂了、鬆了就換掉。**Pull every slot straight out with 20 kg** on a luggage scale. Replace whatever cracks or shifts.
+- [ ] **每一格再往上抬 10 公斤。** 往上是最弱的方向，不要用更大的力去試。**Then lift every slot's umbrella with 10 kg.** Upwards is the weakest direction, so don't test it harder.
 - [ ] 主機也往外拉 20 公斤一次。Pull the head outwards once with 20 kg too.
 - [ ] 鎖住的時候，用尺或原子筆撥不開鎖鉤。A ruler or a pen can't open a locked hook.
 - [ ] 每一格借、還各兩次，後台的紀錄都對。Borrow and return twice in every slot, and check the record in the office console.

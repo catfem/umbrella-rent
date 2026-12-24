@@ -39,8 +39,8 @@ def r(zh, en, price, src, per, pack=1, unit='個', ten=None, hundred=None, bulk=
 
 
 # Grams from the slicer, see PRINTING.md
-BEIGE = {'station': 123, 'upper': 30, 'slot': 90}
-RED = {'station': 102, 'slot': 40}
+BEIGE = {'station': 124, 'upper': 43, 'slot': 86}
+RED = {'station': 102, 'slot': 37}
 
 GROUPS = [
     ('電子零件', 'Electronics', [
@@ -69,12 +69,12 @@ GROUPS = [
     ('五金', 'Hardware', [
         r('木板 244 × 14 × 1.8 cm', 'Pine plank, 244 x 14 x 1.8 cm', (430, 560), ruten(22131261027692), {'station': 101, 'upper': 129}, pack=244, unit='cm', ten=(1.77, 2.3), note='裁成 64、64、65、36.5 cm 四段。價格依賣家的尺寸表按面積估。Cut into 64, 64, 65 and 36.5 cm. Price worked out by area from the shop’s range of sizes'),
         r('牆面螺絲 5 × 60 和 8 mm 尼龍壁虎', 'Wall screws 5 x 60 with 8 mm nylon plugs', (36, 108), ruten(22321779188224), {'station': 7, 'upper': 6}, pack=10, unit='組', note='依牆面材質，請總務處確認。Ask the school’s maintenance office'),
-        r('M5 四爪螺帽', 'M5 pronged tee nut', (22, 100), ruten(22622779946804), {'station': 4, 'slot': 2}, pack=20, spare=True, note='一包數量下單前確認。Check how many are in a pack'),
+        r('M5 四爪螺帽', 'M5 pronged tee nut', (22, 100), ruten(22622779946804), {'station': 4, 'slot': 2}, pack=20, spare=True, note='螺紋段要 8 mm 以上，一包幾顆下單前確認。The threaded barrel must be 8 mm or longer. Check how many are in a pack'),
         r('M5 × 20 圓頭內六角，不鏽鋼', 'M5 x 20 button head, stainless', (28, 61), ruten(21916032010500), {'station': 4, 'slot': 2}, pack=20, spare=True),
         r('不鏽鋼圓柱銷 5 × 35', 'Steel dowel pin 5 x 35', (4, 20), ruten(21948933149171), {'slot': 2}),
         r('不鏽鋼扭簧，線徑 0.8、外徑 8、4 圈', 'Torsion spring, 0.8 wire, 8 outside, 4 coils', (13, 30), find('%E6%89%AD%E5%8A%9B%E5%BD%88%E7%B0%A7+0.8'), {'slot': 2}, spare=True),
-        r('M3 × 10 沉頭防盜梅花螺絲', 'M3 x 10 countersunk security Torx', (20, 24), ruten(22625923526903), {'station': 8, 'slot': 3}, pack=10, spare=True, note='上蓋和主機。Lids and head'),
-        r('M3 熱熔銅螺母，長 5.7，100 顆', 'M3 heat-set inserts, 5.7 long, 100', 81, find('M3+%E7%86%B1%E7%86%94+%E9%8A%85%E8%9E%BA%E6%AF%8D'), {'station': 4, 'slot': 3}, pack=100),
+        r('M3 × 10 沉頭防盜梅花螺絲', 'M3 x 10 countersunk security Torx', (20, 24), ruten(22625923526903), {'station': 8, 'slot': 4}, pack=10, spare=True, note='上蓋和主機。Lids and head'),
+        r('M3 熱熔銅螺母，長 5.7，100 顆', 'M3 heat-set inserts, 5.7 long, 100', 81, find('M3+%E7%86%B1%E7%86%94+%E9%8A%85%E8%9E%BA%E6%AF%8D'), {'station': 4, 'slot': 4}, pack=100),
         r('小螺絲：M2 × 8 自攻、M3 × 12 頂絲、4 × 16 木螺絲', 'Small screws: M2 x 8 self-tapping, M3 x 12 set screws, 4 x 16 wood screws', (60, 120), find('M2+%E8%87%AA%E6%94%BB+%E8%9E%BA%E7%B5%B2'), {'station': 1, 'upper': 4, 'slot': 5}, pack=100, unit='顆', note='開關、舵臂、水槽架。伺服馬達的螺絲隨馬達附。For switches, servo arms and the gutter. The servos bring their own'),
         r('線槽 15 × 10 mm，有背膠，1 m', 'Cable duct 15 x 10 mm, self-adhesive, 1 m', (14, 28), ruten(21405109356523), {'station': 1}, unit='條'),
         r('長水盤或 PVC 方形天溝，64 × 11 × 4 cm', 'Long tray or square PVC gutter, 64 x 11 x 4 cm', (87, 420), ruten(22628065831676), {'upper': 1}, note='兩層之間接水。寬度不能超過 11 cm。Between the layers. No wider than 11 cm'),
