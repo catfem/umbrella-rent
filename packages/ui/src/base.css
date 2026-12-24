@@ -42,10 +42,10 @@ button { cursor: pointer; }
 .slot > * { all: unset; box-sizing: border-box; position: relative; display: block; width: 100%; aspect-ratio: 80 / 290; }
 .slot > button { cursor: pointer; }
 .slot > button:focus-visible { outline: 3px solid var(--teal); border-radius: 10px; }
-.unit { position: absolute; inset: 19.5% 0 auto; height: 15.500%; border-radius: 9cqw; background: linear-gradient(#3b525a, #22353c); box-shadow: 0 2px 5px #0b1a1e55; }
+.unit { position: absolute; inset: 19.5% 0 auto; height: 15.500%; border-radius: 9cqw; background: linear-gradient(#ece7db, #cfc6b3); box-shadow: 0 2px 5px #0b1a1e55, inset 0 0 0 1px #0b1a1e14; }
 .unit::before { content: ''; position: absolute; inset: 20% 27% 0; border-radius: 6cqw 6cqw 0 0; background: #0b161a; }
 .unit::after { content: ''; position: absolute; left: 8%; right: 8%; bottom: -1.5cqw; height: 5cqw; border-radius: 3cqw; background: var(--glow, #6fc3c4); }
-.slot .no { position: absolute; left: 7cqw; top: 26.5%; translate: 0 -50%; font: 600 max(13px, 25cqw)/1 var(--num); color: #eef4f3; z-index: 3; }
+.slot .no { position: absolute; left: 7cqw; top: 26.5%; translate: 0 -50%; font: 600 max(13px, 25cqw)/1 var(--num); color: #17262b; z-index: 3; }
 .brolly { position: absolute; left: 50%; translate: -50% 0; top: 0; width: 100%; height: 100%; transform-origin: 50% 26%; z-index: 2; }
 .slot.full .no { left: 5cqw; font-size: max(12px, 22cqw); }
 .slot.free { --glow: linear-gradient(90deg, #f4ead2 18%, transparent 18% 82%, #f4ead2 82%); }

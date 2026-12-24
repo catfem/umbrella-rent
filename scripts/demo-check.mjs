@@ -32,13 +32,13 @@ async function visit(name, opts, run) {
   page.on('pageerror', (e) => problems.push(`${name}: ${e.message}`));
   await page.goto(url);
   const demo = page.frameLocator('iframe');
-  const kiosk = demo.frameLocator('.kiosk iframe');
+  const head = demo.locator('.glass');
   const phone = demo.frameLocator('.phone iframe');
   const shot = (n) => shots && page.screenshot({ path: join(shots, `${name}-${n}.png`) });
   try {
     await demo.locator('.rail .slot').first().waitFor({ timeout: 20_000 });
-    await kiosk.locator('.idle').waitFor({ timeout: 10_000 });
-    await run({ page, demo, kiosk, phone, shot });
+    await demo.locator('.glass[data-screen=idle]').waitFor({ timeout: 10_000 });
+    await run({ page, demo, head, phone, shot });
   } catch (e) {
     problems.push(`${name}: ${e.message.split('\n')[0]}`);
     await page.screenshot({ path: join(shots ?? '/tmp', `${name}-failed.png`) });
@@ -47,22 +47,22 @@ async function visit(name, opts, run) {
 }
 
 await Promise.all([
-  visit('desktop', { viewport: { width: 1360, height: 900 } }, async ({ page, demo, kiosk, phone, shot }) => {
+  visit('desktop', { viewport: { width: 1360, height: 900 } }, async ({ page, demo, head, phone, shot }) => {
     await shot('1-start');
     await demo.locator('.rail .slot button').nth(0).click();
     await demo.locator('.say').waitFor();
     // By card, out at one station and back at another
     await demo.locator('.idcard').first().click();
-    await kiosk.locator('.options button').nth(1).click();
-    await kiosk.locator('[data-screen=take]').waitFor();
+    await head.locator('[data-act=choose]').nth(1).click();
+    await demo.locator('.glass[data-screen=take]').waitFor();
     await shot('2-take');
     await demo.locator('.rail .take button').click();
     await demo.locator('.held b').waitFor();
-    await kiosk.locator('[data-screen=taken]').waitFor();
+    await demo.locator('.glass[data-screen=taken]').waitFor();
     await shot('3-taken');
     await demo.locator('.places button').nth(1).click();
     await demo.locator('.rail .slot.free button').first().click();
-    await kiosk.locator('[data-screen=returned]').waitFor();
+    await demo.locator('.glass[data-screen=returned]').waitFor();
     await demo.locator('.won').waitFor();
     await shot('4-returned');
     // By phone
@@ -72,16 +72,16 @@ await Promise.all([
     await phone.locator('.taken').waitFor({ timeout: 8000 });
     await shot('5-phone');
     await demo.locator('.rail .slot.free button').last().click();
-    await kiosk.locator('[data-screen=returned]').waitFor();
+    await demo.locator('.glass[data-screen=returned]').waitFor();
     // Without the network the card still works. The stations hear who may borrow half a second after each return.
     await page.waitForTimeout(1200);
     await demo.locator('.switches .pair button').nth(3).click();
-    await kiosk.locator('.way.off').waitFor({ timeout: 25_000 });
+    await demo.locator('.glass:not([data-online])').waitFor({ timeout: 25_000 });
     await demo.locator('.idcard').first().click();
     await demo.locator('.rail .take button').click({ timeout: 15_000 });
-    await kiosk.locator('[data-screen=taken]').waitFor();
+    await demo.locator('.glass[data-screen=taken]').waitFor();
     await demo.locator('.switches .pair button').nth(2).click();
-    await kiosk.locator('.way.phone .qr').waitFor({ timeout: 25_000 });
+    await demo.locator('.glass[data-online]').waitFor({ timeout: 25_000 });
     // And the office saw it all
     await demo.locator('.desk').scrollIntoViewIfNeeded();
     const office = demo.frameLocator('.desk iframe');
@@ -89,11 +89,11 @@ await Promise.all([
     await page.waitForTimeout(700);
     await shot('6-office');
   }),
-  visit('pane', { viewport: { width: 720, height: 900 }, colorScheme: 'dark', locale: 'en-US' }, async ({ page, demo, kiosk, phone, shot }) => {
+  visit('pane', { viewport: { width: 720, height: 900 }, colorScheme: 'dark', locale: 'en-US' }, async ({ page, demo, head, phone, shot }) => {
     await shot('1-start');
     // A card nobody has linked yet
     await demo.locator('.idcard').nth(1).click();
-    await kiosk.locator('[data-screen=link]').waitFor();
+    await demo.locator('.glass[data-screen=link]').waitFor();
     await demo.locator('.scan-it').click();
     await page.waitForTimeout(900);
     await shot('2-link');
@@ -101,10 +101,10 @@ await Promise.all([
     if (wide > 0) problems.push(`pane: ${wide}px too wide`);
     await phone.locator('main').first().waitFor();
   }),
-  visit('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, async ({ page, demo, kiosk, shot }) => {
+  visit('phone', { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }, async ({ page, demo, head, shot }) => {
     await shot('1-start');
     await demo.locator('.idcard').first().click();
-    await kiosk.locator('[data-screen=choose]').waitFor();
+    await demo.locator('.glass[data-screen=choose]').waitFor();
     await page.waitForTimeout(700);
     await shot('2-choose');
     const wide = await demo.locator('body').evaluate((b) => b.ownerDocument.documentElement.scrollWidth - innerWidth);

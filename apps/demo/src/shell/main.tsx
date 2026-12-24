@@ -7,8 +7,9 @@ import './shell.css';
 import type { Down, Up } from '../shared.ts';
 import { ORIGIN } from '../shared.ts';
 import type { World } from '../world/world.ts';
+import { Head } from './Head.tsx';
 
-type Who = 'phone' | 'office' | 'kiosk';
+type Who = 'phone' | 'office';
 type Body<T> = T extends { ckasa: true } ? Omit<T, 'ckasa'> : never;
 const theme = () => document.documentElement.dataset.theme ?? '';
 
@@ -42,7 +43,7 @@ function Demo({ world }: { world: World }) {
   const [say, setSay] = useState<{ text: string; n: number } | null>(null);
   const [tapped, setTapped] = useState(0);
   const phone = useRef<HTMLIFrameElement>(null);
-  const kiosk = useRef<HTMLIFrameElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const office = useRef<HTMLIFrameElement>(null);
   const rack = useRef<HTMLDivElement>(null);
   const [first] = useState(() => new URLSearchParams({ lang, theme: theme() }).toString());
@@ -55,12 +56,11 @@ function Demo({ world }: { world: World }) {
 
   const tell = (f: RefObject<HTMLIFrameElement | null>, m: Body<Down>) => f.current?.contentWindow?.postMessage({ ckasa: true, ...m }, '*');
   useEffect(() => {
-    tell(kiosk, { t: 'state', state });
     tell(phone, { t: 'status', status });
     tell(office, { t: 'status', status });
   });
   useEffect(() => {
-    const look = () => [phone, kiosk, office].forEach((f) => tell(f, { t: 'look', lang, theme: theme() }));
+    const look = () => [phone, office].forEach((f) => tell(f, { t: 'look', lang, theme: theme() }));
     look();
     const mo = new MutationObserver(look);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -76,16 +76,12 @@ function Demo({ world }: { world: World }) {
 
   useEffect(() => {
     const on = async (e: MessageEvent) => {
-      const who = ([['phone', phone], ['office', office], ['kiosk', kiosk]] as const).find(([, f]) => f.current?.contentWindow === e.source)?.[0];
+      const who = ([['phone', phone], ['office', office]] as const).find(([, f]) => f.current?.contentWindow === e.source)?.[0];
       const m = e.data as Up;
       if (!who || m?.ckasa !== true) return;
-      const f = { phone, office, kiosk }[who];
-      if (m.t === 'hello') {
-        if (who === 'kiosk') tell(f, { t: 'state', state: world.kiosk(code) });
-        else tell(f, { t: 'status', status: world.status() });
-      }
-      if (m.t === 'intent' && who === 'kiosk') post.station.intent(m.intent);
-      if (m.t === 'req' && who !== 'kiosk') tell(f, { t: 'res', id: m.id, ...(await world.request(who, m.method, m.path, m.body)) });
+      const f = { phone, office }[who];
+      if (m.t === 'hello') tell(f, { t: 'status', status: world.status() });
+      if (m.t === 'req') tell(f, { t: 'res', id: m.id, ...(await world.request(who, m.method, m.path, m.body)) });
       if (m.t === 'blocked') note(t('示範頁不能存檔。實際系統會下載 CSV。', "This demo can't save files. The real one downloads a CSV."));
     };
     addEventListener('message', on);
@@ -101,7 +97,7 @@ function Demo({ world }: { world: World }) {
     setDone(false);
     setTapped((n) => n + 1);
     post.bus.tap(uid);
-    kiosk.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    head.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
   const touch = (s: SlotView) => {
     if (s.state === 'docked') {
@@ -185,9 +181,9 @@ function Demo({ world }: { world: World }) {
             </div>
           </div>
 
-          <div className="head-unit">
-            <Device who="kiosk" frame={kiosk} src={`./kiosk.html#${first}`} w={720} h={1280} title={t('站點的觸控螢幕', "The station's touch screen")} />
-            <button type="button" className="reader" key={tapped} data-hit={tapped > 0 || undefined} onClick={() => tap(me.uid)}><i /><span>{t('學生證感應區', 'Card reader')}</span></button>
+          <div className="head-unit" ref={head}>
+            <Head key={code} state={state} lang={lang} onIntent={(i) => post.station.intent(i)} onLang={setLang} />
+            <button type="button" className="reader" key={tapped} data-hit={tapped > 0 || undefined} onClick={() => tap(me.uid)}><i /><span>{t('學生證放這裡', 'Card goes here')}</span></button>
           </div>
 
           <div className="handset">

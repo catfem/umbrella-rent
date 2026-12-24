@@ -9,9 +9,9 @@ interface Data { policy: Policy; models: UmbrellaModel[]; audit: { id: number; a
 
 const ACTIONS: Record<string, [string, string]> = {
   'policy.update': ['改了規則', 'changed the rules'], 'model.save': ['改了款式', 'changed a model'], 'roster.import': ['匯入名單', 'imported the list'], 'station.create': ['新增站點', 'added a station'], 'station.update': ['改了站點', 'edited a station'],
-  'station.rotate_secret': ['換了站點金鑰', 'changed a station key'], 'station.phone_tag': ['登記手機感應貼紙', 'registered a phone tag'], 'slot.unlock': ['手動開鎖', 'unlocked a slot'], 'slot.disable': ['停用插槽', 'switched a slot off'], 'slot.enable': ['恢復插槽', 'switched a slot on'],
+  'station.rotate_secret': ['換了站點金鑰', 'changed a station key'], 'station.number': ['重新編號插槽', 'numbered the slots'], 'station.phone_tag': ['登記手機感應貼紙', 'registered a phone tag'], 'slot.unlock': ['手動開鎖', 'unlocked a slot'], 'slot.disable': ['停用插槽', 'switched a slot off'], 'slot.enable': ['恢復插槽', 'switched a slot on'],
   'rental.lost': ['記為遺失', 'marked a loan lost'], 'rental.return': ['在學務處收回傘', 'took an umbrella back'], 'rentals.export': ['下載借還紀錄', 'downloaded the loans'], 'umbrella.add': ['登記新傘', 'registered an umbrella'], 'umbrella.update': ['改了傘的資料', 'edited an umbrella'],
-  'ledger.settle': ['記下收款', 'recorded a payment'], 'user.role': ['改了身分', 'changed a role'], 'user.active': ['恢復借用', 'allowed borrowing again'], 'user.suspended': ['暫停借用', 'paused borrowing'], 'user.left': ['標為離校', 'marked someone as left'], 'card.unlink': ['解除學生證', 'unlinked a card'], 'card.link': ['綁定學生證', 'linked a card'], 'pin.set': ['設定密碼', 'set a PIN'], 'activation.new': ['給了啟用碼', 'gave an activation code'],
+  'ledger.settle': ['記下收款', 'recorded a payment'], 'user.role': ['改了身分', 'changed a role'], 'user.active': ['恢復借用', 'allowed borrowing again'], 'user.suspended': ['暫停借用', 'paused borrowing'], 'user.left': ['標為離校', 'marked someone as left'], 'user.erase': ['刪除個人資料', 'erased personal data'], 'card.unlink': ['解除學生證', 'unlinked a card'], 'card.link': ['綁定學生證', 'linked a card'], 'pin.set': ['設定密碼', 'set a PIN'], 'activation.new': ['給了啟用碼', 'gave an activation code'],
 };
 
 function ModelForm({ m, isNew, onDone }: { m: UmbrellaModel; isNew?: boolean; onDone: () => Promise<void> }) {

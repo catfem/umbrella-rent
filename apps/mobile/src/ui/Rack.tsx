@@ -22,7 +22,7 @@ export function Rack({ slots, models, take = null, onSlot }: { slots: SlotView[]
           <Pressable key={s.no} disabled={!onSlot} accessible accessibilityRole={onSlot ? 'button' : 'image'} accessibilityLabel={label} onPress={() => onSlot?.(s)} style={{ width: w, height: h, opacity: take === null || take === s.no ? 1 : 0.35 }}>
             <Unit w={w} h={h} lit={take === s.no} state={s.state} />
             {s.state === 'docked' && <Hanging tug={take === s.no}><Umbrella color={m?.color ?? '#7f8f93'} storm={m?.id === 'storm'} beacon={m?.hasBeacon} style={{ width: w, height: h }} /></Hanging>}
-            <T kind="num" allowFontScaling={false} color="#eef4f3" size={Math.max(12, w * 0.24)} style={{ position: 'absolute', left: w * 0.06, top: h * 0.265 - Math.max(12, w * 0.24) * 0.575 }}>{s.no}</T>
+            <T kind="num" allowFontScaling={false} color="#17262b" size={Math.max(12, w * 0.24)} style={{ position: 'absolute', left: w * 0.06, top: h * 0.265 - Math.max(12, w * 0.24) * 0.575 }}>{s.no}</T>
           </Pressable>
         );
       })}
@@ -34,7 +34,7 @@ function Unit({ w, h, lit, state }: { w: number; h: number; lit: boolean; state:
   const glow = lit ? '#5dffb4' : state === 'docked' ? '#6fc3c4' : state === 'empty' ? '#f4ead2' : '#d9a441';
   return (
     <View style={[{ position: 'absolute', top: h * 0.195, width: w, height: h * 0.155 }, lit && { boxShadow: '0 0 0 3px #5dffb4, 0 0 24px 4px #5dffb488', borderRadius: w * 0.09 }]}>
-      <LinearGradient top="#3b525a" bottom="#22353c" radius={w * 0.09} />
+      <LinearGradient top="#ece7db" bottom="#cfc6b3" radius={w * 0.09} />
       <View style={{ position: 'absolute', left: w * 0.27, right: w * 0.27, top: h * 0.031, bottom: 0, backgroundColor: '#0b161a', borderTopLeftRadius: w * 0.06, borderTopRightRadius: w * 0.06 }} />
       {state === 'empty' && !lit
         ? [{ left: w * 0.08 }, { right: w * 0.08 }].map((side, i) => <View key={i} style={{ position: 'absolute', bottom: -w * 0.015, width: w * 0.15, height: w * 0.05, borderRadius: w * 0.03, backgroundColor: glow, ...side }} />)

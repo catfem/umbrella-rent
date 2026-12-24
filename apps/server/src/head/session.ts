@@ -9,6 +9,7 @@ import { Station } from '../../../station/src/station.ts';
 import type { Engine } from '../engine/engine.ts';
 import type { Gateway } from '../gateway.ts';
 import { draw, offlinePicture, setupPicture, type Act, type Hot, type Ui } from './draw.ts';
+import { FRESH, hit, press, settle } from './touch.ts';
 import { painter, type Painter } from './raster.ts';
 
 /** The bit of a WebSocket a session needs. */
@@ -124,7 +125,7 @@ class HeadSession {
   readonly bus: RemoteBus;
   readonly station: Station;
   version = '';
-  private ui: Ui = { lang: 'zh', no: '', pin: '' };
+  private ui: Ui = FRESH;
   private hot: Hot[] = [];
   private svg = '';
   private pixels: Uint16Array | null = null;
@@ -234,7 +235,7 @@ class HeadSession {
   private tick(): void {
     if (this.touchedAt && Date.now() - this.touchedAt > IDLE_LANG_MS && this.station.state().screen.s === 'idle') {
       this.touchedAt = 0;
-      this.ui = { lang: 'zh', no: '', pin: '' };
+      this.ui = FRESH;
     }
     this.redraw();
   }
@@ -251,9 +252,7 @@ class HeadSession {
 
   private show(state: KioskState): void {
     const s = state.screen;
-    // A fresh keypad starts empty, and a wrong PIN is typed again
-    if (s.s === 'keypad' ? this.lastScreen !== 'keypad' : this.ui.no) this.ui = { ...this.ui, no: '', pin: '' };
-    if (s.s === 'keypad' && s.error && this.ui.pin.length === 6) this.ui = { ...this.ui, pin: '' };
+    this.ui = settle(this.ui, s, this.lastScreen);
     this.lastScreen = s.s;
     if ((this.socket.bufferedAmount ?? 0) > BUSY_BYTES) return;
     const next = this.numbering ? { svg: setupPicture(this.numbering.step, this.capacity), hot: [] } : draw(state, this.ui);
@@ -267,27 +266,16 @@ class HeadSession {
 
   private touch(x: number, y: number): void {
     this.touchedAt = Date.now();
-    const act = this.hot.find((h) => x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h)?.act;
+    const act = hit(this.hot, x, y);
     this.station.intent({ i: 'activity' });
     if (act) this.act(act);
     this.redraw();
   }
 
   private act(a: Act): void {
-    if ('i' in a) return this.station.intent(a);
-    if (a.ui === 'lang') {
-      this.ui = { ...this.ui, lang: this.ui.lang === 'zh' ? 'en' : 'zh' };
-      return;
-    }
-    let { no, pin } = this.ui;
-    if (a.k === '<') {
-      if (pin) pin = pin.slice(0, -1);
-      else no = no.slice(0, -1);
-    } else if (no.length < 8) no += a.k;
-    else if (pin.length < 6) pin += a.k;
-    const full = pin.length === 6 && this.ui.pin.length < 6;
-    this.ui = { ...this.ui, no, pin };
-    if (full) this.station.intent({ i: 'login', studentNo: no, pin });
+    const { ui, intent } = press(this.ui, a);
+    this.ui = ui;
+    if (intent) this.station.intent(intent);
   }
 
   // --- for when the line drops ---

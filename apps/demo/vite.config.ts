@@ -9,7 +9,6 @@ const SWAP: Record<string, string> = {
   [at('../server/src/platform.ts')]: at('./src/world/platform.ts'),
   [at('../station/src/platform.ts')]: at('./src/world/platform.ts'),
   [at('../web/src/platform.ts')]: at('./src/frame/web-platform.ts'),
-  [at('../kiosk/src/link.ts')]: at('./src/frame/kiosk-link.ts'),
 };
 const swap: Plugin = {
   name: 'swap-platform',
@@ -35,7 +34,7 @@ export default defineConfig({
   ] },
   build: {
     target: 'es2022', chunkSizeWarningLimit: 2500, modulePreload: { polyfill: false },
-    rollupOptions: { input: { index: at('./index.html'), web: at('./web.html'), kiosk: at('./kiosk.html') } },
+    rollupOptions: { input: { index: at('./index.html'), web: at('./web.html') } },
   },
   server: { port: 5175 },
 });
