@@ -13,12 +13,12 @@ Read the upright plugs from the top down, and the screen's from left to right. T
  上層 Upper      1 ◄─ 2 ◄─ 3 ◄─ 4 ◄─ 5 ◄─ 6 ◄─ 7 ◄─ 8 ◄─┐
                                                           │ 線槽裡，1 m 的線   in the duct, 1 m lead
                                         螢幕 Screen ─ 主機 Head ◄─ USB-C ─ 充電器 Charger, 5 V 3 A
-                                                          │ 線槽裡，50 cm 的線 in the duct, 50 cm lead
+                                                          │ 線槽裡，1 m 的線   in the duct, 1 m lead
  下層 Lower      9 ◄─ 10 ◄─ 11 ◄─ 12 ◄─ 13 ◄─ 14 ◄─ 15 ◄─ 16 ◄─┘
 ```
 
-格和格之間是 20 cm 的現成 XH 4P 線，一層 7 條。只裝一層時，少接往上的那一條就好。
-Between slots: ready-made XH 4-pin leads of 20 cm, seven in each layer. With one layer, leave the lead that goes up out.
+格和格之間是 20 cm 的現成 XH 4P 線，一層 7 條。只裝一層時，少接往上的那一條就好。往下的線太長沒關係，折好收在線槽裡。
+Between slots: ready-made XH 4-pin leads of 20 cm, seven in each layer. With one layer, leave the lead that goes up out. The one that goes down is longer than it needs to be: fold the rest into the duct.
 
 ## 主機 The head
 

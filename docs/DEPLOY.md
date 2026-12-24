@@ -105,7 +105,8 @@ Good to know:
 * **Moving it to another Wi-Fi or server**: hold the `BOOT` button on the screen board for three seconds.
 * **When the line or the server is down**, umbrellas can still be hung up, and cards that were used here shortly before can borrow a free
   umbrella and return one. The station tells the server as soon as it is back.
-* **A second layer later?** Add the boards, change the number of slots under Stations, and number them all again.
+* **A second layer later?** Add the boards, change the number of slots under Stations, and number them all again. The new layer goes above and
+  takes 1 to 8, so the old one becomes 9 to 16: print it new number windows.
 * **Coming from the version with tags on the umbrellas?** The server updates its data by itself. The screen board and all slot boards need the new
   programs: an old one is refused, and the server's log says so.
 * **A slot breaks?** Pull the plug, swap the slot as described in [ASSEMBLY.md](../hardware/ASSEMBLY.md), and press *New board* on that slot in the
@@ -122,7 +123,7 @@ The first design had a 7-inch screen and a Raspberry Pi in each station. It cost
 
 Any straight umbrella with a metal shaft of 8 to 14 mm. Hang it in a free slot until it clicks. That is all: nothing goes on it and
 nothing has to be registered. The office console then shows it as *hung up without a card*. Press *Not from a student*, and correct the model
-if it guessed wrong. Umbrellas longer than about 80 cm go in the lower layer.
+if it guessed wrong. Umbrellas longer than about 80 cm go in the lower layer, or their tips stand in the drip tray.
 
 ## 6. The phone sticker (optional)
 
