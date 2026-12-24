@@ -36,7 +36,8 @@ function run(): void {
   const db = openDb(join(config.dataDir, 'ckasa.db'));
   const e = new Engine({ db, publicUrl: config.PUBLIC_URL, cardKey: config.cardKey, emailDomain: config.SCHOOL_EMAIL_DOMAIN });
   seedModels(e);
-  const token = (code: string, secret: string) => console.log(`Station key for ${code} (shown once):\n\n  ${code}.${secret}\n`);
+  // The small screen asks for the whole line, a Raspberry Pi for the part after the #
+  const token = (code: string, secret: string) => console.log(`Pairing line for ${code} (shown once):\n\n  ${config.PUBLIC_URL.replace(/\/$/, '')}/head#${code}.${secret}\n`);
   switch (cmd) {
     case 'station:add': {
       const code = (args[0] ?? '').toUpperCase();

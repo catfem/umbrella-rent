@@ -33,7 +33,7 @@ jobs:
         with: { name: screenshots, path: shots, if-no-files-found: ignore }
 
   firmware:
-    name: Slot and kiosk firmware
+    name: Slot and head firmware
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -42,12 +42,14 @@ jobs:
         with: { python-version: '3.13' }
       - run: pip install platformio
       - run: pio run -d firmware/slot-node -e slot -e kiosk
+      - run: pio run -d firmware/head
       - uses: actions/upload-artifact@v7
         with:
           name: firmware
           path: |
             firmware/slot-node/.pio/build/slot/firmware.bin
             firmware/slot-node/.pio/build/kiosk/firmware.bin
+            firmware/head/.pio/build/head/firmware.bin
 
   app:
     name: Phone app types

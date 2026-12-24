@@ -320,6 +320,8 @@ install_station() {
   [[ $SERVER_URL =~ ^https?://[^/]+$ ]] || die "SERVER_URL should look like https://kasa.example.edu.tw"
   note "The key comes from 'Add a station' in the office console, or 'ckasa station:add' on the server."
   ask $env STATION_KEY "Station key, like CK1.x7f..." "" secret
+  # The console shows one long line for the small screen. The part after the # is ours.
+  STATION_KEY=${STATION_KEY##*#}
   [[ $STATION_KEY =~ ^[A-Z0-9]{2,8}\..{16,}$ ]] || die "that doesn't look like a station key"
   ask $env SLOTS "How many slots" 8
   [[ $SLOTS =~ ^([1-9]|[12][0-9]|30)$ ]] || die "SLOTS is a number from 1 to 30"

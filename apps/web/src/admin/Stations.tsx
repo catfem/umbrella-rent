@@ -5,7 +5,7 @@ import { Confirm, Problem, useAction, useSession, useStatus } from '../lib.tsx';
 import { adm, useData } from './Admin.tsx';
 
 interface SlotRow { no: number; state: SlotState; unknownTag: string | null; disabled: number; umbrellaId: string | null; label: string | null; modelId: string | null; status: string | null; dockedAt: number | null }
-interface Detail { station: StationView; linked: boolean; slots: SlotRow[]; phoneTags: { uid: string }[] }
+interface Detail { station: StationView; linked: boolean; head: string | null; slots: SlotRow[]; phoneTags: { uid: string }[] }
 
 const STATE: Record<SlotState, [string, string]> = { empty: ['空的', 'Free'], docked: ['有傘', 'Has an umbrella'], unknown_tag: ['沒登記的傘', 'Unregistered umbrella'], fault: ['故障', 'Fault'], disabled: ['停用', 'Switched off'] };
 const BLANK = { code: '', nameZh: '', nameEn: '', locationZh: '', locationEn: '', capacity: 8, sort: 0 };
@@ -40,12 +40,14 @@ function One({ code, onSecret }: { code: string; onSecret: (code: string, secret
             <button type="button" className="btn" disabled={act.busy || !data.linked} onClick={() => slotDo('unlock')}>{t('開鎖 20 秒', 'Unlock for 20 s')}</button>
             <button type="button" className="btn quiet" disabled={act.busy || !data.linked} onClick={() => slotDo('identify')}>{t('閃燈', 'Blink')}</button>
             <button type="button" className="btn quiet" disabled={act.busy} onClick={() => act.run(async () => { await adm('PATCH', `stations/${code}/slots/${no}`, { disabled: !slot.disabled }); await reload(); })}>{slot.disabled ? t('恢復使用', 'Switch on') : t('停用', 'Switch off')}</button>
+            {admin && data.head && <Confirm busy={act.busy} label={t('換了新板子', 'New board')} sure={t(`先把新板子裝在 ${slot.no} 號，螢幕會請你按一下裡面的開關。`, `Fit the new board in slot ${slot.no} first. The screen then asks you to press the switch inside.`)} onYes={() => act.run(async () => { await adm('POST', `stations/${code}/number`, { only: slot.no }); })} />}
           </div>
         </div>
       )}
       {admin && !edit && (
         <div className="row">
           <button type="button" className="btn quiet" onClick={() => setEdit({ code, nameZh: s.nameZh, nameEn: s.nameEn, locationZh: s.locationZh, locationEn: s.locationEn, capacity: s.capacity, sort: status?.stations.findIndex((x) => x.code === code) ?? 0 })}>{t('改名稱與位置', 'Edit name and place')}</button>
+          {data.head && <Confirm busy={act.busy} label={t('重新編號', 'Number the slots')} sure={t('站點會暫停，螢幕請你從左到右各按一次插槽裡的開關。', 'The station pauses, and its screen asks you to press the switch in each slot, left to right.')} onYes={() => act.run(async () => { await adm('POST', `stations/${code}/number`, { only: null }); })} />}
           <Confirm busy={act.busy} label={t('換新金鑰', 'New station key')} sure={t('舊金鑰會立刻失效，站點要改用新的才能連線。', 'The old key stops working at once. The station needs the new one to reconnect.')} onYes={() => act.run(async () => onSecret(code, (await adm<{ secret: string }>('POST', `stations/${code}/secret`, {})).secret))} />
         </div>
       )}
@@ -78,6 +80,9 @@ function StationForm({ value, isNew = false, busy, onSave, onCancel }: { value: 
   );
 }
 
+/** What the small screen asks for on its first start */
+const pairing = (s: { code: string; secret: string }) => `${location.origin}/head#${s.code}.${s.secret}`;
+
 export function Stations() {
   const { t } = useLang();
   const { me } = useSession();
@@ -91,10 +96,11 @@ export function Stations() {
       <Problem text={act.error} />
       {secret && (
         <div className="panel secret">
-          <h2>{t(`${secret.code} 的金鑰，只會出現這一次`, `Key for ${secret.code}, shown only once`)}</h2>
-          <p>{t('在站點的 Raspberry Pi 執行安裝程式時貼上。', 'Paste it when you run the installer on the station’s Raspberry Pi.')}</p>
-          <code>{`${secret.code}.${secret.secret}`}</code>
-          <div className="row"><button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(`${secret.code}.${secret.secret}`)}>{t('複製', 'Copy')}</button><button type="button" className="btn quiet" onClick={() => setSecret(null)}>{t('我存好了', "I've saved it")}</button></div>
+          <h2>{t(`${secret.code} 的連線碼，只會出現這一次`, `Pairing line for ${secret.code}, shown only once`)}</h2>
+          <p>{t('用手機連上站點螢幕顯示的 Wi-Fi，在跳出的頁面貼上整行。', 'Join the Wi-Fi shown on the station’s screen with your phone, and paste the whole line into the page that opens.')}</p>
+          <code>{pairing(secret)}</code>
+          <p className="fine">{t('大螢幕版（Raspberry Pi）只要 # 後面那一段。', 'The big-screen version on a Raspberry Pi only needs the part after the #.')}</p>
+          <div className="row"><button type="button" className="btn" onClick={() => void navigator.clipboard?.writeText(pairing(secret))}>{t('複製', 'Copy')}</button><button type="button" className="btn quiet" onClick={() => setSecret(null)}>{t('我存好了', "I've saved it")}</button></div>
         </div>
       )}
       {adding && <StationForm isNew value={{ ...BLANK, sort: status?.stations.length ?? 0 }} busy={act.busy} onCancel={() => setAdding(false)} onSave={(v) => act.run(async () => { const r = await adm<{ secret: string }>('POST', 'stations', v); setSecret({ code: v.code, secret: r.secret }); setAdding(false); })} />}
