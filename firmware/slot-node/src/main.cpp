@@ -13,10 +13,11 @@
 #if NODE_KIOSK
 #include "reader.h"
 #else
+#include "arm.h"
 #include "latch.h"
 #endif
 
-constexpr uint8_t FW_MAJOR = 2, FW_MINOR = 0;
+constexpr uint8_t FW_MAJOR = 2, FW_MINOR = 1;
 
 // Shared between the bus task and the main loop, always behind `mux`
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
@@ -40,6 +41,7 @@ static Lights lights;
 static Reader reader;
 #else
 static Latch latch;
+static Arm arms;
 #endif
 
 struct Lock {
@@ -229,7 +231,20 @@ static void nodeLoop() {
 // 50 Hz, 14 bits: 20 000 us = 16384
 static void servo(int us) { ledcWrite(0, us <= 0 ? 0 : static_cast<uint32_t>(us) * 16384 / 20000); }
 
-static int pulse(Latch::Arm a) { return a == Latch::Arm::Open ? SERVO_OPEN_US : a == Latch::Arm::Bolt ? SERVO_BOLT_US : SERVO_FREE_US; }
+/// Setting the arm on the desk: keys typed over the USB cable move it, and it stays put for a minute after the last one.
+static bool desk(uint32_t now) {
+  static uint32_t until = 0;
+  while (Serial.available()) {
+    const int was = arms.trim, us = arms.key(static_cast<char>(Serial.read()));
+    if (!us) continue;
+    if (arms.trim != was) prefs.putShort("trim", static_cast<int16_t>(arms.trim));
+    servo(us);
+    Serial.printf("arm at %d us, correction %+d degrees\n", us, arms.trim / Arm::DEGREE_US);
+    until = (now + 60000) | 1;
+  }
+  if (until && static_cast<int32_t>(now - until) >= 0) until = 0;
+  return until != 0;
+}
 
 static void nodeSetup() {
   pinMode(PIN_SEATED, INPUT_PULLUP);
@@ -237,6 +252,7 @@ static void nodeSetup() {
   ledcSetup(0, 50, 14);
   ledcAttachPin(PIN_SERVO, 0);
   servo(0);
+  arms.set(prefs.getShort("trim", 0));
 }
 
 static void nodeLoop() {
@@ -263,16 +279,20 @@ static void nodeLoop() {
   // is open it has to push against the spring. Power may have gone with the arm anywhere, so it always moves once after a start,
   // one slot after the other: sixteen servos starting together would pull the supply down.
   const bool turn = now > 400u + (address ? address * 250u : mac[5] * 16u);
-  if ((turn && !parked) || ((turn || latch.open()) && latch.arm() != arm)) {
+  if (desk(now)) {
+    parked = false;  // back to its place afterwards
+    servoOffAt = 0;
+    latch.takeNudge();
+  } else if ((turn && !parked) || ((turn || latch.open()) && latch.arm() != arm)) {
     parked = parked || turn;
     arm = latch.arm();
-    servo(pulse(arm));
+    servo(arms.pulse(arm));
     servoOffAt = latch.open() ? 0 : (now + Latch::MOVE_MS) | 1;
   }
   if (latch.takeNudge()) {
-    servo(latch.open() ? SERVO_FREE_US : (SERVO_FREE_US + SERVO_OPEN_US) / 2);
+    servo(latch.open() ? arms.pulse(Latch::Arm::Free) : (arms.pulse(Latch::Arm::Free) + arms.pulse(Latch::Arm::Open)) / 2);
     delay(180);
-    servo(pulse(arm = latch.arm()));
+    servo(arms.pulse(arm = latch.arm()));
     servoOffAt = latch.open() ? 0 : (millis() + Latch::MOVE_MS) | 1;
   }
   if (servoOffAt && static_cast<int32_t>(now - servoOffAt) >= 0) {

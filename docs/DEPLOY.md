@@ -79,6 +79,8 @@ on a computer, and a USB cable that carries data.
    pio run -d firmware/slot-node -e slot -t upload
    ```
 
+   Each slot also needs its arm set once, which is done on the desk with the same cable: see step 8 in [ASSEMBLY.md](../hardware/ASSEMBLY.md).
+
    The one board behind the card reader:
 
    ```bash

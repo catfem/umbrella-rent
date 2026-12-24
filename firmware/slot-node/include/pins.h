@@ -22,8 +22,9 @@ constexpr int PIXELS = 2;  // the window's two ends. Both sides of the slot show
 #endif
 
 // Servo pulse widths in microseconds, for a servo that turns 180 degrees over 500 to 2500: out of the way at 0, beside the shut
-// hook at 14 (nobody can lever it open), hook pushed open at 73. Never beyond 80 (1890): the arm would meet the wall.
-// Check all three on the bench.
+// hook at 14 (nobody can lever it open), hook pushed open at 73. Never beyond 80 (1890): the arm would meet the wall. Never below 0:
+// at -5 it touches the lever. At 70 it points straight to the front. Every slot is set on the desk, see arm.h and ASSEMBLY.md.
 constexpr int SERVO_FREE_US = 1000;
 constexpr int SERVO_BOLT_US = 1156;
 constexpr int SERVO_OPEN_US = 1811;
+constexpr int SERVO_STRAIGHT_US = 1778;

@@ -5,7 +5,7 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 
 會動的 3D 版本和逐步動畫 The same steps in moving 3D: [3D Builds](https://claude.ai/artifact/K3ZH4ym2FBMVKiUj1fA6mu)（擁有者分享後才看得到 only once its owner shares it）
 
-![完成的傘架 The finished base](../docs/images/station.jpg)
+<img src="../docs/images/station.jpg" alt="完成的傘架 The finished base" width="560">
 
 ## 開始之前 Before you start
 
@@ -19,10 +19,10 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 * 想省錢可以**先裝下層**：下層木板、下段立板、主機、8 格。上層之後再加。
   To save money, **start with the lower layer**: its board, the lower column piece, the head and 8 slots. The upper layer can follow later.
 
-**傘合不合？** 鐵桿 8–14 mm、握把下有 42 mm 以上裸露的鐵桿、握把下端至少 22 mm 粗。折傘不行。
-**Will an umbrella fit?** Shaft 8 to 14 mm, at least 42 mm of it bare under the handle, and a handle at least 22 mm across at its lower end. No folding umbrellas.
+**傘合不合？** 鐵桿 8–14 mm、握把下有 45 mm 以上裸露的鐵桿、握把下端至少 22 mm 粗。折傘不行。
+**Will an umbrella fit?** Shaft 8 to 14 mm, at least 45 mm of it bare under the handle, and a handle at least 22 mm across at its lower end. No folding umbrellas.
 
-**工具 Tools:** 電烙鐵（含熱熔螺母頭）soldering iron with an insert tip、梅花防盜起子 T10 security Torx、3 mm 短柄 L 型六角扳手 short 3 mm hex key、十字起子 Phillips screwdriver、鑽頭 5.5、6.5、8 mm 和 20 mm 平翼鑽 drill bits and a 20 mm flat bit、
+**工具 Tools:** 電烙鐵（含熱熔螺母頭）soldering iron with an insert tip、梅花防盜起子 T10 security Torx、3 mm **球頭**長六角扳手 long 3 mm **ball-end** hex key、十字起子 Phillips screwdriver、鑽頭 5.5、6.5、8 mm 和 20 mm 平翼鑽 drill bits and a 20 mm flat bit、
 槌子 hammer、水平尺 level、電表 meter、護目鏡 safety glasses、行李秤 luggage scale。
 
 ## 1. 十六格插槽 Sixteen slots
@@ -47,10 +47,22 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 6. **調開關。** 沒有傘時撥片要壓到開關，鎖鉤關好時也要壓到。前後移一下，兩個都聽到「喀」再鎖緊。
    **Set the switches.** The lever must press its switch while the slot is empty, and the hook must press the other one when it is shut. Move each until you hear
    it click, then tighten it.
-7. **伺服馬達。** 兩顆小螺絲鎖上，先通電讓它停在 `FREE` 的位置。舵臂剪成 10 mm，壓進紅色的小臂，插銷對準鎖鉤上面的叉口，再鎖進 M3 × 12 頂絲。
-   **Servo.** Two small screws. Power it once so that it rests at `FREE`. Cut its horn to 10 mm, press it into the red arm, line the pin up with the fork on
-   top of the hook, and turn the M3 x 12 set screw in.
-8. **插線**，照 [WIRING.md](../docs/WIRING.md)，再拿一把傘在桌上試：推進去會「喀」、拉不出來、鎖住後用尺撥不開鎖鉤，開關 20 次都順。
+7. **先放 M5 螺絲，再裝伺服馬達。** 兩顆 M5 × 20 現在就放進後牆的孔，用膠帶貼住：右邊那顆要斜著放，馬達裝上後就很難放了。馬達用兩顆小螺絲鎖上，它的線從前面柱子底下的小洞往左拉。
+   **First the M5 screws, then the servo.** Put both M5 x 20 screws into the holes in the back wall now and hold them with tape. The right one goes in at a slant, and the servo
+   blocks its way later. Two small screws hold the servo. Its lead goes left through the small tunnel under the front post.
+8. **舵臂要對正。** 馬達的舵臂每 17° 左右才卡一格，插槽要準到幾度，所以每一格都要調一次。先載入程式（[DEPLOY.md](../docs/DEPLOY.md) 第 4 節），USB 線插著，打開 `pio device monitor`：
+   1. 按 `s`。馬達的舵臂剪成 10 mm，壓進紅色小臂，套上馬達，讓小臂**盡量指向正前方**，鎖上中間的小螺絲。
+   2. 按 `+` 或 `-`，一次 1°，調到小臂和側牆平行。它會自己記住。
+   3. 按 `b`，把 M3 × 12 頂絲鎖進小臂前端，剛好落進鎖鉤上面的叉口。
+   4. 按 `f`：鎖鉤用手指推得開。按 `b`：推不開。按 `o`：鎖鉤全開，小臂不碰牆。
+
+   **Set the arm straight.** A servo's horn only fits on every 17° or so, and the slot needs it within a few, so set every slot once. Load its program first (section 4 of DEPLOY.md), leave the USB
+   cable in and open `pio device monitor`:
+   1. Press `s`. Cut the horn to 10 mm, press it into the red arm and put it on the servo so that the arm points **as straight to the front as it can**. Fasten the small screw in its middle.
+   2. Press `+` or `-`, one degree each, until the arm is in line with the side wall. The board remembers it.
+   3. Press `b` and turn the M3 x 12 set screw into the end of the arm. It comes down into the fork on top of the hook.
+   4. Press `f`: a finger can push the hook open. Press `b`: it can't. Press `o`: the hook is fully open and the arm touches no wall.
+9. **插線**，照 [WIRING.md](../docs/WIRING.md)，再拿一把傘在桌上試：推進去會「喀」、拉不出來、鎖住後用尺撥不開鎖鉤，開關 20 次都順。
    **Plug it in**, then try it with an umbrella on the desk: it clicks in, can't be pulled out, a ruler can't lever the hook open once it is locked, and it opens and shuts 20 times.
 
 ![裝好、還沒蓋蓋子 Ready for its lid](renders/slot-open.jpg)
@@ -94,8 +106,9 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 ## 4. 合起來 Putting it together
 
 1. 主機後殼鎖在立板下段，四顆 M5 × 20。Screw the head's back to the lower column piece with four M5 x 20.
-2. 插槽由左到右：**上層 1–8，下層 9–16**。一格兩顆 M5 × 20，從裡面往後鎖。
-   Slots from left to right, **1–8 in the upper layer and 9–16 in the lower one**. Two M5 x 20 each, from inside.
+2. 插槽由左到右：**上層 1–8，下層 9–16**。把裡面的兩顆 M5 用球頭扳手從上面斜斜地鎖緊。右邊那顆位置很小，轉不到就先拆下伺服馬達（兩顆小螺絲）。
+   Slots from left to right, **1–8 in the upper layer and 9–16 in the lower one**. Tighten the two M5 screws inside from above with the ball-end key, at a slant. The right one is only just in
+   reach: if the key slips, take the servo out first (two small screws).
 3. 立板左邊貼線槽，往上到 8 號、往下到 16 號。主機的兩條 1 公尺線從左邊的開口出來，一條往上、一條往下，多的線折好收在線槽裡。
    Stick the cable duct along the column's left edge, up to slot 8 and down to slot 16. The head's two 1 m leads leave through the opening on its left, one up and one down. Fold the spare length into the duct.
 4. 每一格用一條 20 公分的 XH 線接到左邊那一格：8 → 7 → … → 1，16 → 15 → … → 9。1 號和 9 號左邊的洞塞上小塞片。
@@ -125,7 +138,7 @@ Hang plain umbrellas in free slots until they click. Nothing goes on them. 27 in
 - [ ] 每一格掛進去都會「喀」，拔掉電源也一樣。Every slot clicks and holds, with the power off too.
 - [ ] 每一種傘都試過：鎖得住、放得開、抬不出來。Every kind of umbrella: it locks, lets go, and can't be lifted out.
 - [ ] **每一格用行李秤直直拉 20 公斤。** 裂了、鬆了就換掉。**Pull every slot straight out with 20 kg** on a luggage scale. Replace whatever cracks or shifts.
-- [ ] **每一格再往上抬 10 公斤。** 往上是最弱的方向，不要用更大的力去試。**Then lift every slot's umbrella with 10 kg.** Upwards is the weakest direction, so don't test it harder.
+- [ ] **每一格再往上抬 10 公斤。** 不要用更大的力，也不要拿握把當槓桿往旁邊扳：這兩個方向比較弱（[PRINTING.md](PRINTING.md)）。**Then lift every slot's umbrella with 10 kg.** No harder, and don't lever the handle sideways: those two directions are weaker.
 - [ ] 主機也往外拉 20 公斤一次。Pull the head outwards once with 20 kg too.
 - [ ] 鎖住的時候，用尺或原子筆撥不開鎖鉤。A ruler or a pen can't open a locked hook.
 - [ ] 每一格借、還各兩次，後台的紀錄都對。Borrow and return twice in every slot, and check the record in the office console.
@@ -136,6 +149,6 @@ Hang plain umbrellas in free slots until they click. Nothing goes on them. 27 in
 
 ## 換一格 Swapping a slot
 
-拔掉充電器，打開蓋子，拔兩個插頭，鬆兩顆 M5。裝上新的，插回去，通電，在後台的站點頁按「換了新板子」，再按一下喉部後面的撥片。沒有線要剪。
-Unplug the charger, take the lid off, pull the two plugs and undo two M5 screws. Fit the new one, plug it in, switch on, press "New board" on the station's
+拔掉充電器，打開蓋子，拔兩個插頭，鬆兩顆 M5（右邊那顆轉不到就先拆伺服馬達）。裝上新的，插回去，通電，在後台的站點頁按「換了新板子」，再按一下喉部後面的撥片。沒有線要剪。
+Unplug the charger, take the lid off, pull the two plugs and undo two M5 screws (if the right one is out of reach, take the servo out first). Fit the new one, plug it in, switch on, press "New board" on the station's
 page in the console, then press the lever at the back of its throat. Nothing is cut.

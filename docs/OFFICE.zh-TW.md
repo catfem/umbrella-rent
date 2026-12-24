@@ -2,7 +2,7 @@
 
 後台網址是「系統網址/admin」，用學校 Google 帳號登入。電腦、手機都能用。
 
-![站點](images/station.jpg)
+<img src="images/station.jpg" alt="站點" width="560">
 
 學生怎麼借、怎麼還：
 

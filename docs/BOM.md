@@ -20,7 +20,7 @@ NT$, prices seen on 2026-12-24. One station has two layers, 16 slots in all, and
 |---|---:|---:|---:|
 | 電子零件 Electronics | 4,590–7,650 | 3,450–5,320 | 2,530–3,520 |
 | 五金 Hardware | 1,740–4,080 | 1,640–2,830 | 1,320–1,660 |
-| 列印線材 Filament | 820–1,030 | 670–850 | 250–490 |
+| 列印線材 Filament | 820–1,030 | 680–850 | 250–490 |
 | 雨傘 Umbrellas | 2,380–3,460 | 1,590–2,380 | 1,480–2,100 |
 
 **便宜在哪裡 What made it cheaper**
@@ -102,14 +102,14 @@ A printer and tools, labour, a server (any old computer will do), a domain name,
 
 | 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
 |---|---:|---:|---:|---:|---:|---|
-| PETG 1 kg，米白<br>PETG 1 kg, light beige<br><sub>插槽和主機。Slots and head</sub> | 1,543 | 2 × 1,000 g | 548–688 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
+| PETG 1 kg，米白<br>PETG 1 kg, light beige<br><sub>插槽和主機。Slots and head</sub> | 1,554 | 2 × 1,000 g | 548–688 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
 | PETG 1 kg，磚紅<br>PETG 1 kg, brick red<br><sub>上蓋、鎖鉤、主機面板。Lids, hooks, the head’s face</sub> | 694 | 1 × 1,000 g | 274–344 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
 
 ## 雨傘 Umbrellas
 
 | 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
 |---|---:|---:|---:|---:|---:|---|
-| 基本款：23 吋自動直傘<br>Basic: 23 in stick umbrella, auto open<br><sub>或用失物招領的舊傘，0 元。鐵桿 8–14 mm，握把下要有 42 mm 裸露。Or unclaimed lost umbrellas, for nothing. Shaft 8 to 14 mm, 42 mm of it bare under the handle</sub> | 16 | 16 把 | 1,584–2,400 | 77–112 | 71–99 | [PChome](https://24h.pchome.com.tw/prod/DXAB71-A900FH6LO)<br>[Alibaba](https://www.alibaba.com/product-detail/CHUVABAND-23-Inch-8k-Wholesale-Promotion_1601637745947.html) |
+| 基本款：23 吋自動直傘<br>Basic: 23 in stick umbrella, auto open<br><sub>或用失物招領的舊傘，0 元。鐵桿 8–14 mm，握把下要有 45 mm 裸露。Or unclaimed lost umbrellas, for nothing. Shaft 8 to 14 mm, 45 mm of it bare under the handle</sub> | 16 | 16 把 | 1,584–2,400 | 77–112 | 71–99 | [PChome](https://24h.pchome.com.tw/prod/DXAB71-A900FH6LO)<br>[Alibaba](https://www.alibaba.com/product-detail/CHUVABAND-23-Inch-8k-Wholesale-Promotion_1601637745947.html) |
 | 抗風款：27 吋十六骨<br>Storm: 27 in, 16 ribs<br><sub>只掛下層。Lower layer only</sub> | 4 | 4 把 | 796–1,060 | 89–149 | 86–127 | [露天](https://www.ruten.com.tw/find/?q=27%E5%90%8B+16%E9%AA%A8+%E7%9B%B4%E5%82%98)<br>[Alibaba](https://www.alibaba.com/showroom/16-ribs-umbrella.html) |
 
 ## 怎麼看價格 How to read the prices

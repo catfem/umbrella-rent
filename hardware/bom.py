@@ -39,7 +39,7 @@ def r(zh, en, price, src, per, pack=1, unit='個', ten=None, hundred=None, bulk=
 
 
 # Grams from the slicer, see PRINTING.md
-BEIGE = {'station': 124, 'upper': 43, 'slot': 86}
+BEIGE = {'station': 124, 'upper': 54, 'slot': 86}
 RED = {'station': 102, 'slot': 37}
 
 GROUPS = [
@@ -88,7 +88,7 @@ GROUPS = [
     ]),
     ('雨傘', 'Umbrellas', [
         r('基本款：23 吋自動直傘', 'Basic: 23 in stick umbrella, auto open', (99, 150), pchome('DXAB71-A900FH6LO'), {'basic': 1}, unit='把', ten=usd(1.86, 2.7), hundred=usd(1.71, 2.4),
-          bulk=ali('product-detail/CHUVABAND-23-Inch-8k-Wholesale-Promotion_1601637745947.html'), note='或用失物招領的舊傘，0 元。鐵桿 8–14 mm，握把下要有 42 mm 裸露。Or unclaimed lost umbrellas, for nothing. Shaft 8 to 14 mm, 42 mm of it bare under the handle'),
+          bulk=ali('product-detail/CHUVABAND-23-Inch-8k-Wholesale-Promotion_1601637745947.html'), note='或用失物招領的舊傘，0 元。鐵桿 8–14 mm，握把下要有 45 mm 裸露。Or unclaimed lost umbrellas, for nothing. Shaft 8 to 14 mm, 45 mm of it bare under the handle'),
         r('抗風款：27 吋十六骨', 'Storm: 27 in, 16 ribs', (199, 265), find('27%E5%90%8B+16%E9%AA%A8+%E7%9B%B4%E5%82%98'), {'storm': 1}, unit='把', ten=usd(2.15, 3.6), hundred=usd(2.08, 3.08), bulk=ali('showroom/16-ribs-umbrella.html'), note='只掛下層。Lower layer only'),
     ]),
 ]

@@ -6,7 +6,7 @@ A complete umbrella-sharing system for Taipei Municipal Jianguo High School (CKG
 the software that runs them, a web page and a phone app. Tap a student card, pull an umbrella. Hang it back in any
 free slot, tap again, and you're done. The umbrellas are ordinary ones with nothing on them: every lock and every wire is on the base.
 
-![傘架：兩層共 16 格，右邊一個小螢幕](docs/images/station.jpg)
+<img src="docs/images/station.jpg" alt="傘架：兩層共 16 格，右邊一個小螢幕" width="560">
 
 **一站兩層、16 格，大約 NT$7,200–12,800，加上 20 把傘 9,500–16,200。** 一塊木板裁成四段、印出來的插槽、一片自己設計的電路板、一個手機充電器。
 可以先裝一層（4,600–7,900），之後再往上加。很多站一起做更便宜：10 站時每站 5,800–9,000。[完整清單和價格](docs/BOM.md)。

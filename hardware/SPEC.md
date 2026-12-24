@@ -44,6 +44,9 @@ A folding umbrella doesn't fit. Check one umbrella of every kind in a printed sl
 | `BOLT` | 14° | 1156 us | Beside the shut hook, so that it can't be levered open. Umbrella hangs there |
 | `OPEN` | 73° | 1811 us | Pushes the hook open and holds it |
 
+  Never below 0 either: 5 degrees further its pin touches the lever. A servo's horn only fits every 17 degrees or so, so each board stores its own correction, up to 11 degrees either way, set over USB
+  while the slot is on the desk.
+
 * **Switches**, both plain-lever KW11-3Z:
 
 | Signal | Closed to GND means | Legs | The switch is pressed while |
@@ -61,8 +64,8 @@ A folding umbrella doesn't fit. Check one umbrella of every kind in a printed sl
 * **Fixing:** two M5 x 20 button heads from inside, 28.5 left and right of the slot's middle, through 6 of plastic into tee nuts in the
   back of the board (barrel 8 or longer).
 * **Strength:** a 200 N pull on the umbrella straight out, a 200 N lift and 10 kg of leaning on the front, with a goal of a
-  calculated safety factor of 2 in PETG. **Pulling reaches it. Leaning just misses it and lifting stays at about 1.5**, both with the lid screwed on, which carries part of
-  the load. Results are in PRINTING.md.
+  calculated safety factor of 2 in PETG. **Pulling reaches it. Leaning comes to 1.9 and lifting to 1.6**, both with the lid screwed on, which carries part of
+  the load. Levering the handle sideways with 100 N comes to 0.9 and is the known weak point. Results are in PRINTING.md.
 * **Drainage:** no pocket in the throat may hold water. Electronics sit behind and beside it, above a drip edge, never under it.
 * **No finger traps:** no gap that can shear a finger.
 
