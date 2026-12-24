@@ -185,11 +185,11 @@ export class Link {
     });
   }
 
-  /** Written to disk before this returns. `onAck` runs if the server answers while we are still up. */
-  event<K extends keyof StationEvents>(m: K, d: StationEvents[K]['in'], onAck?: (out: StationEvents[K]['out']) => void): void {
-    const e: QueuedEvent = { id: uuid(), m, at: this.now(), d };
+  /** Written to disk before this returns. `onAck` runs if the server answers while we are still up. `ago`: it happened that many ms before now. */
+  event<K extends keyof StationEvents>(m: K, d: StationEvents[K]['in'], onAck?: (out: StationEvents[K]['out']) => void, ago = 0): void {
+    const e: QueuedEvent = { id: uuid(), m, at: this.now() - ago, d };
     this.outbox.push(e);
-    this.queuedAt.set(e.id, this.ticks());
+    this.queuedAt.set(e.id, this.ticks() - ago);
     this.o.store.save(this.outbox);
     if (onAck) this.acks.set(e.id, onAck as (d: unknown) => void);
     this.flush();

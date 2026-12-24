@@ -48,7 +48,7 @@ export class World {
         return { me: engine.users.me(user.id) };
       },
     });
-    void adminRoutes(this.router.scope('/api/admin'), engine, this.gateway);
+    void adminRoutes(this.router.scope('/api/admin'), engine, this.gateway, { has: () => null, number: () => false });
 
     for (const s of seeded.stations) {
       const bus = new SimBus(s.tags, Date.now, () => this.changed());

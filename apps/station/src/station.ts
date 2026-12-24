@@ -45,6 +45,8 @@ export interface StationOptions {
   now?: () => number;
   ticks?: () => number;
   onChange?: () => void;
+  /** What to wait for between two rounds of the bus. A pause of 20 ms if left out. */
+  rest?: () => Promise<void>;
   log?: (msg: string) => void;
 }
 
@@ -144,8 +146,24 @@ export class Station {
       } catch (e) {
         this.o.log?.(`loop: ${e instanceof Error ? e.stack : String(e)}`);
       }
-      await new Promise((r) => setTimeout(r, 20));
+      await (this.o.rest?.() ?? new Promise((r) => setTimeout(r, 20)));
     }
+  }
+
+  /** What a head needs to lend on its own when it loses us: whose cards are good, and which slots hold a basic umbrella. */
+  offline(): { cardKey: string; cards: string[]; slots: number[]; pickupSeconds: number } | null {
+    const { config, pass } = this;
+    if (!config || !pass) return null;
+    const basic = new Set(pass.basicTags);
+    return {
+      cardKey: config.cardKey, cards: pass.cards, pickupSeconds: config.pickupSeconds,
+      slots: this.slots.filter((s) => s.docked && basic.has(s.docked) && !s.fault && !this.pickups.has(s.no) && !config.disabledSlots.includes(s.no)).map((s) => s.no),
+    };
+  }
+
+  /** A head lent this on its own, `ago` ms back. */
+  lentOffline(slot: number, tag: string, card: string, ago: number): void {
+    this.link.event('offline.rental', { slot, tag, card }, undefined, ago);
   }
 
   private slot(no: number): Slot {
@@ -203,7 +221,7 @@ export class Station {
     if (s.docked && (!s.seated || (s.tag && s.tag !== s.docked))) {
       // A bumped umbrella can bounce the switch once. Really gone means gone twice in a row.
       if (s.tag && s.tag !== s.docked) this.left(s);
-      else if (++s.gonePolls >= LEAVE_POLLS) this.left(s);
+      else if (++s.gonePolls >= (this.o.bus.sure ? 1 : LEAVE_POLLS)) this.left(s);
       return;
     }
     s.gonePolls = 0;
@@ -504,7 +522,7 @@ export class Station {
   }
 
   private async lights(): Promise<void> {
-    for (const s of this.slots) await this.light(s);
+    await Promise.all(this.slots.map((s) => this.light(s)));
   }
 
   private async light(s: Slot): Promise<void> {
@@ -530,8 +548,13 @@ export class Station {
     const slots: SlotReport[] = this.slots
       // A silent node says nothing about its umbrella, so we don't either
       .filter((s) => s.fault !== 'no_reply' && !(s.docked && s.gonePolls > 0) && !this.pickups.has(s.no))
-      .map((s) => ({ no: s.no, seated: s.seated, locked: s.locked, fault: s.fault !== null, tag: s.docked }));
+      .map((s) => ({ no: s.no, seated: s.seated, locked: s.locked, fault: s.fault !== null, tag: s.docked, ...this.hungFor(s) }));
     this.link.volatile('snapshot', { slots });
+  }
+
+  private hungFor(s: Slot): { age?: number } {
+    const age = s.docked ? this.o.bus.age?.(s.no) : null;
+    return age === null || age === undefined ? {} : { age: Math.round(age) };
   }
 
   private async beacons(): Promise<void> {

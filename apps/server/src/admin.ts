@@ -1,6 +1,7 @@
 import { AppError, DAY, normalizeStudentNo, REPORT_KINDS, taipeiDate, type StationView } from '@ckasa/core';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
+import type { HeadHub } from './head/session.ts';
 import { models, rentalView, stationViews, type Engine, type Policy } from './engine/engine.ts';
 import type { UserRow } from './engine/users.ts';
 import type { RentalRow } from './engine/views.ts';
@@ -45,7 +46,7 @@ function csv(rows: (string | number | null)[][]): string {
   return '\uFEFF' + rows.map((r) => r.map(cell).join(',')).join('\r\n');
 }
 
-export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway: Gateway): Promise<void> {
+export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway: Gateway, heads: Pick<HeadHub, 'has' | 'number'>): Promise<void> {
   const { ctx, users, rentals, stations, fleet } = engine;
   const { db } = ctx;
 
@@ -176,7 +177,7 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
     const [station] = stationViews(ctx, code);
     if (!station) throw new AppError('station_unknown', 404);
     return {
-      station, linked: gateway.isOnline(code),
+      station, linked: gateway.isOnline(code), head: heads.has(code),
       slots: db.all(`SELECT s.no, s.state, s.unknown_tag AS unknownTag, s.disabled, u.id AS umbrellaId, u.label, u.model_id AS modelId, u.status, u.docked_at AS dockedAt
                      FROM slots s LEFT JOIN umbrellas u ON u.station = s.station AND u.slot = s.no WHERE s.station = ? ORDER BY s.no`, code),
       phoneTags: db.all('SELECT uid FROM phone_tags WHERE station = ?', code),
@@ -200,6 +201,15 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
     const { uid } = z.object({ uid: z.string().regex(/^[0-9A-Fa-f]{14}$/) }).parse(req.body);
     db.run('INSERT INTO phone_tags (uid, station) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET station = excluded.station', uid.toUpperCase(), code);
     ctx.audit(actor(req), 'station.phone_tag', code);
+    return { ok: true };
+  });
+
+  /** The head then asks for the slots one after another on its screen. `only`: just this one, after swapping its board. */
+  app.post('/stations/:code/number', { preHandler: adminOnly }, async (req) => {
+    const { code } = Code.parse(req.params);
+    const { only } = z.object({ only: z.number().int().min(1).max(30).nullable() }).parse(req.body);
+    if (!heads.number(code, only)) throw new AppError('station_offline', 503);
+    ctx.audit(actor(req), 'station.number', code);
     return { ok: true };
   });
 

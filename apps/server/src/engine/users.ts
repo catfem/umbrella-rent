@@ -91,6 +91,12 @@ export class Users {
     return this.ctx.db.get<UserRow>('SELECT u.* FROM cards c JOIN users u ON u.id = c.user_id WHERE c.hash = ?', hash);
   }
 
+  /** A head that lent without us only kept the first eight bytes of the card's hash. */
+  cardByPrefix(prefix: string): string | null {
+    if (!/^[0-9a-f]{16}$/.test(prefix)) return null;
+    return this.ctx.db.get<{ hash: string }>('SELECT hash FROM cards WHERE hash >= ? AND hash < ?', prefix, `${prefix}g`)?.hash ?? null;
+  }
+
   /** Links a card already hashed by a station. Replacing a lost card is one tap, so old cards are dropped. */
   linkCard(userId: string, hash: string, label = '數位學生證'): void {
     const { db } = this.ctx;

@@ -29,7 +29,7 @@ const eventSchemas = {
   'umbrella.returned': z.object({ slot: Slot, tag: Uid }),
   'umbrella.removed': z.object({ slot: Slot, tag: Uid }),
   'offline.rental': z.object({ slot: Slot, tag: Uid, card: CardHash }),
-  snapshot: z.object({ slots: z.array(z.object({ no: Slot, seated: z.boolean(), locked: z.boolean(), fault: z.boolean(), tag: Uid.nullable() })).max(30) }),
+  snapshot: z.object({ slots: z.array(z.object({ no: Slot, seated: z.boolean(), locked: z.boolean(), fault: z.boolean(), tag: Uid.nullable(), age: z.number().int().min(0).optional() })).max(30) }),
   beacons: z.object({ seen: z.array(z.object({ id: z.string().regex(/^[0-9A-F]{12}$/), rssi: z.number().int().min(-128).max(20) })).max(64) }),
   fault: z.object({ slot: Slot, code: z.string().max(40) }),
 } satisfies Record<keyof StationEvents, z.ZodType>;

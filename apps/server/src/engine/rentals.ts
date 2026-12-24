@@ -138,6 +138,8 @@ export class Rentals {
     const umb = this.byTag(tag);
     if (!umb) return;
     const open = user && db.get<RentalRow>("SELECT * FROM rentals WHERE user_id = ? AND status IN ('reserved','active')", user.id);
+    // Told twice, because the line dropped before our answer got through
+    if (open?.status === 'active' && open.umbrella_id === umb.id) return;
     if (!user || open?.status === 'active') {
       this.removed(station, slot, tag);
       return;

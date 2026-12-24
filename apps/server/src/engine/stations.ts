@@ -77,6 +77,11 @@ export class Stations {
     return s !== undefined && verifySecret(secret, s.secret_hash);
   }
 
+  view(code: string): { nameZh: string; nameEn: string; capacity: number } {
+    const s = this.row(code);
+    return { nameZh: s.name_zh, nameEn: s.name_en, capacity: s.capacity };
+  }
+
   seen(code: string): void {
     this.ctx.db.run('UPDATE stations SET last_seen_at = ? WHERE code = ?', this.ctx.now(), code);
   }
@@ -208,7 +213,7 @@ export class Stations {
       const umb = this.rentals.byTag(s.tag);
       const state = db.get<{ state: string }>('SELECT state FROM slots WHERE station = ? AND no = ?', station, s.no)?.state;
       if (umb && known.get(s.no) === umb.id && state === 'docked') continue;
-      this.rentals.docked(station, s.no, s.tag, this.ctx.now());
+      this.rentals.docked(station, s.no, s.tag, this.ctx.now() - (s.age ?? 0));
     }
     for (const s of slots) {
       if (s.fault) this.rentals.setSlot(station, s.no, 'fault', null);

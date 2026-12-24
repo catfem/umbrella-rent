@@ -49,7 +49,9 @@ async function main(): Promise<void> {
     }
     if (cmd === 'setup') {
       for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(s, () => void endSetup(bus).finally(() => process.exit(130)));
-      await setupSlots(bus, opt.only ? [Number(opt.only)] : Array.from({ length: slots }, (_, i) => i + 1), console.log);
+      await setupSlots(bus, opt.only ? [Number(opt.only)] : Array.from({ length: slots }, (_, i) => i + 1),
+        ({ s, slot }) => console.log({ press: `Press the switch at the back of slot ${slot}...`, again: '  It did not take the number, press it again.', done: `  Slot ${slot} is numbered` }[s]));
+      console.log('Done.');
     } else {
       for (const a of [...Array.from({ length: slots }, (_, i) => i + 1), ADDR_KIOSK]) {
         const name = a === ADDR_KIOSK ? 'card reader' : `slot ${a}`;

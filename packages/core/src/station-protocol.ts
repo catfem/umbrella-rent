@@ -18,6 +18,8 @@ export interface SlotReport {
   locked: boolean;
   fault: boolean;
   tag: string | null;
+  /** Milliseconds this has hung here, when known. Dates a return that happened while the line was down. */
+  age?: number;
 }
 
 export interface StationConfig {
