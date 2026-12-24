@@ -8,6 +8,7 @@ import { loadConfig } from '../src/config.ts';
 import { qrCodeAt } from '../src/engine/engine.ts';
 import { buildApp } from '../src/http.ts';
 import { parseRoster } from '../src/roster.ts';
+import { DEFAULT_MODELS } from '../src/seed.ts';
 import { aesCmac, verifySun } from '../src/sun.ts';
 import { parseWeather } from '../src/weather.ts';
 import { world } from './helpers.ts';
@@ -180,7 +181,7 @@ describe('a station and a phone', () => {
     expect((await call('POST', '/api/presence', { body: { station: 'CK2', k } })).json.error).toBe('presence_expired');
     const { presence } = (await call('POST', '/api/presence', { body: { station: 'CK1', k } })).json;
     const got = await call('POST', '/api/rentals', { token, body: { station: 'CK1', modelId: 'storm', presence, client: 'app' } });
-    expect(got.json).toMatchObject({ slot: 4, rental: { status: 'reserved', umbrella: 'S001', price: 10 } });
+    expect(got.json).toMatchObject({ slot: 4, rental: { status: 'reserved', umbrella: 'S001', price: DEFAULT_MODELS[1]!.price } });
     expect((await s.until((m) => m.m === 'unlock')).d).toMatchObject({ slot: 4, name: '陳○翰' });
     s.ws.send(JSON.stringify({ t: 'evt', id: 'e1', m: 'rental.picked_up', at: w.clock.t, d: { rentalId: got.json.rental.id, slot: 4 } }));
     await s.until((m) => m.t === 'ack' && m.id === 'e1');
@@ -251,7 +252,7 @@ describe('the office', () => {
   it('takes payments and registers umbrellas', async () => {
     const token = makeAdmin();
     w.borrow(w.a.id, 'storm');
-    expect((await call('POST', `/api/admin/users/${w.a.id}/payment`, { token, body: { amount: 10, note: '現金' } })).json.owes).toBe(0);
+    expect((await call('POST', `/api/admin/users/${w.a.id}/payment`, { token, body: { amount: DEFAULT_MODELS[1]!.price, note: '現金' } })).json.owes).toBe(0);
     w.ev('umbrella.returned', { slot: 7, tag: '04CCCCCCCCCCCC' });
     expect((await call('GET', '/api/admin/umbrellas', { token })).json.unknown).toEqual([{ station: 'CK1', slot: 7, tag: '04CCCCCCCCCCCC' }]);
     expect((await call('POST', '/api/admin/umbrellas', { token, body: { label: 'A009', modelId: 'basic', tags: ['04CCCCCCCCCCCC'] } })).status).toBe(200);

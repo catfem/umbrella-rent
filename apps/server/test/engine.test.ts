@@ -1,6 +1,10 @@
-import { atTaipei, DAY, HOUR, MINUTE } from '@ckasa/core';
+import { atTaipei, DAY, HOUR, MINUTE, type UmbrellaModel } from '@ckasa/core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { DEFAULT_MODELS } from '../src/seed.ts';
 import { world } from './helpers.ts';
+
+/** What each model costs on a new server */
+const [basic, storm, finder] = DEFAULT_MODELS as [UmbrellaModel, UmbrellaModel, UmbrellaModel];
 
 let w: ReturnType<typeof world>;
 beforeEach(() => { w = world(); });
@@ -76,7 +80,7 @@ describe('returning', () => {
 describe('prices', () => {
   it('charges per model and gives a swift swap back for free', () => {
     w.borrow(w.a.id, 'storm');
-    expect(w.engine.users.owes(w.a.id)).toBe(10);
+    expect(w.engine.users.owes(w.a.id)).toBe(storm.price);
     w.clock.t += 2 * MINUTE;
     expect(w.ev('umbrella.returned', { slot: 6, tag: w.tag(4) })).toMatchObject({ price: 0 });
     expect(w.engine.users.owes(w.a.id)).toBe(0);
@@ -85,10 +89,10 @@ describe('prices', () => {
     w.borrow(w.a.id);
     w.clock.t = atTaipei('2026-12-28', 9);
     // Due Wed 17:00: Wed, Thu, Fri have begun, the weekend is free
-    expect(w.ev('umbrella.returned', { slot: 6, tag: w.tag(1) })).toMatchObject({ lateFee: 15 });
+    expect(w.ev('umbrella.returned', { slot: 6, tag: w.tag(1) })).toMatchObject({ lateFee: 3 * basic.lateFeePerDay });
     w.borrow(w.b.id);
     w.clock.t += 200 * DAY;
-    expect(w.ev('umbrella.returned', { slot: 7, tag: w.tag(2) })).toMatchObject({ lateFee: 200 });
+    expect(w.ev('umbrella.returned', { slot: 7, tag: w.tag(2) })).toMatchObject({ lateFee: basic.replacementCost });
   });
   it('always leaves the free model open to someone who owes money', () => {
     w.engine.users.settle(w.a.id, -150, 'old debt', 'x');
@@ -98,19 +102,18 @@ describe('prices', () => {
     expect(w.borrow(w.a.id).umbrella).toBe('A001');
   });
   it('will not let the default model cost money or disappear', () => {
-    const basic = { id: 'basic', nameZh: 'x', nameEn: 'x', descZh: '', descEn: '', color: '#000000', price: 5, lateFeePerDay: 0, replacementCost: 0, hasBeacon: false, isDefault: true, sort: 1, active: true };
-    expect(code(() => w.engine.fleet.saveModel(basic, 'x'))).toBe('bad_request');
-    expect(code(() => w.engine.fleet.saveModel({ ...basic, price: 0, active: false }, 'x'))).toBe('bad_request');
-    expect(code(() => w.engine.fleet.saveModel({ ...basic, price: 0, isDefault: false }, 'x'))).toBe('bad_request');
+    expect(code(() => w.engine.fleet.saveModel({ ...basic, price: 5 }, 'x'))).toBe('bad_request');
+    expect(code(() => w.engine.fleet.saveModel({ ...basic, active: false }, 'x'))).toBe('bad_request');
+    expect(code(() => w.engine.fleet.saveModel({ ...basic, isDefault: false }, 'x'))).toBe('bad_request');
   });
   it('refunds a lost umbrella that turns up', () => {
     const o = w.borrow(w.a.id, 'finder');
     w.engine.rentals.declareLost(o.rentalId, w.a.id);
-    expect(w.engine.users.owes(w.a.id)).toBe(20 + 750);
+    expect(w.engine.users.owes(w.a.id)).toBe(finder.price + finder.replacementCost);
     w.borrow(w.a.id);
     w.clock.t += 4 * HOUR;
     w.ev('umbrella.returned', { slot: 6, tag: w.tag(5) });
-    expect(w.engine.users.owes(w.a.id)).toBe(20);
+    expect(w.engine.users.owes(w.a.id)).toBe(finder.price);
     expect(w.engine.users.me(w.a.id).active?.umbrella).toBe('A001');
   });
 });
@@ -196,15 +199,15 @@ describe('handing in at the office', () => {
     const o = w.borrow(w.a.id, 'storm');
     w.clock.t += 3 * DAY;
     // Due Wednesday 17:00, handed in on Friday morning: two school days begun
-    expect(w.engine.rentals.returnedToOffice(o.rentalId, 'x')).toMatchObject({ kind: 'returned', price: 10 });
+    expect(w.engine.rentals.returnedToOffice(o.rentalId, 'x')).toMatchObject({ kind: 'returned', price: storm.price });
     expect(w.status('S001')).toEqual({ status: 'storage', station: null, slot: null });
     expect(w.engine.users.me(w.a.id)).toMatchObject({ active: null });
-    expect(w.engine.users.owes(w.a.id)).toBeGreaterThan(10);
+    expect(w.engine.users.owes(w.a.id)).toBe(storm.price + 2 * storm.lateFeePerDay);
   });
   it('refunds one that had been declared lost', () => {
     const o = w.borrow(w.a.id);
     w.engine.rentals.declareLost(o.rentalId, w.a.id);
-    expect(w.engine.users.owes(w.a.id)).toBe(200);
+    expect(w.engine.users.owes(w.a.id)).toBe(basic.replacementCost);
     w.engine.rentals.returnedToOffice(o.rentalId, 'x');
     expect(w.engine.users.owes(w.a.id)).toBe(0);
   });
@@ -228,7 +231,7 @@ describe('forgetting', () => {
     w.clock.t += 366 * DAY;
     w.engine.rentals.forget();
     expect(w.db.all<{ user_id: string }>('SELECT user_id FROM rentals').map((r) => r.user_id)).toEqual([w.b.id]);
-    expect(w.engine.users.owes(w.a.id)).toBe(10);
+    expect(w.engine.users.owes(w.a.id)).toBe(storm.price);
   });
   it('removes a graduate completely when nothing is left to settle', () => {
     w.borrow(w.a.id);

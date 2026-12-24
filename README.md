@@ -28,9 +28,9 @@ free slot and you're done.
 
 | | 租金 Rent | 逾期每上課日 Late, per school day | 遺失 If lost |
 |---|---:|---:|---:|
-| **基本款 Basic** | **免費 Free**，永遠都借得到 | NT$5 | NT$200 |
-| 抗風款 Storm，雙層傘面 | NT$10 | NT$10 | NT$450 |
-| 定位款 Finder，忘在哪裡找得到 | NT$20 | NT$10 | NT$750 |
+| **基本款 Basic** | **免費 Free**，永遠都借得到 | NT$3 | NT$120 |
+| 抗風款 Storm，27 吋十六骨 | NT$5 | NT$5 | NT$250 |
+| 定位款 Finder，忘在哪裡找得到 | NT$10 | NT$5 | NT$320 |
 
 ## 有什麼 What is in here
 

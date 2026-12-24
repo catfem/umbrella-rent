@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { Cmd, encodeFrame, FrameParser, HOUR, REPLY, type KioskScreen } from '@ckasa/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Gateway } from '../../server/src/gateway.ts';
+import { DEFAULT_MODELS } from '../../server/src/seed.ts';
 import { world } from '../../server/test/helpers.ts';
 import type { OutboxStore, QueuedEvent, Wire } from '../src/link.ts';
 import { SerialBus, type SerialLike } from '../src/serial-bus.ts';
@@ -84,7 +85,7 @@ describe('at the kiosk', () => {
   it('tap, pull, go: the free model needs no button', async () => {
     bus.tap(CARD);
     await on('choose');
-    expect(screen('choose').options.map((o) => [o.modelId, o.price, o.available])).toEqual([['basic', 0, 3], ['storm', 10, 1], ['finder', 20, 1]]);
+    expect(screen('choose').options.map((o) => [o.modelId, o.price, o.available])).toEqual([['basic', 0, 3], ['storm', DEFAULT_MODELS[1]!.price, 1], ['finder', DEFAULT_MODELS[2]!.price, 1]]);
     w.clock.t += 9000;
     await on('take');
     expect(screen('take')).toMatchObject({ slot: 1, umbrella: 'A001', name: '陳○翰' });
@@ -101,7 +102,7 @@ describe('at the kiosk', () => {
     await on('choose');
     station.intent({ i: 'choose', modelId: 'storm' });
     await on('take');
-    expect(screen('take')).toMatchObject({ slot: 4, price: 10 });
+    expect(screen('take')).toMatchObject({ slot: 4, price: DEFAULT_MODELS[1]!.price });
   });
   it('gives reading time to someone who touches the screen', async () => {
     bus.tap(CARD);
