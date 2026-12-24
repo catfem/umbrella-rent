@@ -18,8 +18,8 @@ One design, used by every slot and by the head. 40.4 × 31 mm, two layers.
 普通的板子就好：1.6 mm 厚、2 層、HASL 無鉛、任何顏色。最小線寬 0.2 mm、最小孔 0.3 mm。
 Any ordinary service will do: 1.6 mm, 2 layers, lead-free HASL, any colour. Thinnest track 0.2 mm, smallest hole 0.3 mm.
 
-- **一站（9 片）**：訂 10 片空板，自己焊。最小的零件是 0805，SOT-23 三隻腳，烙鐵焊得到。
-  **One station (9 boards):** order 10 bare ones and solder them yourself. The smallest parts are 0805 and SOT-23, fine for an ordinary iron.
+- **一站（兩層 17 片，一層 9 片）**：訂 20 片或 10 片空板，自己焊。最小的零件是 0805，SOT-23 三隻腳，烙鐵焊得到。
+  **One station (17 boards for two layers, 9 for one):** order 20 or 10 bare ones and solder them yourself. The smallest parts are 0805 and SOT-23, fine for an ordinary iron.
 - **十站以上**：請工廠焊好表面零件和 XH 插座，回來只要插排針和兩個模組。
   **Ten stations or more:** let the factory fit the small parts and the XH sockets. What is left is pin headers and two modules.
 - 付款前看工廠的擺放預覽：二極體 D1、電容 C1、IC 的方向要和板上的印字一致。
@@ -30,7 +30,7 @@ Any ordinary service will do: 1.6 mm, 2 layers, lead-free HASL, any colour. Thin
 | 代號 Ref | 零件 Part | 做什麼 Why |
 |---|---|---|
 | U1 | ESP32-C3 SuperMini | 大腦 The brain |
-| J3 | RC522 (8 pins) | 讀傘上或卡片的標籤 Reads the tag |
+| J3 | RC522 (8 pins) | 主機讀學生證用，插槽空著 Reads student cards in the head. Empty in a slot |
 | U2, Q1 | SP3485, 2N7002 | 匯流排，自動切換收發 The bus. Q1 switches between listening and talking by itself |
 | F1 | 1.1 A 自復保險絲 resettable fuse | 一格短路，其他格照常 One slot can short out without stopping the rest |
 | C1 | 470 µF | 舵機起動時撐住電壓 Holds the voltage up when a servo starts |

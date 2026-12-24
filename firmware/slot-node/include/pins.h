@@ -21,8 +21,9 @@ constexpr int PIXELS = 5;  // a bar over the card target
 constexpr int PIXELS = 2;  // the window's two ends. Both sides of the slot show the same.
 #endif
 
-// Servo pulse widths in microseconds: rest, and 90 degrees further on a servo that turns 180 over
-// 500 to 2500. The hook only clears the shaft from about 85 degrees, so check it on the bench and
-// raise OPEN if yours turns less.
-constexpr int SERVO_REST_US = 1000;
-constexpr int SERVO_OPEN_US = 2000;
+// Servo pulse widths in microseconds, for a servo that turns 180 degrees over 500 to 2500: out of the way at 0, beside the shut
+// hook at 14 (nobody can lever it open), hook pushed open at 73. Never beyond 80 (1890): the arm would meet the wall.
+// Check all three on the bench.
+constexpr int SERVO_FREE_US = 1000;
+constexpr int SERVO_BOLT_US = 1156;
+constexpr int SERVO_OPEN_US = 1811;

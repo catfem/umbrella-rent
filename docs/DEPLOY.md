@@ -73,7 +73,7 @@ appears, and the card is theirs. Either way only the chip's serial number is rea
 First build it: [ASSEMBLY.md](../hardware/ASSEMBLY.md) and [WIRING.md](WIRING.md). You need [PlatformIO](https://platformio.org/install/cli)
 on a computer, and a USB cable that carries data.
 
-1. **Load the programs**, before the boards go in. The eight slot boards:
+1. **Load the programs**, before the boards go in. The slot boards, sixteen for two layers:
 
    ```bash
    pio run -d firmware/slot-node -e slot -t upload
@@ -91,19 +91,23 @@ on a computer, and a USB cable that carries data.
    pio run -d firmware/head -t upload
    ```
 
-2. **Get a pairing line**: office console → Stations → Add a station. It is shown once. Copy the whole line.
+2. **Get a pairing line**: office console → Stations → Add a station. Say how many slots there are and how many of them are in the
+   upper layer: 16 and 8, or 8 and 0 with one layer. The line is shown once. Copy all of it.
 3. **Switch the station on.** The screen asks you to touch the tips of four arrows, then shows its own Wi-Fi and a password. Join it with
    a phone. A page opens by itself: pick the school's Wi-Fi and paste the line.
 4. **Number the slots**: office console → Stations → the station → Number the slots. Every slot blinks. Press the switch at the back of each
-   throat, from left to right. The screen counts along.
+   throat, first the upper layer, then the lower one, both from left to right. The screen counts along.
 
 Good to know:
 
 * **Wi-Fi**: 2.4 GHz, either with one password or with a user name and password (802.1X, PEAP). Wi-Fi that opens a login
   page in the browser will not work: ask the network office for a name that skips it.
 * **Moving it to another Wi-Fi or server**: hold the `BOOT` button on the screen board for three seconds.
-* **When the line or the server is down**, returning still works, and so does borrowing a free umbrella for a card that was used
-  shortly before. The station tells the server as soon as it is back.
+* **When the line or the server is down**, umbrellas can still be hung up, and cards that were used here shortly before can borrow a free
+  umbrella and return one. The station tells the server as soon as it is back.
+* **A second layer later?** Add the boards, change the number of slots under Stations, and number them all again.
+* **Coming from the version with tags on the umbrellas?** The server updates its data by itself. The screen board and all slot boards need the new
+  programs: an old one is refused, and the server's log says so.
 * **A slot breaks?** Pull the plug, swap the slot as described in [ASSEMBLY.md](../hardware/ASSEMBLY.md), and press *New board* on that slot in the
   console. Meanwhile switch the slot off there, and the rest carries on.
 * **New programs** go in by USB cable, not over the air.
@@ -116,9 +120,9 @@ The first design had a 7-inch screen and a Raspberry Pi in each station. It cost
 
 ## 5. Umbrellas
 
-Put four NTAG213 stickers in each collar, one on each face, and clamp it on. Then either hold a phone to each face in
-the app (My page → Staff tools), or push the umbrella into any slot and choose *Register it* in the console. A
-finder umbrella also needs the address printed on its beacon.
+Any straight umbrella with a metal shaft of 8 to 14 mm. Hang it in a free slot until it clicks. That is all: nothing goes on it and
+nothing has to be registered. The office console then shows it as *hung up without a card*. Press *Not from a student*, and correct the model
+if it guessed wrong. Umbrellas longer than about 80 cm go in the lower layer.
 
 ## 6. The phone sticker (optional)
 

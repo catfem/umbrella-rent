@@ -229,6 +229,8 @@ static void nodeLoop() {
 // 50 Hz, 14 bits: 20 000 us = 16384
 static void servo(int us) { ledcWrite(0, us <= 0 ? 0 : static_cast<uint32_t>(us) * 16384 / 20000); }
 
+static int pulse(Latch::Arm a) { return a == Latch::Arm::Open ? SERVO_OPEN_US : a == Latch::Arm::Bolt ? SERVO_BOLT_US : SERVO_FREE_US; }
+
 static void nodeSetup() {
   pinMode(PIN_SEATED, INPUT_PULLUP);
   pinMode(PIN_LOCKED, INPUT_PULLUP);
@@ -238,7 +240,8 @@ static void nodeSetup() {
 }
 
 static void nodeLoop() {
-  static bool wasOpen = false, wasSeated = false, parked = false;
+  static Latch::Arm arm = Latch::Arm::Free;
+  static bool wasSeated = false, parked = false;
   static uint32_t servoOffAt = 0;
   const uint32_t now = millis();
 
@@ -256,28 +259,21 @@ static void nodeLoop() {
   if (relock) latch.close(now);
   latch.update(now, digitalRead(PIN_SEATED) == LOW, digitalRead(PIN_LOCKED) == LOW);
 
-  // Power may have gone while the arm held the hook open, so always start from rest. One slot after
-  // the other: sixteen servos starting together would pull the supply down.
-  if (!parked && now > 400u + (address ? address * 250u : mac[5] * 16u)) {
-    parked = true;
-    if (!wasOpen) {
-      servo(SERVO_REST_US);
-      servoOffAt = now + Latch::MOVE_MS;
-    }
-  }
-
-  // Move, then cut the signal: a servo holding its place hums and gets hot. While the slot is
-  // open it has to hold, because it is pushing against the spring.
-  if (latch.open() != wasOpen) {
-    wasOpen = latch.open();
-    servo(wasOpen ? SERVO_OPEN_US : SERVO_REST_US);
-    servoOffAt = wasOpen ? 0 : now + Latch::MOVE_MS;
+  // Move, then cut the signal: a servo holding its place hums and gets hot, and its gears hold it well enough. While the slot
+  // is open it has to push against the spring. Power may have gone with the arm anywhere, so it always moves once after a start,
+  // one slot after the other: sixteen servos starting together would pull the supply down.
+  const bool turn = now > 400u + (address ? address * 250u : mac[5] * 16u);
+  if ((turn && !parked) || ((turn || latch.open()) && latch.arm() != arm)) {
+    parked = parked || turn;
+    arm = latch.arm();
+    servo(pulse(arm));
+    servoOffAt = latch.open() ? 0 : (now + Latch::MOVE_MS) | 1;
   }
   if (latch.takeNudge()) {
-    servo(wasOpen ? SERVO_REST_US : (SERVO_REST_US + SERVO_OPEN_US) / 2);
+    servo(latch.open() ? SERVO_FREE_US : (SERVO_FREE_US + SERVO_OPEN_US) / 2);
     delay(180);
-    servo(wasOpen ? SERVO_OPEN_US : SERVO_REST_US);
-    servoOffAt = wasOpen ? 0 : millis() + Latch::MOVE_MS;
+    servo(pulse(arm = latch.arm()));
+    servoOffAt = latch.open() ? 0 : (millis() + Latch::MOVE_MS) | 1;
   }
   if (servoOffAt && static_cast<int32_t>(now - servoOffAt) >= 0) {
     servo(0);

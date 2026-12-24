@@ -1,10 +1,10 @@
 # 建傘 CKasa
 
-**建國中學的共享雨傘。** 嗶一下學生證，拉走一把傘；用完推進任何一站的空格，聽到「喀」就還好了。
+**建國中學的共享雨傘。** 嗶一下學生證，拉走一把傘；用完掛回任何一站的空格，再嗶一下就還好了。傘就是普通的傘，上面什麼都不裝。
 
 A complete umbrella-sharing system for Taipei Municipal Jianguo High School (CKGSH): stations you can print and build,
-the software that runs them, a web page and a phone app. Tap a student card, pull an umbrella. Push it back into any
-free slot and you're done.
+the software that runs them, a web page and a phone app. Tap a student card, pull an umbrella. Hang it back in any
+free slot, tap again, and you're done. The umbrellas are ordinary ones with nothing on them: every lock and every wire is on the base.
 
 ![站點：一塊木板、八格插槽、一個小螢幕](docs/images/station.jpg)
 
@@ -28,16 +28,18 @@ printed from three spools, one circuit board of our own and a phone charger. Mor
 |---|---|
 | **借 Borrow** | 學生證放上去 → 選一把（不選就是免費的基本款）→ 亮燈的那格開鎖 → 拉走 |
 | **沒帶卡 No card** | 手機掃螢幕上的 QR code，或輸入學號和密碼 |
-| **還 Return** | 推進任何一站的空格。不用卡、不用手機、停電也能還 |
+| **還 Return** | 掛進任何一站的空格，聽到「喀」，再嗶學生證。先嗶再掛也行，用手機也行 |
+| **忘了嗶 Forgot to tap** | 手機上按一下，或學務處對一下名字就好 |
 | **提醒 Reminders** | 到期前 App 會通知，隔一個上課日 17:00 到期，假日不算 |
 
-三款傘 Three models, one collar, any slot:
+兩款傘 Two models:
 
 | | 租金 Rent | 逾期每上課日 Late, per school day | 遺失 If lost |
 |---|---:|---:|---:|
 | **基本款 Basic** | **免費 Free**，永遠都借得到 | NT$3 | NT$120 |
 | 抗風款 Storm，27 吋十六骨 | NT$5 | NT$5 | NT$250 |
-| 定位款 Finder，忘在哪裡找得到 | NT$10 | NT$5 | NT$320 |
+
+系統只記**誰借了傘**，不追蹤傘在哪裡。The system knows which student has an umbrella, never where it is.
 
 ## 有什麼 What is in here
 
@@ -60,9 +62,9 @@ printed from three spools, one circuit board of our own and a phone charger. Mor
 | 架起來 Set up the server and stations | [docs/DEPLOY.md](docs/DEPLOY.md) |
 | 做出 App Build and sign the apps | [docs/APP.md](docs/APP.md) |
 | 每天怎麼管 Run it from the office | [docs/OFFICE.zh-TW.md](docs/OFFICE.zh-TW.md) |
-| 知道為什麼用 NFC Why NFC, and what else we considered | [docs/TECH.md](docs/TECH.md) |
+| 知道為什麼這樣設計 Why it is built this way, and what could come later | [docs/TECH.md](docs/TECH.md) |
 
-不用硬體就能試。這個示範把站點、螢幕和手機放在同一頁，可以真的嗶卡、拉傘、還傘，全部在瀏覽器裡跑。
+不用硬體就能試。這個示範把站點、螢幕和手機放在同一頁，可以真的嗶卡、拉傘、掛傘，全部在瀏覽器裡跑。
 Try it without hardware. The demo puts the station, its screen and a phone on one page, all inside the browser
 (Node 22.13 or later):
 
