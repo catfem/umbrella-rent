@@ -1,7 +1,7 @@
 /**
  * Office tasks from the command line, for setting up before anyone can sign in.
  *
- *   ckasa station:add CK1 --zh 紅樓 --en "Red House" --slots 8
+ *   ckasa station:add CK1 --zh 紅樓 --en "Red House" --slots 16 --upper 8
  *   ckasa station:secret CK1
  *   ckasa admin:add office@gl.ck.tp.edu.tw 學務處
  *   ckasa roster roster.csv
@@ -21,11 +21,12 @@ import { seedModels } from './seed.ts';
 
 const { positionals: [cmd, ...args], values: opt } = parseArgs({
   allowPositionals: true,
-  options: { zh: { type: 'string' }, en: { type: 'string' }, slots: { type: 'string' }, place: { type: 'string' }, 'place-en': { type: 'string' } },
+  options: { zh: { type: 'string' }, en: { type: 'string' }, slots: { type: 'string' }, upper: { type: 'string' }, place: { type: 'string' }, 'place-en': { type: 'string' } },
 });
 
 const USAGE = `ckasa <command>
-  station:add <CODE> --zh <name> --en <name> [--slots 8] [--place <where>] [--place-en <where>]
+  station:add <CODE> --zh <name> --en <name> [--place <where>] [--place-en <where>]
+                 [--slots 16] [--upper 8]   how many slots, and how many of them in the upper layer (0: one layer)
   station:secret <CODE>          new secret, the old one stops working
   admin:add <email> [name]       give someone the admin console
   roster <file.csv>              import students (UTF-8 or Big5), - reads what is piped in
@@ -41,7 +42,9 @@ function run(): void {
   switch (cmd) {
     case 'station:add': {
       const code = (args[0] ?? '').toUpperCase();
-      const { secret } = e.stations.create({ code, nameZh: opt.zh ?? code, nameEn: opt.en ?? code, locationZh: opt.place ?? '', locationEn: opt['place-en'] ?? '', capacity: Number(opt.slots ?? 8), sort: 0 }, null);
+      const capacity = Number(opt.slots ?? 16);
+      const upper = Number(opt.upper ?? (capacity === 16 ? 8 : 0));
+      const { secret } = e.stations.create({ code, nameZh: opt.zh ?? code, nameEn: opt.en ?? code, locationZh: opt.place ?? '', locationEn: opt['place-en'] ?? '', capacity, upper, sort: 0 }, null);
       return token(code, secret);
     }
     case 'station:secret': {

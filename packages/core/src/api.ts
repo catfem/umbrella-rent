@@ -1,6 +1,6 @@
 import type { Lang } from './format.ts';
-import type { ModelOption } from './station-protocol.ts';
-import type { ErrorCode, Me, PublicStatus, RentalView, ReportKind } from './types.ts';
+import type { ModelOption, ReturnReceipt } from './station-protocol.ts';
+import type { ErrorCode, Layer, Me, PublicStatus, RentalView, ReportKind } from './types.ts';
 
 export type Method = 'GET' | 'POST' | 'PATCH' | 'PUT' | 'DELETE';
 /** Resolves with the JSON body, rejects with ApiError. The web, the phone and the demo each bring their own. */
@@ -25,7 +25,6 @@ export interface LedgerLine {
   amount: number;
   note: string | null;
   at: number;
-  umbrella: string | null;
 }
 
 export type SignedIn = { me: Me; token?: string };
@@ -36,7 +35,6 @@ export function createApi(send: Transport, client: 'web' | 'app') {
   const seg = encodeURIComponent;
   return {
     status: () => call<PublicStatus>('GET', '/api/status'),
-    umbrella: (label: string) => call<{ label: string; modelId: string }>('GET', `/api/umbrellas/${seg(label)}`),
 
     authOptions: () => call<AuthOptions>('GET', '/api/auth/options'),
     pinLogin: (studentNo: string, pin: string) => call<SignedIn>('POST', '/api/auth/pin', { studentNo, pin, client }),
@@ -48,6 +46,7 @@ export function createApi(send: Transport, client: 'web' | 'app') {
     me: () => call<{ me: Me | null }>('GET', '/api/me'),
     erase: () => call<{ me: null }>('DELETE', '/api/me', {}),
     setLang: (lang: Lang) => call('PATCH', '/api/me', { lang }),
+    setLow: (low: boolean) => call<{ me: Me }>('PATCH', '/api/me', { low }),
     setStudentNo: (studentNo: string) => call<{ me: Me }>('POST', '/api/me/student-no', { studentNo }),
     setPin: (pin: string) => call<{ me: Me }>('POST', '/api/me/pin', { pin }),
     unlinkCards: () => call<{ me: Me }>('DELETE', '/api/me/cards', {}),
@@ -60,15 +59,19 @@ export function createApi(send: Transport, client: 'web' | 'app') {
     options: (station: string) => call<{ options: ModelOption[]; online: boolean }>('GET', `/api/stations/${seg(station)}/options`),
     borrow: (station: string, modelId: string, presence: string) =>
       call<{ rental: RentalView; slot: number; pickupSeconds: number }>('POST', '/api/rentals', { station, modelId, presence, client }),
+    /** Standing at the station with an umbrella: `slot` when it was hung up already, else the next one hung there is theirs. */
+    giveBack: (station: string, presence: string) => call<{ slot: number | null; receipt: ReturnReceipt | null; layer: Layer | null; me: Me }>('POST', '/api/returns', { station, presence }),
+    /** Hung it up earlier and forgot to tap */
+    forgot: (id: string, station: string) => call<{ me: Me }>('POST', `/api/rentals/${seg(id)}/forgot`, { station }),
     rental: (id: string) => call<{ rental: RentalView }>('GET', `/api/rentals/${seg(id)}`),
     lost: (id: string) => call<{ me: Me }>('POST', `/api/rentals/${seg(id)}/lost`, {}),
-    report: (label: string, kind: ReportKind, note: string) => call('POST', `/api/umbrellas/${seg(label)}/report`, { kind, note }),
+    report: (id: string, kind: ReportKind, note: string) => call('POST', `/api/rentals/${seg(id)}/report`, { kind, note }),
   };
 }
 export type Api = ReturnType<typeof createApi>;
 
 /** What a scanned QR code, NFC tag or link means to us. Null for anyone else's. */
-export function readLink(url: string, publicUrl: string): { to: 'station'; proof: Proof; station: string | null } | { to: 'link'; code: string } | { to: 'umbrella'; label: string } | null {
+export function readLink(url: string, publicUrl: string): { to: 'station'; proof: Proof; station: string | null } | { to: 'link'; code: string } | null {
   let u: URL;
   try {
     u = new URL(url);
@@ -85,6 +88,5 @@ export function readLink(url: string, publicUrl: string): { to: 'station'; proof
     return null;
   }
   if (kind === 'link' && arg) return { to: 'link', code: arg };
-  if (kind === 'u' && arg) return { to: 'umbrella', label: arg };
   return null;
 }

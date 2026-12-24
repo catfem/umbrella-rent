@@ -1,7 +1,7 @@
 import {
-  ADDR_KIOSK, Beep, Cmd, decodeBeacons, decodeStatus, Flag, Light, normalizeStudentNo,
-  type ErrorCode, type KioskIntent, type KioskScreen, type KioskState, type LightName, type OfflinePass, type SlotReport,
-  type SlotView, type StationConfig, type TapResult, type UnlockOrder, type WeatherView,
+  ADDR_KIOSK, Beep, Cmd, decodeStatus, Flag, layerOf, Light, normalizeStudentNo,
+  type ErrorCode, type KioskIntent, type KioskScreen, type KioskState, type Layer, type LightName, type OfflinePass, type ReturnReceipt,
+  type ReturnTicket, type SlotReport, type SlotView, type StationConfig, type TapResult, type UnlockOrder, type WeatherView,
 } from '@ckasa/core';
 import type { Bus } from './bus-types.ts';
 import { Link, LinkError, type OutboxStore, type Wire } from './link.ts';
@@ -9,17 +9,24 @@ import { hmacHex } from './platform.ts';
 
 const QR_STEP = 30_000;
 const NODE_LOST_AFTER = 5;
-const NO_TAG_MS = 2500;
 const NOT_LATCHED_MS = 4000;
 const LEAVE_POLLS = 2;
+/** Tapped first: this long to hang it up */
+const HANG_MS = 45_000;
+/** Hung up first: the slot and the screen ask for a card this long. The server still takes one for ten minutes. */
+const CLAIM_MS = 45_000;
 
 interface Slot {
   no: number;
   seated: boolean;
   locked: boolean;
-  tag: string | null;
-  /** The umbrella we have told the server about */
-  docked: string | null;
+  /** An umbrella hangs here, and the server knows or is about to */
+  held: boolean;
+  /** What kind, as far as anyone has told us */
+  model: string | null;
+  /** Nobody has tapped for it yet. The light asks until then. */
+  unclaimed: boolean;
+  askUntil: number;
   misses: number;
   gonePolls: number;
   seatedSince: number;
@@ -27,6 +34,18 @@ interface Slot {
   light: LightName | null;
   lightUntil: number;
   flash: LightName | null;
+}
+
+/** Someone tapped with an umbrella out: the next one to be hung up is theirs. */
+interface Coming {
+  rentalId: string | null;
+  /** Without the network we only know the card */
+  card: string | null;
+  layer: Layer | null;
+  long: boolean;
+  until: number;
+  /** Tapped here, so the cancel button is theirs. False: asked for on a phone. */
+  here: boolean;
 }
 
 interface Pickup {
@@ -63,6 +82,11 @@ export class Station {
   private screen: KioskScreen = { s: 'message', tone: 'info', code: 'starting' };
   private screenUntil = 0;
   private pickups = new Map<number, Pickup>();
+  private coming: Coming[] = [];
+  /** They asked for a lower one. If the first comes out all the same, that is the one they have. */
+  private swapped: { from: UnlockOrder; to: number; until: number } | null = null;
+  /** The one the screen is talking to */
+  private guest: Coming | null = null;
   private service = new Map<number, number>();
   private session: { id: string; options: string[]; extended: boolean } | null = null;
   private pendingCard: string | null = null;
@@ -72,14 +96,13 @@ export class Station {
   private booted = false;
   private stopped = false;
   private snapshotAt = 0;
-  private beaconsAt = 0;
-  private watchAt = 0;
+  private readerBad = false;
   private now: () => number;
 
   constructor(private o: StationOptions) {
     this.now = o.now ?? Date.now;
     this.slots = Array.from({ length: o.slots }, (_, i) => ({
-      no: i + 1, seated: false, locked: false, tag: null, docked: null, misses: 0, gonePolls: 0, seatedSince: 0, fault: null, light: null, lightUntil: 0, flash: null,
+      no: i + 1, seated: false, locked: false, held: false, model: null, unclaimed: false, askUntil: 0, misses: 0, gonePolls: 0, seatedSince: 0, fault: null, light: null, lightUntil: 0, flash: null,
     }));
     this.link = new Link({
       connect: o.connect,
@@ -91,7 +114,7 @@ export class Station {
       handlers: {
         config: (c) => {
           this.config = c;
-          this.watchAt = 0;
+          for (const s of this.slots) if (s.held) s.model = c.slotModels[s.no] ?? s.model ?? this.basic();
           this.changed();
           return null;
         },
@@ -107,8 +130,18 @@ export class Station {
         unlock: async (order) => {
           await this.release(order, null);
           // Someone on the kiosk keeps their screen: the light shows the phone user the way
-          if (!['choose', 'checking', 'keypad', 'link'].includes(this.screen.s)) this.showTake(order);
+          if (!this.busy()) this.showTake(order);
           return { ok: true };
+        },
+        await_return: (ticket) => {
+          const c = this.expect(ticket, false);
+          if (!c) throw new LinkError('station_full');
+          if (!this.busy()) this.showHang(c, ticket);
+          return { ok: true };
+        },
+        returned: ({ slot, receipt }) => {
+          this.claimed(slot, receipt, !this.busy());
+          return null;
         },
         'card.linked': ({ linkCode, tap }) => {
           if (this.linkCode === linkCode) this.greet(tap);
@@ -150,20 +183,29 @@ export class Station {
     }
   }
 
+  /** Someone is in the middle of something at the screen. */
+  private busy(): boolean {
+    return ['choose', 'checking', 'keypad', 'link', 'take', 'hang'].includes(this.screen.s);
+  }
+
+  private basic(): string | null {
+    return this.config?.models.find((m) => m.isDefault)?.id ?? null;
+  }
+
   /** What a head needs to lend on its own when it loses us: whose cards are good, and which slots hold a basic umbrella. */
   offline(): { cardKey: string; cards: string[]; slots: number[]; pickupSeconds: number } | null {
     const { config, pass } = this;
     if (!config || !pass) return null;
-    const basic = new Set(pass.basicTags);
-    return {
-      cardKey: config.cardKey, cards: pass.cards, pickupSeconds: config.pickupSeconds,
-      slots: this.slots.filter((s) => s.docked && basic.has(s.docked) && !s.fault && !this.pickups.has(s.no) && !config.disabledSlots.includes(s.no)).map((s) => s.no),
-    };
+    return { cardKey: config.cardKey, cards: pass.cards, pickupSeconds: config.pickupSeconds, slots: this.slots.filter((s) => this.spare(s)).map((s) => s.no) };
   }
 
-  /** A head lent this on its own, `ago` ms back. */
-  lentOffline(slot: number, tag: string, card: string, ago: number): void {
-    this.link.event('offline.rental', { slot, tag, card }, undefined, ago);
+  private spare(s: Slot): boolean {
+    return s.held && s.model === this.basic() && !s.fault && !this.pickups.has(s.no) && !this.config!.disabledSlots.includes(s.no);
+  }
+
+  /** A head did this on its own, `ago` ms back. */
+  alone(what: 'offline.rental' | 'offline.return', slot: number, card: string, ago: number): void {
+    this.link.event(what, { slot, card }, undefined, ago);
   }
 
   private slot(no: number): Slot {
@@ -188,7 +230,6 @@ export class Station {
     this.timeouts();
     await this.lights();
     if (this.link.online && this.link.queued === 0 && this.now() - this.snapshotAt > 60_000) this.snapshot();
-    if (this.link.online && this.now() - this.beaconsAt > 10_000) await this.beacons();
   }
 
   private async pollSlot(s: Slot): Promise<void> {
@@ -206,32 +247,27 @@ export class Station {
     const wasSeated = s.seated;
     s.seated = (st.flags & Flag.Seated) !== 0;
     s.locked = (st.flags & Flag.Locked) !== 0;
-    s.tag = st.uid;
     if (st.flags & Flag.Fault) this.setFault(s, 'jammed');
-    else if (st.flags & Flag.ReaderFault) this.setFault(s, 'reader');
-    else if (s.fault === 'no_reply' || s.fault === 'jammed' || s.fault === 'reader') this.clearFault(s);
+    else if (s.fault === 'no_reply' || s.fault === 'jammed') this.clearFault(s);
     if (s.seated && !wasSeated) s.seatedSince = this.now();
 
     // First look after power-up: this is what hangs here, not something that just happened.
     // The snapshot tells the server, which works out what changed while we were off.
     if (!this.booted) {
-      if (s.seated && s.tag) s.docked = s.tag;
+      if (s.seated) {
+        s.held = true;
+        s.model = this.config?.slotModels[s.no] ?? this.basic();
+      }
       return;
     }
-    if (s.docked && (!s.seated || (s.tag && s.tag !== s.docked))) {
+    if (s.held && !s.seated) {
       // A bumped umbrella can bounce the switch once. Really gone means gone twice in a row.
-      if (s.tag && s.tag !== s.docked) this.left(s);
-      else if (++s.gonePolls >= (this.o.bus.sure ? 1 : LEAVE_POLLS)) this.left(s);
+      if (++s.gonePolls >= (this.o.bus.sure ? 1 : LEAVE_POLLS)) this.left(s);
       return;
     }
     s.gonePolls = 0;
-    if (!s.docked && s.seated && s.locked && s.tag) this.arrived(s, s.tag);
-    else if (!s.docked && s.seated && !s.tag && !s.fault && this.now() - s.seatedSince > NO_TAG_MS) {
-      this.setFault(s, 'no_tag');
-      this.message('bad', 'umbrella_unknown');
-    } else if (!s.docked && s.seated && s.tag && !s.locked && !s.fault && this.now() - s.seatedSince > NOT_LATCHED_MS) {
-      this.setFault(s, 'not_latched');
-    } else if (s.fault === 'no_tag' && (!s.seated || s.tag)) this.clearFault(s);
+    if (!s.held && s.seated && s.locked) this.arrived(s);
+    else if (!s.held && s.seated && !s.fault && this.now() - s.seatedSince > NOT_LATCHED_MS) this.setFault(s, 'not_latched');
     else if (s.fault === 'not_latched' && (!s.seated || s.locked)) this.clearFault(s);
   }
 
@@ -250,47 +286,109 @@ export class Station {
     this.changed();
   }
 
-  private arrived(s: Slot, tag: string): void {
-    s.docked = tag;
+  private arrived(s: Slot): void {
+    s.held = true;
+    s.model = this.basic();
     s.fault = null;
+    const who = this.coming.shift();
+    if (!who) {
+      s.unclaimed = true;
+      s.askUntil = this.now() + CLAIM_MS;
+      this.beep('Tap');
+      this.link.event('umbrella.hung', { slot: s.no, rentalId: null });
+      if (!this.busy()) this.show({ s: 'claim', slot: s.no, until: s.askUntil }, s.askUntil);
+      return this.changed();
+    }
+    const show = who === this.guest || !this.busy();
+    if (who === this.guest) this.guest = null;
+    this.thank(s, null, show);
+    if (who.card) {
+      this.link.event('umbrella.hung', { slot: s.no, rentalId: null });
+      this.link.event('offline.return', { slot: s.no, card: who.card });
+    } else {
+      this.link.event('umbrella.hung', { slot: s.no, rentalId: who.rentalId }, (r) => {
+        if (!r) return;
+        if (s.held) s.model = r.modelId;
+        // Thanked already: now the details
+        if (this.screen.s === 'returned' && this.screen.slot === s.no) this.show({ ...this.screen, receipt: r }, this.screen.until);
+        this.changed();
+      });
+    }
+  }
+
+  /** It is clear whose this was. */
+  private thank(s: Slot, receipt: ReturnReceipt | null, show: boolean): void {
+    s.unclaimed = false;
     this.flash(s, 'Thanks', 4000);
+    this.beep('Ok');
     const until = this.now() + 10_000;
-    const receipt = { kind: 'returned' as const, umbrella: null, modelId: null, name: null, minutes: 0, price: 0, lateFee: 0 };
-    // Thank them right away: the details follow when the server answers
-    const mayShow = !['choose', 'checking', 'keypad', 'link', 'take'].includes(this.screen.s);
-    if (mayShow) this.show({ s: 'returned', slot: s.no, receipt, tag, reported: false, until }, until);
-    this.link.event('umbrella.returned', { slot: s.no, tag }, (r) => {
-      if (r?.kind === 'unknown_tag') {
-        this.flash(s, 'Error', 4000);
-        if (mayShow) this.message('warn', 'umbrella_unknown');
-      } else if (r && this.screen.s === 'returned' && this.screen.slot === s.no) {
-        this.show({ ...this.screen, receipt: r }, this.screen.until);
-      }
-    });
+    if (show) this.show({ s: 'returned', slot: s.no, receipt, reported: false, until }, until);
     this.changed();
   }
 
+  private claimed(no: number, receipt: ReturnReceipt, show: boolean): void {
+    const s = this.slot(no);
+    // Unless someone has taken it out again already
+    if (s.held && s.unclaimed) s.model = receipt.modelId;
+    this.thank(s, receipt, show);
+  }
+
   private left(s: Slot): void {
-    const tag = s.docked!;
-    s.docked = null;
+    s.held = s.unclaimed = false;
+    s.model = null;
     s.gonePolls = 0;
-    const p = this.pickups.get(s.no);
+    let p = this.pickups.get(s.no);
+    let shown = s.no;
+    const swap = this.swapped;
+    if (!p && swap?.from.slot === s.no && this.now() < swap.until) {
+      p = { order: swap.from, until: 0, offlineCard: null };
+      shown = swap.to;
+      this.pickups.delete(swap.to);
+      this.swapped = null;
+      void this.o.bus.request(swap.to, Cmd.Relock).catch(() => {});
+    }
     if (p) {
       this.pickups.delete(s.no);
       if (p.offlineCard) {
-        this.link.event('offline.rental', { slot: s.no, tag, card: p.offlineCard });
+        this.link.event('offline.rental', { slot: s.no, card: p.offlineCard });
         if (this.pass) this.pass = { ...this.pass, cards: this.pass.cards.filter((c) => c !== p.offlineCard) };
       } else this.link.event('rental.picked_up', { rentalId: p.order.rentalId, slot: s.no });
       void this.o.bus.request(s.no, Cmd.Relock).catch(() => {});
       this.beep('Ok');
-      if (this.screen.s === 'take' && this.screen.slot === s.no) {
-        this.show({ s: 'taken', umbrella: p.order.umbrella, modelId: p.order.modelId, price: p.order.price, dueAt: p.order.dueAt, offline: p.offlineCard !== null }, this.now() + 6000);
+      if (this.screen.s === 'take' && this.screen.slot === shown) {
+        this.show({ s: 'taken', modelId: p.order.modelId, price: p.order.price, dueAt: p.order.dueAt, offline: p.offlineCard !== null }, this.now() + 6000);
       }
     } else {
       this.service.delete(s.no);
-      this.link.event('umbrella.removed', { slot: s.no, tag });
+      this.link.event('umbrella.removed', { slot: s.no });
     }
     this.changed();
+  }
+
+  // --- bringing one back ---
+
+  /** Where this one can go: long ones only fit the lower layer, the rest leaves room for them there if it can. */
+  private free(c: { layer: Layer | null; long: boolean }): number[] {
+    const cfg = this.config;
+    const all = this.slots.filter((s) => !s.held && !s.seated && !s.fault && !cfg?.disabledSlots.includes(s.no)).map((s) => s.no);
+    if (!c.layer || !cfg) return all;
+    const there = all.filter((no) => layerOf(no, cfg.upper) === c.layer);
+    return there.length > 0 || c.long ? there : all;
+  }
+
+  /** Null when there is no room. */
+  private expect(t: Pick<ReturnTicket, 'layer'> & { rentalId: string | null; modelId: string | null }, here: boolean, card: string | null = null): Coming | null {
+    const long = this.config?.models.find((m) => m.id === t.modelId)?.long ?? false;
+    const c: Coming = { rentalId: t.rentalId, card, layer: t.layer, long: long && t.layer !== null, until: this.now() + HANG_MS, here };
+    this.coming = this.coming.filter((o) => !(here && o.here) && (o.rentalId === null || o.rentalId !== c.rentalId));
+    if (this.free(c).length === 0) return null;
+    this.coming.push(c);
+    return c;
+  }
+
+  private showHang(c: Coming, t: Pick<ReturnTicket, 'name' | 'dueAt' | 'overdue'> & { modelId: string | null }): void {
+    this.guest = c;
+    this.show({ s: 'hang', name: t.name, modelId: t.modelId, dueAt: t.dueAt, overdue: t.overdue, slots: this.free(c), layer: c.layer, until: c.until }, c.until);
   }
 
   // --- the card reader ---
@@ -304,7 +402,9 @@ export class Station {
       return;
     }
     if (!st) return;
-    if (this.kioskMisses >= NODE_LOST_AFTER) this.changed();
+    const bad = (st.flags & Flag.ReaderFault) !== 0;
+    if (this.kioskMisses >= NODE_LOST_AFTER || bad !== this.readerBad) this.changed();
+    this.readerBad = bad;
     this.kioskMisses = 0;
     const fresh = this.lastTapEvents !== null && st.events !== this.lastTapEvents;
     this.lastTapEvents = st.events;
@@ -321,7 +421,7 @@ export class Station {
     // A phone or watch makes up a new number, starting with 08, for every tap. It can never be linked.
     if (uid.length === 8 && uid.startsWith('08')) return this.message('info', 'phone_tapped');
     this.beep('Tap');
-    if (!this.config) return this.message('warn', 'offline_returns_only');
+    if (!this.config) return this.message('warn', 'offline');
     const card = hmacHex(this.config.cardKey, uid);
     this.pendingCard = null;
     this.linkCode = null;
@@ -337,15 +437,31 @@ export class Station {
     }
   }
 
-  /** The network is down. People we know can still have a basic umbrella: we book it when we are back. */
+  /** The server's rule, for when it can't be asked: in a queue the first to hang is the first to tap, further back the last one. */
+  private waiting(): Slot | undefined {
+    const ago = (s: Slot) => this.now() - (s.askUntil - CLAIM_MS);
+    const all = this.slots.filter((s) => s.held && s.unclaimed && ago(s) < 600_000).sort((a, b) => a.askUntil - b.askUntil);
+    return all.find((s) => ago(s) <= 60_000) ?? all.at(-1);
+  }
+
+  /**
+   * The network is down. Whoever may borrow is on our list, and gets a basic umbrella. Anyone else can only be
+   * here to bring one back. Both are booked when we are back.
+   */
   private async tapOffline(card: string): Promise<void> {
     const pass = this.pass;
-    const slot = pass && pass.cards.includes(card) && this.now() - pass.issuedAt < 24 * 3600_000
-      ? this.slots.find((s) => s.docked && !s.fault && !this.pickups.has(s.no) && !this.config?.disabledSlots.includes(s.no) && pass.basicTags.includes(s.docked))
-      : undefined;
-    if (!slot) return this.message('warn', 'offline_returns_only');
-    const model = this.config!.models.find((m) => m.isDefault)!;
-    const order: UnlockOrder = { rentalId: '', slot: slot.no, tag: slot.docked!, umbrella: '', modelId: model.id, name: '', price: 0, dueAt: 0 };
+    if (!pass?.cards.includes(card)) {
+      const s = this.waiting();
+      if (s) {
+        this.link.event('offline.return', { slot: s.no, card });
+        return this.thank(s, null, true);
+      }
+      const c = this.expect({ rentalId: null, modelId: null, layer: null }, true, card);
+      return c ? this.showHang(c, { name: '', modelId: null, dueAt: 0, overdue: false }) : this.message('warn', 'station_full');
+    }
+    const slot = this.now() - pass.issuedAt < 24 * 3600_000 ? this.slots.find((s) => this.spare(s)) : undefined;
+    if (!slot) return this.message('warn', 'none_available');
+    const order: UnlockOrder = { rentalId: '', slot: slot.no, modelId: this.basic()!, name: '', price: 0, dueAt: 0, lower: false };
     try {
       await this.release(order, card);
       this.showTake(order);
@@ -362,9 +478,14 @@ export class Station {
         this.linkCode = tap.linkCode;
         this.beep('Deny');
         return this.show({ s: 'link', url: tap.linkUrl, code: tap.linkCode, until: Math.min(tap.expiresAt, this.now() + 150_000) }, Math.min(tap.expiresAt, this.now() + 150_000));
-      case 'already':
-        this.beep('Deny');
-        return this.show({ s: 'already', name: tap.name, umbrella: tap.umbrella, modelId: tap.modelId, dueAt: tap.dueAt, overdue: tap.overdue }, this.now() + 8000);
+      case 'returned':
+        return this.claimed(tap.slot, tap.receipt, true);
+      case 'return': {
+        const c = this.expect(tap.ticket, true);
+        if (!c) return this.message('warn', this.free({ layer: null, long: false }).length > 0 ? 'lower_full' : 'station_full');
+        this.beep('Ok');
+        return this.showHang(c, tap.ticket);
+      }
       case 'blocked':
         this.beep('Deny');
         return this.show({ s: 'message', tone: 'bad', code: tap.reason, name: tap.name, owes: tap.owes }, this.now() + 8000);
@@ -409,7 +530,7 @@ export class Station {
 
   private async release(order: UnlockOrder, offlineCard: string | null): Promise<void> {
     const s = this.slot(order.slot);
-    if (!s.docked || this.pickups.has(s.no)) throw new LinkError('conflict');
+    if (!s.held || this.pickups.has(s.no)) throw new LinkError('conflict');
     const seconds = this.config?.pickupSeconds ?? 15;
     await this.o.bus.request(s.no, Cmd.Unlock, [seconds]);
     this.pickups.set(s.no, { order, until: this.now() + seconds * 1000, offlineCard });
@@ -421,7 +542,34 @@ export class Station {
   private showTake(order: UnlockOrder): void {
     this.beep('Ok');
     const until = this.pickups.get(order.slot)?.until ?? this.now() + 15_000;
-    this.show({ s: 'take', name: order.name, slot: order.slot, umbrella: order.umbrella, modelId: order.modelId, price: order.price, dueAt: order.dueAt, until }, until + 1000);
+    this.show({ s: 'take', name: order.name, slot: order.slot, modelId: order.modelId, price: order.price, dueAt: order.dueAt, lower: order.lower, until }, until + 1000);
+  }
+
+  /** They can't reach it: the same one from the lower layer. The first stays open until the second is, so nobody ends up with neither. */
+  private async lower(): Promise<void> {
+    if (this.screen.s !== 'take' || !this.screen.lower) return;
+    const old = this.pickups.get(this.screen.slot);
+    if (!old) return;
+    this.screen = { ...this.screen, lower: false };
+    try {
+      const order = await this.link.request('rent.lower', { rentalId: old.order.rentalId });
+      // Got it after all while we were asking
+      if (this.pickups.get(old.order.slot) !== old) return this.link.event('rental.timeout', { rentalId: order.rentalId, slot: order.slot });
+      this.pickups.delete(old.order.slot);
+      this.swapped = { from: old.order, to: order.slot, until: this.now() + 3000 };
+      void this.o.bus.request(old.order.slot, Cmd.Relock).catch(() => {});
+      try {
+        await this.release(order, null);
+      } catch (e) {
+        this.link.event('rental.timeout', { rentalId: order.rentalId, slot: order.slot });
+        throw e;
+      }
+      this.showTake(order);
+    } catch (e) {
+      // Nothing free down there any more: the first one is still open
+      if (e instanceof LinkError && this.pickups.get(old.order.slot) === old) return this.changed();
+      this.fail(e);
+    }
   }
 
   // --- the touch screen ---
@@ -432,7 +580,11 @@ export class Station {
         this.session = null;
         this.pendingCard = null;
         this.linkCode = null;
+        this.coming = this.coming.filter((c) => !c.here);
+        this.guest = null;
         return this.show({ s: 'idle' });
+      case 'lower':
+        return void this.lower();
       case 'choose':
         return void this.choose(i.modelId);
       case 'keypad':
@@ -450,7 +602,7 @@ export class Station {
         return;
       case 'report':
         if (this.screen.s !== 'returned') return;
-        this.link.request('report', { tag: this.screen.tag, kind: i.kind }).catch(() => {});
+        this.link.request('report', { slot: this.screen.slot, kind: i.kind }).catch(() => {});
         return this.show({ ...this.screen, reported: true, until: this.now() + 4000 }, this.now() + 4000);
     }
   }
@@ -498,6 +650,7 @@ export class Station {
       if (this.screen.s === 'take' && this.screen.slot === no) this.message('info', 'not_taken');
     }
     for (const [no, until] of this.service) if (now > until) this.service.delete(no);
+    if (this.coming.some((c) => now >= c.until)) this.coming = this.coming.filter((c) => now < c.until);
     if (this.screenUntil && now > this.screenUntil) {
       const pick = this.screen.s === 'choose' && this.session ? this.defaultOf(this.session.options) : null;
       if (pick) void this.choose(pick);
@@ -518,7 +671,8 @@ export class Station {
     s.flash = null;
     if (s.fault) return 'Error';
     if (this.config?.disabledSlots.includes(s.no)) return 'Off';
-    return s.docked ? 'Ready' : 'Free';
+    if (s.held) return s.unclaimed && this.now() < s.askUntil ? 'Tap' : 'Ready';
+    return this.coming.some((c) => this.free(c).includes(s.no)) ? 'Hang' : 'Free';
   }
 
   private async lights(): Promise<void> {
@@ -547,34 +701,14 @@ export class Station {
     this.snapshotAt = this.now();
     const slots: SlotReport[] = this.slots
       // A silent node says nothing about its umbrella, so we don't either
-      .filter((s) => s.fault !== 'no_reply' && !(s.docked && s.gonePolls > 0) && !this.pickups.has(s.no))
-      .map((s) => ({ no: s.no, seated: s.seated, locked: s.locked, fault: s.fault !== null, tag: s.docked, ...this.hungFor(s) }));
+      .filter((s) => s.fault !== 'no_reply' && !(s.held && s.gonePolls > 0) && !this.pickups.has(s.no))
+      .map((s) => ({ no: s.no, held: s.held, fault: s.fault !== null, ...this.hungFor(s) }));
     this.link.volatile('snapshot', { slots });
   }
 
   private hungFor(s: Slot): { age?: number } {
-    const age = s.docked ? this.o.bus.age?.(s.no) : null;
+    const age = s.held ? this.o.bus.age?.(s.no) : null;
     return age === null || age === undefined ? {} : { age: Math.round(age) };
-  }
-
-  private async beacons(): Promise<void> {
-    this.beaconsAt = this.now();
-    const ours = this.config?.beacons ?? [];
-    if (ours.length === 0) return;
-    try {
-      // Again now and then, in case the node was restarted and forgot
-      if (this.now() - this.watchAt > 5 * 60_000) {
-        for (let i = 0; i < ours.length; i += 10) {
-          const bytes = ours.slice(i, i + 10).flatMap((id) => (id.match(/../g) ?? []).map((h) => parseInt(h, 16)));
-          await this.o.bus.request(ADDR_KIOSK, Cmd.Watch, [i / 10, ...bytes]);
-        }
-        this.watchAt = this.now();
-      }
-      const seen = decodeBeacons(await this.o.bus.request(ADDR_KIOSK, Cmd.Beacons));
-      if (seen.length > 0) this.link.volatile('beacons', { seen });
-    } catch {
-      /* the reader poll reports a dead node */
-    }
   }
 
   private changed(): void {
@@ -587,21 +721,18 @@ export class Station {
     return {
       station: { code: this.o.code, nameZh: cfg?.nameZh ?? this.o.code, nameEn: cfg?.nameEn ?? this.o.code },
       online: this.link.online,
-      hardwareOk: this.o.bus.ok && this.kioskMisses < NODE_LOST_AFTER,
+      hardwareOk: this.o.bus.ok && !this.readerBad && this.kioskMisses < NODE_LOST_AFTER,
       slots: this.slots.map((s): SlotView => ({
         no: s.no,
-        state: cfg?.disabledSlots.includes(s.no) ? 'disabled' : s.fault ? 'fault' : s.docked ? 'docked' : 'empty',
-        modelId: s.docked ? (this.modelOf(s.docked) ?? null) : null,
+        state: cfg?.disabledSlots.includes(s.no) ? 'disabled' : s.fault ? 'fault' : s.held ? 'docked' : 'empty',
+        modelId: s.held ? s.model : null,
       })),
+      upper: cfg?.upper ?? 0,
       models: cfg?.models ?? [],
       weather: this.weather && now - this.weather.updatedAt < 2 * 3600_000 ? this.weather : null,
       qrUrl: cfg && this.link.online ? `${cfg.publicUrl}/s/${cfg.code}?k=${hmacHex(cfg.qrKey, String(Math.floor(now / QR_STEP))).slice(0, 10)}` : null,
-      screen: this.screen,
+      screen: this.screen.s === 'hang' && this.guest ? { ...this.screen, slots: this.free(this.guest) } : this.screen,
       now,
     };
-  }
-
-  private modelOf(tag: string): string | undefined {
-    return this.config?.tagModels[tag];
   }
 }

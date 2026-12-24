@@ -53,9 +53,13 @@ class Lights {
         return (t % 1600 < 160 || (t % 1600 > 320 && t % 1600 < 480)) ? rgb(220, 30, 10, 0.7f) : 0;
       case L_IDENTIFY:
         return (t / 200) % 2 == static_cast<uint32_t>(i % 2) ? rgb(30, 80, 230, 0.9f) : 0;
-      case L_TAP: {  // a comet running along the bar: put your card here
+      case L_TAP: {  // a comet running along the bar: put your card here. On a slot: this one waits for a card
         const float d = fmodf(i - t / 110.0f + PIXELS * 1000.0f, PIXELS) / PIXELS;
         return rgb(150, 150, 130, 0.12f + 0.75f * d * d * d);
+      }
+      case L_HANG: {  // bright, running inward: hang it up here
+        const float k = wave(t + abs(2 * i - (PIXELS - 1)) * 90, 900);
+        return rgb(230, 170, 60, 0.35f + 0.65f * k);
       }
       default:
         return 0;

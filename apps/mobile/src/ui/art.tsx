@@ -19,8 +19,8 @@ export interface UmbrellaProps {
   color: string;
   /** Bigger, with the second canopy of the storm model */
   storm?: boolean;
-  /** Shows the locator pod under the collar */
-  beacon?: boolean;
+  /** Drawn less long, for racks with two layers */
+  short?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -40,42 +40,36 @@ export function OpenUmbrella({ color, style }: { color: string; style?: StylePro
   );
 }
 
-/** A folded umbrella hanging by its collar, exactly as it hangs in the station. Light comes from the left. */
-export function Umbrella({ color, storm = false, beacon = false, style }: UmbrellaProps) {
+/** A plain folded umbrella as it hangs in the station: the handle rests on top, the bare shaft goes through. Light comes from the left. */
+export function Umbrella({ color, storm = false, short = false, style }: UmbrellaProps) {
   const dark = shade(color, -0.28);
   const deep = shade(color, -0.45);
   const lit = shade(color, 0.22);
   const w = storm ? 21 : 16;
   return (
-    <Svg viewBox="0 0 80 300" style={style}>
-      {/* handle and shaft */}
-      <Path d="M40 74V26a13 13 0 0 1 26 0v7" fill="none" stroke="#3b2c24" strokeWidth="8.5" strokeLinecap="round" />
-      <Path d="M38 70V26a15 15 0 0 1 15-15" fill="none" stroke="#7d6353" strokeWidth="2.4" strokeLinecap="round" />
-      <Path d="M40 60v38" stroke="#8d9a9d" strokeWidth="4" />
-      {/* collar: the part the station holds */}
-      <Rect x="31" y="66" width="18" height="4" rx="1.5" fill={deep} />
-      <Rect x="26" y="69" width="28" height="19" rx="4" fill={color} />
-      <Path d="M43 69h7a4 4 0 0 1 4 4v11a4 4 0 0 1-4 4h-7z" fill={dark} />
-      <Circle cx="35" cy="78.5" r="5" fill="none" stroke={lit} strokeWidth="1.6" />
-      {beacon && (
-        <G>
-          <Rect x="30" y="91" width="20" height="9" rx="4.5" fill={deep} />
-          <Circle cx="40" cy="95.5" r="1.9" fill="#8ff0c0" />
-        </G>
-      )}
-      {/* folded canopy: narrow at the collar, full below it, running down to the tip */}
-      <Path d={`M37 103h6C${46 + w * 0.5} 112 ${40 + w} 122 ${40 + w} 142C${40 + w} 176 47 232 43 266h-6C33 232 ${40 - w} 176 ${40 - w} 142C${40 - w} 122 ${34 - w * 0.5} 112 37 103z`} fill={color} />
-      <Path d={`M41 103h2C${46 + w * 0.5} 112 ${40 + w} 122 ${40 + w} 142C${40 + w} 176 47 232 43 266h-2C46 224 ${43 + w * 0.3} 176 ${43 + w * 0.3} 142C${43 + w * 0.3} 124 45 112 41 103z`} fill={dark} />
-      <Path d={`M${36 - w * 0.25} 116C${40 - w * 0.62} 128 ${40 - w * 0.62} 138 ${40 - w * 0.6} 148C${40 - w * 0.55} 186 35 226 38 258`} fill="none" stroke={lit} strokeWidth="1.8" strokeLinecap="round" opacity=".8" />
-      {storm && (
-        <G>
-          <Path d={`M37 103h6C${48 + w * 0.5} 109 ${44 + w} 118 ${45 + w} 130C${40 + w * 0.7} 137 ${40 - w * 0.7} 137 ${35 - w} 130C${36 - w} 118 ${32 - w * 0.5} 109 37 103z`} fill={shade(color, 0.1)} />
-          <Path d={`M41 103h2C${48 + w * 0.5} 109 ${44 + w} 118 ${45 + w} 130C${40 + w * 0.7} 134 ${44 + w * 0.3} 135 ${42 + w * 0.3} 135C${44 + w * 0.3} 120 45 110 41 103z`} fill={dark} />
-        </G>
-      )}
-      {/* strap */}
-      <Path d={`M${40 - w * 0.93} 168C${40 - w * 0.4} 174 ${40 + w * 0.4} 174 ${40 + w * 0.93} 168l-1 8C${40 + w * 0.4} 181 ${40 - w * 0.4} 181 ${41 - w * 0.93} 176z`} fill={deep} />
-      <Path d="M39 262h2.6l-.6 24h-1.6z" fill="#8d9a9d" />
+    <Svg viewBox={`0 0 80 ${short ? 222 : 300}`} style={style}>
+      <Path d="M40 44v66" stroke="#8d9a9d" strokeWidth="5" />
+      <Path d="M38.8 44v66" stroke="#cfd8d9" strokeWidth="1.4" />
+      {/* handle: its end is wider than the shaft, and that is what it hangs by */}
+      <Path d="M40 50V26a13 13 0 0 1 26 0v7" fill="none" stroke="#3b2c24" strokeWidth="8.5" strokeLinecap="round" />
+      <Path d="M38 48V26a15 15 0 0 1 15-15" fill="none" stroke="#7d6353" strokeWidth="2.4" strokeLinecap="round" />
+      <Path d="M34 44h12l2 13H32z" fill="#3b2c24" />
+      <Path d="M35.4 46h2.4l-.6 10h-3.2z" fill="#7d6353" />
+      {/* folded canopy: narrow at the top, full below it, running down to the tip */}
+      <G transform={short ? 'translate(0 103) scale(1 .62) translate(0 -103)' : undefined}>
+        <Path d={`M37 103h6C${46 + w * 0.5} 112 ${40 + w} 122 ${40 + w} 142C${40 + w} 176 47 232 43 266h-6C33 232 ${40 - w} 176 ${40 - w} 142C${40 - w} 122 ${34 - w * 0.5} 112 37 103z`} fill={color} />
+        <Path d={`M41 103h2C${46 + w * 0.5} 112 ${40 + w} 122 ${40 + w} 142C${40 + w} 176 47 232 43 266h-2C46 224 ${43 + w * 0.3} 176 ${43 + w * 0.3} 142C${43 + w * 0.3} 124 45 112 41 103z`} fill={dark} />
+        <Path d={`M${36 - w * 0.25} 116C${40 - w * 0.62} 128 ${40 - w * 0.62} 138 ${40 - w * 0.6} 148C${40 - w * 0.55} 186 35 226 38 258`} fill="none" stroke={lit} strokeWidth="1.8" strokeLinecap="round" opacity=".8" />
+        {storm && (
+          <G>
+            <Path d={`M37 103h6C${48 + w * 0.5} 109 ${44 + w} 118 ${45 + w} 130C${40 + w * 0.7} 137 ${40 - w * 0.7} 137 ${35 - w} 130C${36 - w} 118 ${32 - w * 0.5} 109 37 103z`} fill={shade(color, 0.1)} />
+            <Path d={`M41 103h2C${48 + w * 0.5} 109 ${44 + w} 118 ${45 + w} 130C${40 + w * 0.7} 134 ${44 + w * 0.3} 135 ${42 + w * 0.3} 135C${44 + w * 0.3} 120 45 110 41 103z`} fill={dark} />
+          </G>
+        )}
+        {/* strap */}
+        <Path d={`M${40 - w * 0.93} 168C${40 - w * 0.4} 174 ${40 + w * 0.4} 174 ${40 + w * 0.93} 168l-1 8C${40 + w * 0.4} 181 ${40 - w * 0.4} 181 ${41 - w * 0.93} 176z`} fill={deep} />
+        <Path d="M39 262h2.6l-.6 24h-1.6z" fill="#8d9a9d" />
+      </G>
     </Svg>
   );
 }

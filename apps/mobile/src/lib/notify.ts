@@ -55,6 +55,6 @@ export async function remind(r: RentalView | null, lang: Lang): Promise<void> {
     content: { title, body, data: { url: '/me' } },
     trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: when, channelId: 'loans' },
   }).catch(() => {});
-  await at(r.dueAt - 2 * HOUR, zh ? '記得還傘' : 'Umbrella due soon', zh ? `${r.umbrella} ${due} 前還，任何一站都可以。` : `Return ${r.umbrella} by ${due}. Any station will take it.`);
-  await at(r.dueAt + 15 * HOUR, zh ? '雨傘逾期了' : 'Umbrella overdue', zh ? `${r.umbrella} 還沒還。推進任何一站的空格就好。` : `${r.umbrella} is still out. Push it into any free slot.`);
+  await at(r.dueAt - 2 * HOUR, zh ? '記得還傘' : 'Umbrella due soon', zh ? `你借的傘 ${due} 前還，任何一站都可以。` : `Return your umbrella by ${due}. Any station will take it.`);
+  await at(r.dueAt + 15 * HOUR, zh ? '雨傘逾期了' : 'Umbrella overdue', zh ? '你借的傘還沒還。掛進任何一站的空格，再嗶學生證就好。' : 'Your umbrella is still out. Hang it in any free slot, then tap your card.');
 }

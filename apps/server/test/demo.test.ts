@@ -7,9 +7,9 @@ it('seeds a world that hangs together', () => {
   const e = new Engine({ db: openDb(':memory:'), publicUrl: 'http://localhost', cardKey: 'k'.repeat(64) });
   const w = seedDemo(e);
   const s = e.status('x');
-  expect(s.stations.map((x) => x.available)).toEqual([6, 4, 7]);
+  expect(s.stations.map((x) => x.available)).toEqual([10, 5, 6]);
   // The simulator hangs exactly what the database believes in
-  w.stations.forEach((st, i) => expect(st.tags.map((t) => t !== null)).toEqual(s.stations[i]!.slots.map((x) => x.state === 'docked')));
+  w.stations.forEach((st, i) => expect(st.held).toEqual(s.stations[i]!.slots.map((x) => x.state === 'docked')));
   const me = e.users.byCard(e.users.cardHash(w.cards[0]!.uid))!;
   expect(e.users.checkPin(me.student_no!, '246813').id).toBe(me.id);
   expect(e.rentals.greet(me, 'CK1', 'card').kind).toBe('choose');

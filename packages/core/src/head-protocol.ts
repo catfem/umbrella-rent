@@ -12,7 +12,7 @@ import { hexToBytes, bytesToHex } from './bytes.ts';
 
 export const HEAD_W = 320;
 export const HEAD_H = 240;
-export const HEAD_PROTO = 1;
+export const HEAD_PROTO = 2;
 
 export const ToHead = {
   /** [store, flags, rects...]: store 0 is the glass, anything else a picture kept for when the line is down */
@@ -25,8 +25,8 @@ export const ToHead = {
   Pass: 0x04,
   /** [bits u32]: slots whose umbrella may be lent while the line is down */
   Lendable: 0x05,
-  /** [n]: that many Lent messages are booked, forget them */
-  LentAck: 0x06,
+  /** [n]: that many Alone messages are booked, forget them */
+  AloneAck: 0x06,
   /** [version u32]: all stored pictures of this version have arrived. The head says it in Hello, so they are sent once. */
   Pictures: 0x07,
 } as const;
@@ -39,14 +39,14 @@ export const FromHead = {
   Lost: 0x84,
   /** [protocol, firmware major, minor, mac x 6, picture version u32] */
   Hello: 0x85,
-  /** [age ms u32, slot, tag length, tag, card length, card]: lent while the line was down */
-  Lent: 0x86,
+  /** [age ms u32, slot, 0 lent or 1 returned, card x 8]: what a card did while the line was down */
+  Alone: 0x86,
   /** Everything that happened while the line was down has been told */
   Synced: 0x87,
 } as const;
 
 /** Pictures the head keeps in its own memory. */
-export const Stored = { Offline: 1, OfflineNo: 2, OfflinePhone: 3, Connecting: 4, Taken: 5, TakeBase: 10 } as const;
+export const Stored = { Offline: 1, OfflineNo: 2, OfflinePhone: 3, Connecting: 4, Taken: 5, Hang: 6, Claim: 7, Returned: 8, TakeBase: 10 } as const;
 
 export type HeadMessage =
   | { t: 'touch'; x: number; y: number }
@@ -54,7 +54,7 @@ export type HeadMessage =
   | { t: 'status'; addr: number; age: number; payload: Uint8Array }
   | { t: 'lost'; addr: number }
   | { t: 'hello'; proto: number; version: string; mac: string; pictures: number }
-  | { t: 'lent'; age: number; slot: number; tag: string; card: string }
+  | { t: 'alone'; age: number; slot: number; back: boolean; card: string }
   | { t: 'synced' };
 
 export function decodeFromHead(b: Uint8Array): HeadMessage | null {
@@ -71,13 +71,8 @@ export function decodeFromHead(b: Uint8Array): HeadMessage | null {
       return b.length >= 2 ? { t: 'lost', addr: b[1]! } : null;
     case FromHead.Hello:
       return b.length >= 14 ? { t: 'hello', proto: b[1]!, version: `${b[2]}.${b[3]}`, mac: bytesToHex(b.slice(4, 10)), pictures: u32(10) } : null;
-    case FromHead.Lent: {
-      if (b.length < 7) return null;
-      const n = b[6]!;
-      const m = b[7 + n];
-      if (m === undefined || b.length < 8 + n + m) return null;
-      return { t: 'lent', age: u32(1), slot: b[5]!, tag: bytesToHex(b.slice(7, 7 + n)), card: bytesToHex(b.slice(8 + n, 8 + n + m)) };
-    }
+    case FromHead.Alone:
+      return b.length >= 15 ? { t: 'alone', age: u32(1), slot: b[5]!, back: b[6] === 1, card: bytesToHex(b.slice(7, 15)) } : null;
     case FromHead.Synced:
       return { t: 'synced' };
     default:
@@ -100,7 +95,7 @@ export const toHead = {
     return Uint8Array.from([ToHead.Lendable, ...be32(bits)]);
   },
   pictures: (version: number): Uint8Array => Uint8Array.from([ToHead.Pictures, ...be32(version)]),
-  lentAck: (n: number): Uint8Array => Uint8Array.from([ToHead.LentAck, n]),
+  aloneAck: (n: number): Uint8Array => Uint8Array.from([ToHead.AloneAck, n]),
   /** `cards` are hex HMACs of card numbers. Eight bytes of each are plenty to tell a few thousand apart. */
   pass: (key: string, cards: string[]): Uint8Array[] => {
     const k = new TextEncoder().encode(key);

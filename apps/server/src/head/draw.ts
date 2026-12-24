@@ -3,8 +3,8 @@
  * finger does something. Nothing in here knows about hardware, so every screen can be tested and looked at.
  */
 import {
-  clock, duration, errorText, friendlyTime, money, reportText,
-  type KioskIntent, type KioskScreen, type KioskState, type Lang, type ReportKind, type SlotView, type UmbrellaModel,
+  clock, duration, errorText, friendlyTime, layerOf, money, reportText,
+  type KioskIntent, type KioskScreen, type KioskState, type Lang, type ReportKind, type UmbrellaModel,
 } from '@ckasa/core';
 import type { SetupStep } from '../../../station/src/setup.ts';
 import QRCode from 'qrcode';
@@ -128,31 +128,37 @@ function qr(text: string, x: number, y: number, size: number, quiet = 2): string
   return `${rect(x, y, size, size, C.white, 6)}<path d="${d}" fill="#000" shape-rendering="crispEdges"/>`;
 }
 
-/** A folded umbrella hanging by its collar, `h` tall. */
-function umbrella(x: number, y: number, h: number, color: string, storm = false, beacon = false): string {
-  const w = storm ? 21 : 16;
+/** A folded umbrella, `h` tall: the crook, a bit of shaft, the canopy. */
+function umbrella(x: number, y: number, h: number, color: string, long = false): string {
+  const w = long ? 21 : 16;
   return `<g transform="translate(${x - (40 * h) / 300} ${y}) scale(${h / 300})">`
     + '<path d="M40 74V26a13 13 0 0 1 26 0v7" fill="none" stroke="#3b2c24" stroke-width="10" stroke-linecap="round"/><path d="M40 60v45" stroke="#8d9a9d" stroke-width="6"/>'
-    + `<path d="M37 103h6C${46 + w * 0.5} 112 ${40 + w} 122 ${40 + w} 142C${40 + w} 176 47 232 43 266h-6C33 232 ${40 - w} 176 ${40 - w} 142C${40 - w} 122 ${34 - w * 0.5} 112 37 103z" fill="${color}" stroke="#0003" stroke-width="3"/>`
-    + `<rect x="25" y="68" width="30" height="21" rx="4" fill="${color}" stroke="#0005" stroke-width="3"/>${beacon ? '<circle cx="40" cy="97" r="8" fill="#17262b"/><circle cx="40" cy="97" r="3" fill="#8ff0c0"/>' : ''}</g>`;
+    + `<path d="M37 103h6C${46 + w * 0.5} 112 ${40 + w} 122 ${40 + w} 142C${40 + w} 176 47 232 43 266h-6C33 232 ${40 - w} 176 ${40 - w} 142C${40 - w} 122 ${34 - w * 0.5} 112 37 103z" fill="${color}" stroke="#0003" stroke-width="3"/></g>`;
 }
 
-const colorOf = (models: UmbrellaModel[], id: string | null) => models.find((m) => m.id === id)?.color ?? C.khaki;
+const modelOf = (models: UmbrellaModel[], id: string | null) => models.find((m) => m.id === id);
+const colorOf = (models: UmbrellaModel[], id: string | null) => modelOf(models, id)?.color ?? C.khaki;
 
-/** The row of slots as they hang on the wall, with a gap where the head sits. */
-function rack(slots: SlotView[], models: UmbrellaModel[], x: number, y: number, w: number, h: number, take = 0): string {
-  const n = slots.length;
-  const gap = n > 1 ? 8 : 0;
-  const p = (w - gap) / n;
-  return slots.map((s, i) => {
-    const cx = x + p * (i + 0.5) + (i >= Math.ceil(n / 2) ? gap : 0);
+/** The slots as they hang on the wall: one row, or two above each other. `lit` are the ones we are talking about. */
+function rack(state: Pick<KioskState, 'slots' | 'models' | 'upper'>, x: number, y: number, w: number, h: number, lit: number[] = [], dark = false): string {
+  const { slots, models, upper } = state;
+  const rows = upper > 0 ? [slots.slice(0, upper), slots.slice(upper)] : [slots];
+  const rh = h / rows.length;
+  const uh = Math.min(rh * 1.06, 56);
+  const across = Math.max(...rows.map((r) => r.length));
+  const p = w / across;
+  return rows.map((row, j) => row.map((s, i) => {
+    const cx = x + p * (i + 0.5);
+    const top = y + j * rh + (rh - uh * 0.92) / 2;
     const bw = Math.min(p - 3, 34);
-    const on = s.no === take;
-    const dim = take > 0 && !on;
-    const box = rect(cx - bw / 2, y + 13, bw, 11, on ? '#5dffb4' : s.state === 'docked' ? '#3b525a' : s.state === 'empty' ? C.white : '#d9a441', 3, s.state === 'empty' ? ` stroke="#7b8e92" stroke-width="1.5"` : '');
-    const body = s.state === 'docked' ? umbrella(cx, y, h, colorOf(models, s.modelId), s.modelId === 'storm') : '';
-    return `<g${dim ? ' opacity=".35"' : ''}>${box}${body}${txt(cx, y + h + 9, String(s.no), 10, { b: true, a: 'middle', f: take ? C.white : C.soft })}</g>`;
-  }).join('');
+    const on = lit.includes(s.no);
+    const held = s.state === 'docked';
+    const by = top + uh * 0.2;
+    const bh = Math.max(11, uh * 0.24);
+    const box = rect(cx - bw / 2, by, bw, bh, on ? '#5dffb4' : held ? '#3b525a' : s.state === 'empty' ? (dark ? '#0000' : C.white) : '#d9a441', 3, s.state === 'empty' ? ` stroke="${on ? C.go : '#7b8e92'}" stroke-width="1.5"` : '');
+    const no = txt(cx, by + bh / 2 + 3.4, String(s.no), Math.min(10, bw * 0.62), { b: true, a: 'middle', f: on ? C.ink : held ? C.white : s.state === 'empty' ? (dark ? C.white : C.soft) : C.ink });
+    return `<g${lit.length > 0 && !on ? ' opacity=".35"' : ''}>${held ? umbrella(cx, top, uh, colorOf(models, s.modelId), modelOf(models, s.modelId)?.long) : ''}${box}${no}</g>`;
+  }).join('')).join('');
 }
 
 const bar = (left: number, total: number, y: number, on: string, off: string) => rect(0, y, W, 6, off) + rect(0, y, Math.max(0, Math.min(1, left / total)) * W, 6, on);
@@ -208,16 +214,14 @@ export function draw(state: KioskState, ui: Ui): Picture {
     case 'taken':
       bg = C.go;
       add(umbrellaOpen(160, 122, colorOf(state.models, s.modelId)));
-      add(txt(160, 158, t('借好了，路上小心', 'All yours. Stay dry!'), 25, { b: true, f: C.white, a: 'middle' }));
-      add(para(160, 186, s.dueAt > 0 ? t(`${friendlyTime(s.dueAt, lang, now)} 前還到任何一站`, `Return to any station by ${friendlyTime(s.dueAt, lang, now)}`)
+      add(txt(160, 154, t('借好了，路上小心', 'All yours. Stay dry!'), 25, { b: true, f: C.white, a: 'middle' }));
+      add(para(160, 180, s.dueAt > 0 ? t(`${friendlyTime(s.dueAt, lang, now)} 前還到任何一站`, `Return to any station by ${friendlyTime(s.dueAt, lang, now)}`)
         : t('下個上課日放學前，還到任何一站', 'Return it to any station by the end of the next school day'), 16, 300, 2, { f: C.white, a: 'middle' }));
+      add(txt(160, 226, t('還傘：掛進空格，再嗶學生證', 'To return: hang it up, then tap your card'), 13.5, { f: '#d8f5e6', a: 'middle' }));
       break;
     case 'returned': returned(s); break;
-    case 'already':
-      notice('clock', C.amber, t(`${s.name}，你手上還有一把`, `${s.name}, you still have one`),
-        `${t(`傘號 ${s.umbrella}，`, `Umbrella ${s.umbrella}. `)}${s.overdue ? t(`原本該在${friendlyTime(s.dueAt, lang, now)} 前還。`, `It was due ${friendlyTime(s.dueAt, lang, now)}. `) : t(`${friendlyTime(s.dueAt, lang, now)} 前還就可以。`, `Due ${friendlyTime(s.dueAt, lang, now)}. `)}${t('先推進空格還傘，再借下一把。', 'Push it into a free slot, then borrow again.')}`,
-        t('知道了', 'Got it'));
-      break;
+    case 'hang': hang(s); break;
+    case 'claim': claim(s); break;
     case 'link':
       header();
       add(rect(0, 28, W, H - 28, C.sunk), qr(s.url, 8, 36, 148));
@@ -240,20 +244,46 @@ export function draw(state: KioskState, ui: Ui): Picture {
     }
     header();
     add(para(10, 58, available ? t('嗶學生證\n借一把傘', 'Tap your card\nto borrow') : t('這站的傘\n借完了', 'All umbrellas\nare out'), 24, 182, 2, { b: true, lead: 1.22 }));
-    add(para(10, 107, free ? t('還傘：推進空格，\n聽到「喀」就好', 'Returning? Push it into a free slot until it clicks') : t('這站滿了，請還到別站', 'Full. Please return elsewhere'), 12.5, 184, 2, { f: C.soft }));
-    add(rack(state.slots, state.models, 6, 131, 184, 50));
+    add(para(10, 107, free ? t('還傘：掛進空格，\n再嗶一下學生證', 'Returning? Hang it in a free slot, then tap your card') : t('這站滿了，請還到別站', 'Full. Please return elsewhere'), 12.5, 184, 2, { f: C.soft }));
+    add(rack(state, 6, 130, 184, 68));
     if (state.qrUrl) {
       add(qr(state.qrUrl, 196, 34, 117, 0));
       add(txt(254.5, 163, available ? t('或用手機掃碼', 'or by phone') : t('看哪站還有傘', 'find one elsewhere'), 11.5, { a: 'middle', f: C.soft }));
     }
     if (available > 0) press(198, 168, 113, 28, t('用學號借', 'No card?'), { i: 'keypad' }, { icon: 'key', size: 13.5 });
-    if (state.hardwareOk) {
-      add(rect(0, 201, W, 39, C.brick), icon('down', 34, 208, 25, C.white, 2.8), icon('down', 261, 208, 25, C.white, 2.8));
-      add(txt(160, 227, t('學生證放在下面', 'Card goes here'), 19, { b: true, f: C.white, a: 'middle' }));
-    } else {
+    if (state.hardwareOk) cardBar();
+    else {
       add(rect(0, 201, W, 39, '#f3e2b8'), icon('alert', 10, 209, 23, C.amber));
       add(txt(40, 226, t('感應器維修中，請用手機或學號借', 'Card reader is down. Use your phone.'), 14, { b: true, f: C.amber }));
     }
+  }
+
+  function cardBar() {
+    add(rect(0, 201, W, 39, C.brick), icon('down', 34, 208, 25, C.white, 2.8), icon('down', 261, 208, 25, C.white, 2.8));
+    add(txt(160, 227, t('學生證放在下面', 'Card goes here'), 19, { b: true, f: C.white, a: 'middle' }));
+  }
+
+  /** Tapped with an umbrella out. */
+  function hang(c: Extract<KioskScreen, { s: 'hang' }>) {
+    header();
+    add(txt(10, 51, fit(c.name ? t(`${c.name}，把傘掛回來`, `${c.name}, hang it up here`) : t('還傘：把傘掛上去', 'Returning? Hang it up'), 302, 20, true), 20, { b: true }));
+    const long = modelOf(state.models, c.modelId)?.long && c.layer === 'lower';
+    add(para(10, 72, long ? t('這把比較長，請掛下層亮燈的空格，聽到「喀」就好', 'This one is long: use a lit slot in the lower layer, until it clicks') : t('掛進亮燈的空格，聽到「喀」就好', 'Use a slot that is lit, until it clicks'), 14, 302, 1, { f: C.soft }));
+    add(rack(state, 10, 80, 300, 92, c.slots));
+    if (c.dueAt > 0) add(txt(10, 190, c.overdue ? t(`原本該在${friendlyTime(c.dueAt, lang, now)} 前還`, `It was due ${friendlyTime(c.dueAt, lang, now)}`) : t(`${friendlyTime(c.dueAt, lang, now)} 前還就可以`, `Not due until ${friendlyTime(c.dueAt, lang, now)}`), 13, { b: c.overdue, f: c.overdue ? C.brick : C.soft }));
+    cancel(undefined, 8, 199, 92, 33);
+    if (c.name) add(para(110, 212, t('早就掛回去、忘了嗶卡？\n用手機在「我的」告訴我們', 'Hung it up before and forgot to tap? Tell us on your phone, under Me'), 12, 204, 2, { f: C.soft }));
+    else add(para(110, 212, t('網路中斷，還傘照常。\n這張卡現在不能借傘', 'The network is down. This card can return, not borrow, for now'), 12, 204, 2, { f: C.soft }));
+  }
+
+  /** Hung up without a tap. One thing left to do, so it is the only thing here. */
+  function claim(c: Extract<KioskScreen, { s: 'claim' }>) {
+    header();
+    add(rect(10, 40, 84, 100, C.deep, 10), txt(52, 58, t('第', 'Slot'), 13, { b: true, f: '#cfe3e3', a: 'middle' }), txt(52, 110, String(c.slot), 50, { b: true, f: C.white, a: 'middle' }), txt(52, 131, t('格收到傘', 'got it'), 13, { b: true, f: '#cfe3e3', a: 'middle' }));
+    add(para(106, 64, t('再嗶一下\n學生證就還好了', 'Now tap your card to finish'), 23, 206, 2, { b: true, lead: 1.25 }));
+    add(para(106, 116, t('不嗶卡，我們不知道是誰還的', "Without it we can't tell whose it was"), 13.5, 206, 2, { f: C.soft }));
+    press(106, 150, 206, 38, t('沒帶卡？用學號', 'No card? Student number'), { i: 'keypad' }, { icon: 'key', size: 15 });
+    if (state.hardwareOk) cardBar();
   }
 
   function choose(c: Extract<KioskScreen, { s: 'choose' }>) {
@@ -270,7 +300,7 @@ export function draw(state: KioskState, ui: Ui): Picture {
       const on = can(o);
       const g = [
         rect(8.5, y + 0.5, 303, h - 1, m.id === auto?.id ? '#e4f2ea' : C.sunk, 8, ` stroke="${m.id === auto?.id ? C.go : C.line}" stroke-width="${m.id === auto?.id ? 2 : 1}"`),
-        umbrella(28, y + 3, h - 6, m.color, m.id === 'storm', m.hasBeacon),
+        umbrella(28, y + 3, h - 6, m.color, m.long),
         txt(50, y + h / 2 - 1, fit(lang === 'zh' ? m.nameZh : m.nameEn, 130, 17, true), 17, { b: true }),
         txt(50, y + h / 2 + 14, fit(o.available === 0 ? t('這站沒有了', 'None left here') : o.blocked ? errorText(o.blocked, lang) : t(`還有 ${o.available} 把`, `${o.available} left`), 180, 11.5), 11.5, { f: C.soft }),
         txt(302, y + h / 2 + 7, money(o.price, lang), 19, { b: true, a: 'end', f: o.price === 0 ? C.go : C.ink }),
@@ -288,23 +318,22 @@ export function draw(state: KioskState, ui: Ui): Picture {
     bg = C.go;
     // Whole seconds, so the picture only changes once a second
     const left = Math.max(0, Math.ceil((c.until - now) / 1000));
-    add(txt(12, 31, t('拉出這一把', 'Pull this one out'), 22, { b: true, f: C.white }));
-    add(txt(72, 132, String(c.slot), 104, { b: true, f: C.white, a: 'middle' }));
-    // Left of the head or right of it: point there
-    const right = c.slot > Math.ceil(state.slots.length / 2);
-    add(`<g transform="translate(${right ? 292 : 262} 16)${right ? '' : ' scale(-1 1)'}"><path d="M-28 0H0M-9 -9L0 0L-9 9" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 7)"/></g>`);
-    add(para(142, 70, t('握住把手，\n往自己的方向拉', 'Hold the handle and\npull it towards you'), 18, 170, 2, { b: true, f: C.white }));
+    const layer = layerOf(c.slot, state.upper);
+    add(txt(12, 31, layer === 'upper' ? t('拉出上層這一把', 'Upper layer, pull it out') : layer === 'lower' ? t('拉出下層這一把', 'Lower layer, pull it out') : t('拉出這一把', 'Pull this one out'), 22, { b: true, f: C.white }));
+    add(txt(72, 128, String(c.slot), 100, { b: true, f: C.white, a: 'middle' }));
+    add(para(142, 62, t('握住把手，\n往自己的方向拉', 'Hold the handle and\npull it towards you'), 18, 170, 2, { b: true, f: C.white }));
+    if (c.lower) press(142, 92, 168, 30, t('太高？換下層的', 'Too high? Lower one'), { i: 'lower' }, { fill: '#0a5c3d', f: C.white, line: '#7fe0b4', size: 14, icon: 'down' });
     const due = [c.dueAt > 0 ? t(`${friendlyTime(c.dueAt, lang, now)} 前還`, `Due ${friendlyTime(c.dueAt, lang, now)}`) : '', c.price > 0 ? money(c.price, lang) : ''].filter(Boolean).join(' · ');
-    if (due) add(para(142, 136, due, 13.5, 172, 1, { f: '#d8f5e6' }));
-    add(rack(state.slots, state.models, 10, 150, 300, 62, c.slot), bar(left, 15, 234, C.white, '#0a5c3d'));
+    if (due) add(para(142, c.lower ? 140 : 116, due, 13.5, 172, 1, { f: '#d8f5e6' }));
+    add(rack(state, 10, 146, 300, 84, [c.slot], true), bar(left, 15, 234, C.white, '#0a5c3d'));
   }
 
   function returned(c: Extract<KioskScreen, { s: 'returned' }>) {
     const r = c.receipt;
     header();
     add(`<circle cx="36" cy="66" r="24" fill="${C.go}"/>`, icon('check', 20, 50, 32, C.white, 3));
-    add(para(72, 60, r.name ? t(`還好了，謝謝${r.name}`, `Returned. Thanks, ${r.name}`) : t('收到，謝謝你', 'Got it, thank you'), 21, 240, 1, { b: true }));
-    if (r.kind === 'returned' && r.name) {
+    add(para(72, 60, r ? t(`還好了，謝謝${r.name}`, `Returned. Thanks, ${r.name}`) : t('還好了，謝謝你', 'Returned. Thank you'), 21, 240, 1, { b: true }));
+    if (r) {
       const cost = r.price + r.lateFee;
       add(txt(72, 80, t(`借了 ${duration(r.minutes * 60_000, lang)}`, `Out for ${duration(r.minutes * 60_000, lang)}`), 13.5, { f: C.soft }));
       if (cost > 0) add(txt(72, 97, fit(`${money(cost, lang)}${r.lateFee > 0 ? t(`，含逾期 ${money(r.lateFee, lang)}`, `, ${money(r.lateFee, lang)} of it for being late`) : ''}`, 240, 13.5), 13.5, { b: r.lateFee > 0, f: r.lateFee > 0 ? C.brick : C.soft }));
@@ -334,11 +363,11 @@ export function draw(state: KioskState, ui: Ui): Picture {
   function message(c: Extract<KioskScreen, { s: 'message' }>) {
     const own: Partial<Record<typeof c.code, [string, string, string, string]>> = {
       not_taken: ['時間到，先鎖回去了', '還要借的話，再嗶一次學生證。', 'Time is up, so we locked it again', 'Still want it? Tap your card once more.'],
-      offline_returns_only: ['網路中斷，現在只能還傘', '借傘請到別站，或過幾分鐘再試。', 'Network is down, returns only', 'Try another station, or come back in a few minutes.'],
+      offline: ['網路斷了，現在不能借傘', '還傘請先掛上去，網路恢復後再來嗶一次學生證。', 'The network is down', 'No borrowing for now. To return, hang it up, and tap your card once we are back.'],
+      lower_full: ['下層剛好滿了', '這把傘比較長，上層掛不下，請還到別站。', 'The lower layer is full', 'This one is too long for the upper layer. Please use another station.'],
       jammed: ['這格卡住了，沒有借出', '我們已經通知學務處。請再嗶一次，換一把。', 'That slot is stuck', "Nothing was borrowed. We've told the office. Tap again for another."],
       starting: ['準備中', '再等幾秒鐘。', 'Starting up', 'Just a few seconds.'],
       phone_tapped: ['手機請掃 QR code', '感應區只認實體學生證。', 'Phones use the QR code', 'The reader only knows real student cards.'],
-      umbrella_unknown: ['讀不到這把傘', '拉不出來沒關係，學務處會處理。', "We can't read this umbrella", 'Leave it there. The office will sort it out.'],
     };
     const o = own[c.code];
     notice(c.code === 'phone_tapped' ? 'phone' : c.tone === 'info' ? 'clock' : 'alert', c.tone === 'info' ? C.teal : c.tone === 'warn' ? C.amber : C.brick,
@@ -351,18 +380,26 @@ function umbrellaOpen(x: number, y: number, color: string): string {
 }
 
 /** The pictures the head keeps for when the server can't be reached. Both languages at once: nobody is there to switch. */
-export function offlinePicture(kind: 'offline' | 'no' | 'phone' | 'connecting' | 'taken' | number, station: string): string {
+export function offlinePicture(kind: 'offline' | 'no' | 'phone' | 'connecting' | 'taken' | 'hang' | 'claim' | 'returned' | number, station: string): string {
   const page = (bg: string, body: string) => `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Noto Sans TC">${rect(0, 0, W, H, bg)}${body}</svg>`;
   const two = (y: number, zh: string, en: string, f: string, f2: string, size = 24) => txt(160, y, zh, size, { b: true, a: 'middle', f }) + para(160, y + size * 0.95, en, 14.5, 296, 2, { a: 'middle', f: f2 });
   const head = rect(0, 0, W, 28, C.deep) + txt(9, 20, fit(station, 300, 15, true), 15, { b: true, f: C.white });
+  const cardBar = rect(0, 201, W, 39, C.brick) + icon('down', 34, 208, 25, C.white, 2.8) + icon('down', 261, 208, 25, C.white, 2.8) + txt(160, 227, '學生證放在下面', 19, { b: true, f: C.white, a: 'middle' });
   if (typeof kind === 'number') {
     return page(C.go, txt(160, 36, '拉出這一把', 24, { b: true, f: C.white, a: 'middle' }) + txt(160, 158, String(kind), 128, { b: true, f: C.white, a: 'middle' })
       + txt(160, 194, '握住把手，往自己的方向拉', 18, { b: true, f: C.white, a: 'middle' }) + txt(160, 218, 'Hold the handle and pull it towards you', 14, { f: '#d8f5e6', a: 'middle' }));
   }
   switch (kind) {
     case 'offline':
-      return page(C.white, head + icon('signal', 142, 34, 36, C.amber) + two(98, '網路中斷，還傘照常', 'Network is down. Returns work as usual.', C.ink, C.soft, 25)
-        + two(156, '學生證仍可借基本款', 'Your card still gets you a basic umbrella.', C.go, C.soft, 21) + rect(0, 201, W, 39, C.brick) + icon('down', 34, 208, 25, C.white, 2.8) + icon('down', 261, 208, 25, C.white, 2.8) + txt(160, 227, '學生證放在下面', 19, { b: true, f: C.white, a: 'middle' }));
+      return page(C.white, head + icon('signal', 12, 38, 34, C.amber) + txt(56, 58, '網路中斷，借還照常', 22, { b: true }) + txt(56, 76, 'The network is down, this still works', 13, { f: C.soft })
+        + txt(12, 112, '借：嗶學生證，拿基本款', 20, { b: true, f: C.go }) + txt(12, 131, 'Borrow: tap your card for a basic one', 13.5, { f: C.soft })
+        + txt(12, 164, '還：掛進空格，再嗶學生證', 20, { b: true, f: C.go }) + txt(12, 183, 'Return: hang it in a free slot, then tap', 13.5, { f: C.soft }) + cardBar);
+    case 'hang':
+      return page(C.white, head + icon('down', 142, 36, 36, C.go, 2.8) + two(104, '把傘掛進空格', 'Hang it in a free slot, until it clicks.', C.ink, C.soft, 27) + two(168, '網路中斷，還傘照常', 'The network is down. This card can return, not borrow, for now.', C.go, C.soft, 19));
+    case 'claim':
+      return page(C.white, head + icon('check', 142, 34, 36, C.go, 3) + two(104, '收到傘了', 'Got it.', C.ink, C.soft, 27) + two(162, '再嗶一下學生證就還好了', 'Now tap your card, so we know it was you.', C.brick, C.soft, 21) + cardBar);
+    case 'returned':
+      return page(C.go, icon('check', 124, 32, 72, C.white, 3) + two(142, '還好了，謝謝你', 'Returned. Thank you!', C.white, '#d8f5e6', 27) + para(160, 204, '網路恢復後，借還紀錄會更新', 15, 296, 1, { a: 'middle', f: '#d8f5e6' }));
     case 'no':
       return page(C.white, head + icon('alert', 136, 38, 48, C.amber) + two(124, '現在只能還傘', 'Returns only right now', C.ink, C.soft, 26) + two(182, '借傘請到別站，或過幾分鐘再試', 'Try another station, or come back in a few minutes.', C.soft, C.soft, 17));
     case 'phone':
@@ -370,18 +407,18 @@ export function offlinePicture(kind: 'offline' | 'no' | 'phone' | 'connecting' |
     case 'taken':
       return page(C.go, umbrellaOpen(160, 122, C.khaki) + two(158, '借好了，路上小心', 'All yours. Return it to any station by the end of the next school day.', C.white, '#d8f5e6', 25));
     case 'connecting':
-      return page(C.deep, txt(160, 96, 'CKasa 建傘', 36, { b: true, f: C.white, a: 'middle' }) + two(144, '連線中，還傘可以直接推進空格', 'Connecting. You can already return an umbrella.', '#cfe3e3', '#9fbfc2', 17));
+      return page(C.deep, txt(160, 96, 'CKasa 建傘', 36, { b: true, f: C.white, a: 'middle' }) + two(144, '連線中，請稍等', 'Connecting, just a moment', '#cfe3e3', '#9fbfc2', 17));
   }
 }
 
 /** Shown while the slots get their numbers. Only the person building the station sees it. */
-export function setupPicture(step: SetupStep, capacity: number): string {
+export function setupPicture(step: SetupStep, capacity: number, upper = 0): string {
   const { s, slot } = step;
   const [zh, en] = s === 'press' ? ['按一下這一格裡面的開關', 'Press the switch inside this slot'] : s === 'again' ? ['沒記住，再按一次', 'That did not work. Press it again'] : ['好了，下一格', 'Got it. Next one'];
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Noto Sans TC">${rect(0, 0, W, H, s === 'done' ? C.go : s === 'again' ? C.brick : C.deep)}`
     + txt(160, 30, `設定插槽編號 Slot numbers, ${slot}/${capacity}`, 14, { a: 'middle', f: '#cfe3e3' }) + txt(160, 142, String(slot), 116, { b: true, a: 'middle', f: C.white })
     + txt(160, 182, zh, 22, { b: true, a: 'middle', f: C.white }) + txt(160, 206, en, 15, { a: 'middle', f: '#d8f5e6' })
-    + txt(160, 230, '從最左邊開始 Start from the left', 12, { a: 'middle', f: '#9fbfc2' }) + '</svg>';
+    + txt(160, 230, upper > 0 ? '先上層，都從左到右 Upper layer first, left to right' : '從最左邊開始 Start from the left', 11.5, { a: 'middle', f: '#9fbfc2' }) + '</svg>';
 }
 
 /** Built into the head: how to join its own Wi-Fi. The head itself adds the code, the name and the password. */

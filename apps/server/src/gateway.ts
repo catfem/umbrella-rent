@@ -11,7 +11,6 @@ export interface Socket {
   close(code?: number, reason?: string): void;
 }
 
-const Uid = z.string().regex(/^[0-9A-F]{8,20}$/);
 const Slot = z.number().int().min(1).max(30);
 const CardHash = z.string().regex(/^[0-9a-f]{64}$/);
 const Kind = z.enum(['broken_rib', 'torn', 'wont_open', 'wont_close', 'handle', 'dirty', 'other']);
@@ -20,22 +19,23 @@ const requestSchemas = {
   'card.tap': z.object({ card: CardHash }),
   'pin.login': z.object({ studentNo: z.string().max(20), pin: z.string().max(12), card: CardHash.optional() }),
   'rent.start': z.object({ session: z.string().max(40), modelId: z.string().max(20) }),
-  report: z.object({ tag: Uid, kind: Kind }),
+  'rent.lower': z.object({ rentalId: z.string().max(40) }),
+  report: z.object({ slot: Slot, kind: Kind }),
 } satisfies Record<keyof StationRequests, z.ZodType>;
 
 const eventSchemas = {
   'rental.picked_up': z.object({ rentalId: z.string().max(40), slot: Slot }),
   'rental.timeout': z.object({ rentalId: z.string().max(40), slot: Slot }),
-  'umbrella.returned': z.object({ slot: Slot, tag: Uid }),
-  'umbrella.removed': z.object({ slot: Slot, tag: Uid }),
-  'offline.rental': z.object({ slot: Slot, tag: Uid, card: CardHash }),
-  snapshot: z.object({ slots: z.array(z.object({ no: Slot, seated: z.boolean(), locked: z.boolean(), fault: z.boolean(), tag: Uid.nullable(), age: z.number().int().min(0).optional() })).max(30) }),
-  beacons: z.object({ seen: z.array(z.object({ id: z.string().regex(/^[0-9A-F]{12}$/), rssi: z.number().int().min(-128).max(20) })).max(64) }),
+  'umbrella.hung': z.object({ slot: Slot, rentalId: z.string().max(40).nullable() }),
+  'umbrella.removed': z.object({ slot: Slot }),
+  'offline.rental': z.object({ slot: Slot, card: CardHash }),
+  'offline.return': z.object({ slot: Slot, card: CardHash }),
+  snapshot: z.object({ slots: z.array(z.object({ no: Slot, held: z.boolean(), fault: z.boolean(), age: z.number().int().min(0).optional() })).max(30) }),
   fault: z.object({ slot: Slot, code: z.string().max(40) }),
 } satisfies Record<keyof StationEvents, z.ZodType>;
 
 const Message = z.discriminatedUnion('t', [
-  z.object({ t: z.literal('req'), id: z.string().max(64), m: z.enum(['card.tap', 'pin.login', 'rent.start', 'report']), d: z.unknown() }),
+  z.object({ t: z.literal('req'), id: z.string().max(64), m: z.enum(Object.keys(requestSchemas) as [keyof StationRequests]), d: z.unknown() }),
   z.object({ t: z.literal('evt'), id: z.string().max(64), m: z.enum(Object.keys(eventSchemas) as [keyof StationEvents]), at: z.number().int(), age: z.number().int().min(0).optional(), d: z.unknown() }),
   z.object({ t: z.literal('res'), id: z.string().max(64), ok: z.boolean(), d: z.unknown().optional(), e: z.string().optional() }),
   z.object({ t: z.literal('ping') }),
@@ -152,11 +152,11 @@ export class Gateway {
         const i = d as StationRequests['rent.start']['in'];
         return rentals.chooseAtKiosk(i.session, code, i.modelId);
       }
+      case 'rent.lower':
+        return rentals.lowerInstead((d as StationRequests['rent.lower']['in']).rentalId, code);
       case 'report': {
         const i = d as StationRequests['report']['in'];
-        const u = rentals.byTag(i.tag);
-        if (!u) throw new AppError('umbrella_unknown', 404);
-        rentals.report(u.id, null, i.kind, 'kiosk');
+        rentals.reportSlot(code, i.slot, null, i.kind);
         return { ok: true };
       }
     }

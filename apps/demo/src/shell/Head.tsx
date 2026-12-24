@@ -30,7 +30,7 @@ export function Head({ state, lang, onIntent, onLang }: { state: KioskState; lan
   const name = (a: Act) => {
     if ('ui' in a) return a.ui === 'lang' ? t('Switch to English', '換成中文') : a.k === '<' ? t('刪除', 'Delete') : a.k;
     const m = a.i === 'choose' ? state.models.find((x) => x.id === a.modelId) : null;
-    return m ? pick(m) : { cancel: t('取消', 'Cancel'), keypad: t('用學號借', 'Use your student number') }[a.i as string] ?? t('回報', 'Report');
+    return m ? pick(m) : { cancel: t('取消', 'Cancel'), keypad: t('用學號', 'Use your student number'), lower: t('換下層的', 'One from the lower layer') }[a.i as string] ?? t('回報', 'Report');
   };
   return (
     <div className="glass" data-screen={s.s} data-online={state.online || undefined}>

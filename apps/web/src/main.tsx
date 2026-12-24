@@ -5,7 +5,7 @@ import { Icon, LangContext, Logo } from '@ckasa/ui';
 import '@ckasa/ui/base.css';
 import './web.css';
 import { A, api, SessionContext, usePath } from './lib.tsx';
-import { Borrow, LinkCard, Report } from './Borrow.tsx';
+import { Borrow, LinkCard } from './Borrow.tsx';
 import { Home } from './Home.tsx';
 import { Login } from './Login.tsx';
 import { Mine } from './Mine.tsx';
@@ -45,7 +45,6 @@ function App() {
     root === 'me' ? <Mine /> :
     root === 's' && arg ? <Borrow station={arg} key={arg} /> :
     root === 'link' && arg ? <LinkCard code={arg} key={arg} /> :
-    root === 'u' && arg ? <Report label={arg} key={arg} /> :
     root === 'privacy' ? <Privacy /> :
     root === 'admin' ? <Suspense fallback={<p className="wait">{t('載入中…', 'Loading…')}</p>}><Admin tab={arg ?? ''} /></Suspense> :
     <main className="narrow"><h1>{t('沒有這一頁', 'No such page')}</h1><p><A href="/">{t('回到雨傘現況', 'See the umbrellas')}</A></p></main>;

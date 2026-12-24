@@ -33,7 +33,7 @@ export const DEFAULT_POLICY: Policy = {
   autoRegister: true,
 };
 
-export type AlertKind = 'forced_removal' | 'missing' | 'slot_fault' | 'station_offline' | 'unknown_tag' | 'damage' | 'beacon_seen' | 'station_full' | 'station_low';
+export type AlertKind = 'forced_removal' | 'slot_fault' | 'station_offline' | 'unclaimed' | 'damage' | 'station_full' | 'station_low';
 export type NoticeKind = 'picked_up' | 'returned' | 'due_soon' | 'overdue' | 'lost_charged' | 'card_linked';
 
 export type EngineEvent =

@@ -28,12 +28,12 @@ const PolicyPatch = z.object({
 const Model = z.object({
   id: z.string(), nameZh: z.string().min(1).max(20), nameEn: z.string().min(1).max(30), descZh: z.string().max(80), descEn: z.string().max(120),
   color: z.string(), price: z.number().int().min(0).max(1000), lateFeePerDay: z.number().int().min(0).max(500), replacementCost: z.number().int().min(0).max(10_000),
-  hasBeacon: z.boolean(), isDefault: z.boolean(), sort: z.number().int(), active: z.boolean(),
+  long: z.boolean(), isDefault: z.boolean(), sort: z.number().int(), active: z.boolean(),
 });
 
 const StationBody = z.object({
   nameZh: z.string().min(1).max(30), nameEn: z.string().min(1).max(40), locationZh: z.string().max(60), locationEn: z.string().max(80),
-  capacity: z.number().int().min(1).max(30), sort: z.number().int().default(0),
+  capacity: z.number().int().min(1).max(30), upper: z.number().int().min(0).max(29), sort: z.number().int().default(0),
 });
 
 /** Excel opens a cell starting with = + - @ as a formula, so defuse names that do. */
@@ -74,18 +74,17 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
       byHour[new Date(r.picked_up_at + 8 * 3600_000).getUTCHours()]!++;
     }
     const count = (sql: string, ...p: (string | number)[]) => db.get<{ n: number }>(sql, ...p)!.n;
-    const fleetCounts = Object.fromEntries(db.all<{ status: string; n: number }>('SELECT status, COUNT(*) AS n FROM umbrellas GROUP BY status').map((r) => [r.status, r.n]));
     return {
       stations: stationViews(ctx).map((s: StationView) => ({ ...s, linked: gateway.isOnline(s.code) })),
-      fleet: fleetCounts,
+      hanging: count('SELECT COUNT(*) AS n FROM slots WHERE hang_id IS NOT NULL'),
+      unclaimed: count('SELECT COUNT(*) AS n FROM hangs WHERE settled_at IS NULL'),
       out: count("SELECT COUNT(*) AS n FROM rentals WHERE status = 'active'"),
       overdue: count("SELECT COUNT(*) AS n FROM rentals WHERE status = 'active' AND due_at < ?", now),
       openReports: count('SELECT COUNT(*) AS n FROM reports WHERE resolved_at IS NULL'),
       owed: count('SELECT COALESCE(SUM(s), 0) AS n FROM (SELECT SUM(amount) AS s FROM ledger GROUP BY user_id HAVING SUM(amount) > 0)'),
       loansPerDay: [...perDay].map(([day, m]) => ({ day, ...m, total: Object.values(m).reduce((a, b) => a + b, 0) })),
       byHour,
-      alerts: db.all(`SELECT a.id, a.kind, a.station, a.detail, a.at, u.label AS umbrella FROM alerts a LEFT JOIN umbrellas u ON u.id = a.umbrella_id
-                      WHERE a.cleared_at IS NULL ORDER BY a.id DESC LIMIT 50`),
+      alerts: db.all('SELECT id, kind, station, detail, at FROM alerts WHERE cleared_at IS NULL ORDER BY id DESC LIMIT 50'),
     };
   });
 
@@ -99,16 +98,15 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
   app.get('/rentals', async (req) => {
     const q = z.object({ filter: z.enum(['out', 'overdue', 'all']).default('out'), before: z.coerce.number().optional() }).parse(req.query);
     const where = { out: "r.status = 'active'", overdue: `r.status = 'active' AND r.due_at < ${ctx.now()}`, all: "r.status != 'cancelled'" }[q.filter];
-    const rows = db.all<RentalRow & { label: string; user_name: string; student_no: string | null; class_name: string | null; seen_station: string | null; seen_at: number | null }>(
-      `SELECT r.*, u.label, u.seen_station, u.seen_at, s.name AS user_name, s.student_no, s.class_name
-       FROM rentals r JOIN umbrellas u ON u.id = r.umbrella_id JOIN users s ON s.id = r.user_id
+    const rows = db.all<RentalRow & { user_name: string; student_no: string | null; class_name: string | null }>(
+      `SELECT r.*, s.name AS user_name, s.student_no, s.class_name FROM rentals r JOIN users s ON s.id = r.user_id
        WHERE ${where} AND r.created_at < ? ORDER BY ${q.filter === 'all' ? 'r.created_at DESC' : 'r.due_at'} LIMIT 200`, q.before ?? Number.MAX_SAFE_INTEGER);
     return {
       rentals: rows.map((r) => ({
         ...rentalView(ctx, r),
         user: { id: r.user_id, name: r.user_name, studentNo: r.student_no, className: r.class_name },
-        // The beacon only leaves a trail once a loan is late, see beaconsSeen
-        seen: r.seen_station && ctx.now() > r.due_at ? { station: r.seen_station, at: r.seen_at } : null,
+        /** "I hung it up there and forgot to tap" */
+        said: r.claim_at === null ? null : { station: r.claim_station, at: r.claim_at },
       })),
     };
   });
@@ -123,50 +121,54 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
   });
 
   app.get('/rentals.csv', async (req, reply) => {
-    const rows = db.all<RentalRow & { label: string; name: string; student_no: string | null; class_name: string | null; model: string }>(
-      `SELECT r.*, u.label, s.name, s.student_no, s.class_name, m.name_zh AS model FROM rentals r JOIN umbrellas u ON u.id = r.umbrella_id
+    const rows = db.all<RentalRow & { name: string; student_no: string | null; class_name: string | null; model: string }>(
+      `SELECT r.*, s.name, s.student_no, s.class_name, m.name_zh AS model FROM rentals r
        JOIN users s ON s.id = r.user_id JOIN models m ON m.id = r.model_id WHERE r.status != 'cancelled' ORDER BY r.created_at DESC LIMIT 50000`);
     const t = (v: number | null) => (v === null ? '' : new Date(v + 8 * 3600_000).toISOString().slice(0, 16).replace('T', ' '));
     ctx.audit(actor(req), 'rentals.export');
     return reply.type('text/csv; charset=utf-8').header('content-disposition', `attachment; filename="ckasa-${taipeiDate(ctx.now())}.csv"`)
-      .send(csv([['傘號', '款式', '學號', '姓名', '班級', '借出站', '借出時間', '應還時間', '歸還站', '歸還時間', '租金', '逾期費', '狀態'],
-        ...rows.map((r) => [r.label, r.model, r.student_no, r.name, r.class_name, r.from_station, t(r.picked_up_at), t(r.due_at), r.to_station, t(r.returned_at), r.price, r.late_fee, r.status])]));
+      .send(csv([['款式', '學號', '姓名', '班級', '借出站', '借出格', '借出時間', '應還時間', '歸還站', '歸還格', '歸還時間', '租金', '逾期費', '狀態'],
+        ...rows.map((r) => [r.model, r.student_no, r.name, r.class_name, r.from_station, r.from_slot, t(r.picked_up_at), t(r.due_at), r.to_station, r.to_slot, t(r.returned_at), r.price, r.late_fee, r.status])]));
   });
 
   // --- umbrellas ---
 
-  app.get('/umbrellas', async () => ({
-    umbrellas: db.all<Record<string, unknown> & { id: string; status: string }>(
-      `SELECT u.id, u.label, u.model_id AS modelId, u.status, u.station, u.slot, u.loans, u.beacon, u.note,
-              u.seen_station AS seenStation, u.seen_at AS seenAt,
-              (SELECT COUNT(*) FROM tags t WHERE t.umbrella_id = u.id) AS tags,
-              (SELECT GROUP_CONCAT(kind) FROM reports r WHERE r.umbrella_id = u.id AND r.resolved_at IS NULL) AS reports
-       FROM umbrellas u WHERE u.status != 'retired' ORDER BY u.label`),
-    unknown: db.all('SELECT station, no AS slot, unknown_tag AS tag FROM slots WHERE unknown_tag IS NOT NULL'),
+  /** Every slot, what hangs there, since when, and who hung it up last. */
+  const slots = (only?: string) => {
+    const reports = db.all<{ id: string; station: string; slot: number; kind: string; note: string; at: number }>(
+      'SELECT id, station, slot, kind, note, at FROM reports WHERE resolved_at IS NULL AND slot IS NOT NULL ORDER BY at');
+    return db.all<{ station: string; no: number; state: string; disabled: number; modelId: string | null; since: number | null; open: number | null; name: string | null; className: string | null; studentNo: string | null }>(
+      `SELECT s.station, s.no, s.state, s.disabled, s.model_id AS modelId, h.at AS since, h.settled_at IS NULL AND h.id IS NOT NULL AS open, u.name, u.class_name AS className, u.student_no AS studentNo
+       FROM slots s LEFT JOIN hangs h ON h.id = s.hang_id LEFT JOIN rentals r ON r.id = h.rental_id LEFT JOIN users u ON u.id = r.user_id
+       ${only ? 'WHERE s.station = ?' : ''} ORDER BY s.station, s.no`, ...(only ? [only] : []))
+      .map(({ name, className, studentNo, open, disabled, ...s }) => ({
+        ...s, disabled: disabled === 1, unclaimed: open === 1, last: name === null ? null : { name, className, studentNo },
+        reports: reports.filter((p) => p.station === s.station && p.slot === s.no).map(({ id, kind, note, at }) => ({ id, kind, note, at })),
+      }));
+  };
+
+  app.get('/racks', async () => ({
+    slots: slots(),
+    /** Hung up without a card. Either a student forgot, or we put it there. */
+    unclaimed: db.all('SELECT h.id, h.station, h.slot, h.at, s.no IS NOT NULL AS still FROM hangs h LEFT JOIN slots s ON s.hang_id = h.id WHERE h.settled_at IS NULL ORDER BY h.at DESC LIMIT 200'),
+    /** Who it could have been */
+    loans: db.all(`SELECT r.id, r.model_id AS modelId, r.status, COALESCE(r.picked_up_at, r.created_at) AS since, r.claim_station AS saidStation, r.claim_at AS saidAt, u.name, u.student_no AS studentNo, u.class_name AS className
+                   FROM rentals r JOIN users u ON u.id = r.user_id WHERE r.status IN ('active','lost') ORDER BY r.claim_at IS NULL, r.picked_up_at DESC LIMIT 500`),
+    /** Broken, but not hanging anywhere: a student has it, or the office */
+    reports: db.all(`SELECT p.id, p.kind, p.note, p.at, u.name, u.class_name AS className FROM reports p LEFT JOIN users u ON u.id = p.user_id WHERE p.resolved_at IS NULL AND p.slot IS NULL ORDER BY p.at DESC LIMIT 100`),
   }));
 
-  app.post('/umbrellas', async (req) => {
-    const b = z.object({ label: z.string(), modelId: z.string(), tags: z.array(z.string().max(40)).max(8).default([]), beacon: z.string().max(20).nullable().default(null) }).parse(req.body);
-    return { id: fleet.addUmbrella(b.label, b.modelId, b.tags, b.beacon, actor(req)) };
+  app.post('/hangs/:id/match', async (req) =>
+    fleet.match(Number(Id.parse(req.params).id), z.object({ rentalId: z.string().max(40) }).parse(req.body).rentalId, actor(req)));
+
+  /** `id`: just this one. Without: everything unclaimed at the station, after filling the rack. */
+  app.post('/stations/:code/accept', async (req) => {
+    const { id } = z.object({ id: z.number().int().optional() }).parse(req.body);
+    return { accepted: fleet.accept(Code.parse(req.params).code, id ?? null, actor(req)) };
   });
 
-  app.post('/umbrellas/:id/tags', async (req) => {
-    fleet.addTag(Id.parse(req.params).id, z.object({ tag: z.string().max(40) }).parse(req.body).tag);
-    return { ok: true };
-  });
-
-  app.patch('/umbrellas/:id', async (req) => {
-    const b = z.object({
-      label: z.string().min(1).max(12), modelId: z.string().max(20), note: z.string().max(500), beacon: z.string().max(20).nullable(),
-      status: z.enum(['docked', 'maintenance', 'retired', 'storage']),
-    }).partial().parse(req.body);
-    fleet.updateUmbrella(Id.parse(req.params).id, b, actor(req));
-    return { ok: true };
-  });
-
-  app.post('/umbrellas/:id/report', async (req) => {
-    const b = z.object({ kind: z.enum(REPORT_KINDS), note: z.string().max(500).default('') }).parse(req.body);
-    rentals.report(Id.parse(req.params).id, actor(req), b.kind, b.note);
+  app.post('/reports/:id/fixed', async (req) => {
+    fleet.fixed(Id.parse(req.params).id, actor(req));
     return { ok: true };
   });
 
@@ -177,9 +179,7 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
     const [station] = stationViews(ctx, code);
     if (!station) throw new AppError('station_unknown', 404);
     return {
-      station, linked: gateway.isOnline(code), head: heads.has(code),
-      slots: db.all(`SELECT s.no, s.state, s.unknown_tag AS unknownTag, s.disabled, u.id AS umbrellaId, u.label, u.model_id AS modelId, u.status, u.docked_at AS dockedAt
-                     FROM slots s LEFT JOIN umbrellas u ON u.station = s.station AND u.slot = s.no WHERE s.station = ? ORDER BY s.no`, code),
+      station, linked: gateway.isOnline(code), head: heads.has(code), slots: slots(code),
       phoneTags: db.all('SELECT uid FROM phone_tags WHERE station = ?', code),
     };
   });
@@ -242,6 +242,20 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
     return { ok: true };
   });
 
+  /** The base can't tell one umbrella from another, so the office says which slots hold something other than the basic kind. */
+  app.put('/stations/:code/slots/:no/model', async (req) => {
+    const { code, no } = SlotNo.parse(req.params);
+    fleet.setSlotModel(code, no, z.object({ modelId: z.string().max(20) }).parse(req.body).modelId, actor(req));
+    return { ok: true };
+  });
+
+  app.post('/stations/:code/slots/:no/report', async (req) => {
+    const { code, no } = SlotNo.parse(req.params);
+    const b = z.object({ kind: z.enum(REPORT_KINDS), note: z.string().max(500).default('') }).parse(req.body);
+    rentals.reportSlot(code, no, actor(req), b.kind, b.note);
+    return { ok: true };
+  });
+
   // --- students ---
 
   app.get('/users', async (req) => {
@@ -252,7 +266,7 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
         `SELECT u.id, u.student_no AS studentNo, u.name, u.class_name AS className, u.seat, u.email, u.role, u.status, u.pin_hash IS NOT NULL AS hasPin,
                 (SELECT COUNT(DISTINCT card_id) FROM cards c WHERE c.user_id = u.id) AS cards,
                 (SELECT COALESCE(SUM(amount), 0) FROM ledger l WHERE l.user_id = u.id) AS owes,
-                (SELECT x.label FROM rentals r JOIN umbrellas x ON x.id = r.umbrella_id WHERE r.user_id = u.id AND r.status = 'active') AS umbrella
+                (SELECT r.model_id FROM rentals r WHERE r.user_id = u.id AND r.status = 'active') AS out
          FROM users u WHERE (u.name LIKE ? ESCAPE '\\' OR u.student_no LIKE ? ESCAPE '\\' OR u.class_name LIKE ? ESCAPE '\\' OR u.email LIKE ? ESCAPE '\\')
            ${q.owing === '1' ? 'AND (SELECT COALESCE(SUM(amount), 0) FROM ledger l WHERE l.user_id = u.id) > 0' : ''}
          ORDER BY owes DESC, u.class_name, u.seat LIMIT 100`, term, term, term, term),
@@ -263,7 +277,7 @@ export async function adminRoutes(app: FastifyInstance, engine: Engine, gateway:
     const { id } = Id.parse(req.params);
     return {
       user: users.me(id),
-      rentals: db.all<RentalRow & { label: string }>("SELECT r.*, u.label FROM rentals r JOIN umbrellas u ON u.id = r.umbrella_id WHERE r.user_id = ? AND r.status != 'cancelled' ORDER BY r.created_at DESC LIMIT 50", id).map((r) => rentalView(ctx, r)),
+      rentals: db.all<RentalRow>("SELECT * FROM rentals WHERE user_id = ? AND status != 'cancelled' ORDER BY created_at DESC LIMIT 50", id).map((r) => rentalView(ctx, r)),
       ledger: db.all('SELECT id, kind, amount, note, at FROM ledger WHERE user_id = ? ORDER BY id DESC LIMIT 50', id),
     };
   });

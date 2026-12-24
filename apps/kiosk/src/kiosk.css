@@ -14,7 +14,7 @@
 @keyframes arrive { from { opacity: .3; transform: translateY(10px); } }
 .kiosk h1 { font-size: 54px; }
 .kiosk h2 { font-size: 32px; }
-.kiosk .big { font-size: 32px; line-height: 1.5; }
+.kiosk .big { font-size: 32px; line-height: 1.5; text-wrap: balance; white-space: pre-line; }
 
 .idle { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; }
 .idle .stage { position: relative; overflow: hidden; color: #fff; }
@@ -66,11 +66,18 @@
 .field.go { background: #0c6b48; }
 .field.calm { background: #1b626b; }
 .field h1 { font-size: 72px; }
-.field .giant { font-size: 330px; line-height: .8; margin: 14px 0 6px; }
+.field .giant { font-size: 250px; line-height: .8; margin: 10px 0 4px; }
 .field .show { position: relative; width: 100%; padding: 20px 16px 14px; border-radius: 20px; background: #ffffff1f; }
 .field .count { width: 100%; height: 20px; border-radius: 10px; background: #0004; margin-top: auto; }
 .field .count i { background: #fff; }
-.field .small { font-size: 30px; }
+.field .small { font-size: 28px; }
+.field.back { background: #1b626b; }
+.field.ask-card { background: #5d3f00; padding-bottom: 0; }
+.field.ask-card .here { width: calc(100% + 64px); flex: none; }
+.field.ask-card .count i { background: #ffc64d; }
+.field:is(.back, .ask-card) h1 { font-size: 60px; white-space: pre-line; }
+.field .swap { display: flex; align-items: center; justify-content: center; gap: 14px; width: 100%; min-height: 84px; border: 2px solid #ffffff88; border-radius: 16px; background: #ffffff1f; color: #fff; font-size: 30px; font-weight: 600; }
+.field .cancel { width: 100%; margin-top: 0; background: none; border-color: #ffffff88; color: #fff; }
 .badge { display: grid; place-items: center; width: 230px; height: 230px; border-radius: 50%; background: #ffffff26; animation: pop .45s cubic-bezier(.2, 1.7, .4, 1); }
 .taken { position: relative; overflow: hidden; padding-top: 96px; }
 .taken > * { position: relative; }

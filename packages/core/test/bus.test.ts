@@ -3,7 +3,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { Cmd, crc16, decodeBeacons, decodeStatus, encodeFrame, encodeStatus, FrameParser, REPLY } from '../src/index.ts';
+import { Cmd, crc16, decodeStatus, encodeFrame, encodeStatus, FrameParser, REPLY } from '../src/index.ts';
 
 const hex = (b: ArrayLike<number>) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
 const bytes = (s: string) => Uint8Array.from(s.match(/../g) ?? [], (h) => parseInt(h, 16));
@@ -21,10 +21,9 @@ describe('bus frames', () => {
     expect(hex(f.slice(0, 6))).toBe('a5030702010f');
     expect(f).toHaveLength(8);
   });
-  it('round-trips status and beacons', () => {
+  it('round-trips a status', () => {
     for (const uid of [null, '04A1B2C3', '04A1B2C3D4E5F6']) expect(decodeStatus(encodeStatus({ flags: 3, events: 9, uid }))).toEqual({ flags: 3, events: 9, uid });
     expect(decodeStatus(Uint8Array.from([1, 2, 7, 1]))).toBeNull();
-    expect(decodeBeacons(bytes('c4a5b6100001c4'))).toEqual([{ id: 'C4A5B6100001', rssi: -60 }]);
   });
   it('digs frames out of noise, whatever the chunks', () => {
     const p = new FrameParser();

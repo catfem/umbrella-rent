@@ -1,5 +1,5 @@
 // The head's logic on a PC, with pretend slots. Driven line by line by apps/server/test/head.test.ts.
-//   up | down | ws <hex> | touch <x> <y> | tap <uid> | pull <n> | force <n> | push <n> <uid> | kill <n> | wait <ms> | reboot
+//   up | down | ws <hex> | touch <x> <y> | tap <uid> | pull <n> | force <n> | hang <n> | kill <n> | wait <ms> | reboot
 // Answers: "ws <hex>" for the server, "lights ...", "screen <hash>", and "." when a line is done.
 #include <stdio.h>
 #include <stdlib.h>
@@ -19,7 +19,6 @@ static std::vector<uint8_t> unhex(const std::string& s) {
 }
 
 struct Slot {
-  std::vector<uint8_t> uid;
   uint8_t mac = 0, no = 0, events = 0, light = 0;
   bool seated = false, dead = false, setup = false, armed = false;
   uint32_t openUntil = 0;
@@ -63,9 +62,8 @@ struct Pc : head::Hal {
       s->setup = false;
       const bool open = static_cast<int32_t>(s->openUntil - t) > 0;
       out[0] = (s->seated ? bus::F_SEATED : 0) | (open ? bus::F_UNLOCKING : bus::F_LOCKED);
-      out[1] = s->events, out[2] = static_cast<uint8_t>(s->uid.size());
-      std::copy(s->uid.begin(), s->uid.end(), out + 3);
-      len = 3 + s->uid.size();
+      out[1] = s->events, out[2] = 0;
+      len = 3;
     } else if (cmd == bus::CMD_UNLOCK) {
       s->openUntil = t + p[0] * 1000u;
     } else if (cmd == bus::CMD_RELOCK) {
@@ -122,10 +120,10 @@ int main() {
     in >> cmd;
     int n = 0, m = 0;
     std::string uid;
-    if (cmd == "slot") {  // slot <mac> <number or 0> [uid]
+    if (cmd == "slot") {  // slot <mac> <number or 0> [held]
       Slot s;
       in >> n >> m >> uid;
-      s.mac = static_cast<uint8_t>(n), s.no = static_cast<uint8_t>(m), s.uid = unhex(uid), s.seated = !uid.empty();
+      s.mac = static_cast<uint8_t>(n), s.no = static_cast<uint8_t>(m), s.seated = !uid.empty();
       pc.slots.push_back(s);
     }
     if (cmd == "begin") core->begin(), begun = true;
@@ -141,9 +139,9 @@ int main() {
     if (cmd == "pull" || cmd == "force") {
       in >> n;
       Slot& s = pc.slots[n - 1];
-      if (cmd == "force" || static_cast<int32_t>(s.openUntil - pc.t) > 0) s.seated = false, s.uid.clear(), s.events++, printf("pulled\n");
+      if (cmd == "force" || static_cast<int32_t>(s.openUntil - pc.t) > 0) s.seated = false, s.events++, printf("pulled\n");
     }
-    if (cmd == "push") in >> n >> uid, pc.slots[n - 1].seated = true, pc.slots[n - 1].uid = unhex(uid), pc.slots[n - 1].events++;
+    if (cmd == "hang") in >> n, pc.slots[n - 1].seated = true, pc.slots[n - 1].openUntil = pc.t, pc.slots[n - 1].events++;
     if (cmd == "press") in >> n, pc.slots[n - 1].armed = pc.slots[n - 1].setup;
     if (cmd == "kill") in >> n, pc.slots[n - 1].dead = true;
     if (cmd == "skip") in >> n, pc.t += n;

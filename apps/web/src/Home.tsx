@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { clock, duration, friendlyTime, money, type PublicStatus, type SlotView, type StationView } from '@ckasa/core';
+import { clock, duration, friendlyTime, layerOf, money, type PublicStatus, type SlotView, type StationView } from '@ckasa/core';
 import { Icon, Rack, Scene, skyFor, Umbrella, useLang } from '@ckasa/ui';
 import { A, useNow, useSession, useStatus } from './lib.tsx';
 
@@ -29,10 +29,10 @@ function Station({ s, status }: { s: StationView; status: PublicStatus }) {
         <div><dt>{t('可借', 'To borrow')}</dt><dd className="num">{s.online ? s.available : '–'}</dd></div>
         <div><dt>{t('可還', 'Free slots')}</dt><dd className="num">{s.online ? s.free : '–'}</dd></div>
       </dl>
-      <Rack slots={s.slots} models={status.models} onSlot={(x) => setSlot(slot?.no === x.no ? null : x)} />
+      <Rack slots={s.slots} upper={s.upper} models={status.models} onSlot={(x) => setSlot(slot?.no === x.no ? null : x)} />
       <p className="note" role="status">
         {!s.online ? <><Icon name="signal" size={18} />{s.lastSeenAt ? t(`離線 ${duration(now - s.lastSeenAt, lang)}，還傘照常`, `Offline for ${duration(now - s.lastSeenAt, lang)}. Returns still work.`) : t('尚未啟用', 'Not running yet')}</>
-          : slot ? <b>{t(`${slot.no} 號`, `Slot ${slot.no}`)}{': '}{slot.state === 'docked' && m ? `${pick(m)}，${money(m.price, lang)}`.replace('，', lang === 'zh' ? '，' : ', ') : slot.state === 'empty' ? t('空的，把傘推進來就能還', 'free, push an umbrella in to return it') : t('維修中', 'out of use')}</b>
+          : slot ? <b>{layerOf(slot.no, s.upper) === 'upper' ? t('上層 ', 'Upper layer, ') : s.upper > 0 ? t('下層 ', 'Lower layer, ') : ''}{t(`${slot.no} 號`, `Slot ${slot.no}`)}{': '}{slot.state === 'docked' && m ? `${pick(m)}，${money(m.price, lang)}`.replace('，', lang === 'zh' ? '，' : ', ') : slot.state === 'empty' ? t('空的，把傘掛上去、嗶一下學生證就還好了', 'free, hang an umbrella here and tap your card to return it') : t('維修中', 'out of use')}</b>
           : status.models.filter((x) => s.models.some((a) => a.modelId === x.id)).map((x) => <span key={x.id}><i style={{ background: x.color }} />{pick(x)} <b className="num">{s.models.find((a) => a.modelId === x.id)!.available}</b></span>)}
       </p>
     </li>
@@ -46,6 +46,7 @@ export function Home() {
   const now = useNow();
   const { sky, raining } = skyFor(status?.weather ?? null, now);
   const w = status?.weather;
+  const mine = status?.models.find((m) => m.id === me?.active?.modelId);
   return (
     <main className="home">
       <section className="hero">
@@ -57,7 +58,7 @@ export function Home() {
       </section>
       {me?.active && (
         <A href="/me" className={`mine-bar${me.active.overdue ? ' late' : ''}`}>
-          <Icon name="clock" /><span>{me.active.overdue ? t(`傘 ${me.active.umbrella} 逾期了，還到任何一站都可以`, `Umbrella ${me.active.umbrella} is overdue. Any station will take it.`) : t(`你借了 ${me.active.umbrella}，${friendlyTime(me.active.dueAt, lang, now)} 前還`, `You have ${me.active.umbrella}, due ${friendlyTime(me.active.dueAt, lang, now)}`)}</span><Icon name="next" />
+          <Icon name="clock" /><span>{me.active.overdue ? t('你借的傘逾期了，還到任何一站都可以', 'Your umbrella is overdue. Any station will take it.') : t(`你借了一把${mine ? pick(mine) : '傘'}，${friendlyTime(me.active.dueAt, lang, now)} 前還`, `You have a ${mine ? pick(mine) : ''} umbrella, due ${friendlyTime(me.active.dueAt, lang, now)}`)}</span><Icon name="next" />
         </A>
       )}
       <section className="stations">
@@ -71,7 +72,7 @@ export function Home() {
           <ul>
             {status.models.map((m) => (
               <li key={m.id}>
-                <span className="art" style={{ background: `color-mix(in oklab, ${m.color} 30%, var(--card))` }}><Umbrella color={m.color} storm={m.id === 'storm'} beacon={m.hasBeacon} /></span>
+                <span className="art" style={{ background: `color-mix(in oklab, ${m.color} 30%, var(--card))` }}><Umbrella color={m.color} storm={m.long} /></span>
                 <div>
                   <h3 className="head">{pick(m)}</h3>
                   <p className="num price">{money(m.price, lang)}{m.price > 0 && <small>{t(' / 次', ' a loan')}</small>}</p>
@@ -89,8 +90,8 @@ export function Home() {
           <p>{t('在站點嗶學生證，亮綠燈的那把就是你的。手機掃螢幕上的 QR code 也可以。', 'Tap your student card at a station and take the one that lights up green. Scanning the QR code on the screen works too.')}</p>
         </div>
         <div>
-          <h2>{t('還：推進去，聽到「喀」', 'Return: push until it clicks')}</h2>
-          <p>{t('還到任何一站的任何空格。不用刷卡，也不用等螢幕，停電時一樣能還。', 'Any free slot at any station. No card, no waiting for the screen, and it works in a power cut.')}</p>
+          <h2>{t('還：掛上去，再嗶一下', 'Return: hang it up, then tap')}</h2>
+          <p>{t('掛進任何一站的空格，聽到「喀」，再嗶學生證，我們就知道是你還的。忘了嗶也沒關係，到「我的」說一聲。', 'Hang it in a free slot at any station until it clicks, then tap your card so we know it was you. Forgot to tap? Tell us under Me.')}</p>
         </div>
         <div>
           <h2>{t('下個上課日放學前還', 'Back by the next school day')}</h2>

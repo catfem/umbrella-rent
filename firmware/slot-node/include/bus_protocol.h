@@ -23,14 +23,12 @@ enum Cmd : uint8_t {
   CMD_LIGHT = 0x03,
   CMD_SETUP = 0x04,
   CMD_ASSIGN = 0x05,
-  CMD_BEACONS = 0x06,
   CMD_BEEP = 0x07,
   CMD_INFO = 0x08,
   CMD_RELOCK = 0x09,
-  CMD_WATCH = 0x0A,
 };
 
-enum Light : uint8_t { L_OFF, L_READY, L_TAKE, L_READING, L_THANKS, L_ERROR, L_IDENTIFY, L_FREE, L_TAP };
+enum Light : uint8_t { L_OFF, L_READY, L_TAKE, L_READING, L_THANKS, L_ERROR, L_IDENTIFY, L_FREE, L_TAP, L_HANG };
 enum Beep : uint8_t { B_TAP = 1, B_OK = 2, B_DENY = 3 };
 enum Flag : uint8_t { F_SEATED = 0x01, F_LOCKED = 0x02, F_FAULT = 0x04, F_UNLOCKING = 0x08, F_READER_FAULT = 0x10 };
 

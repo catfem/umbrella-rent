@@ -14,7 +14,6 @@ export function follow(url: string): boolean {
   const link = readLink(url, serverUrl() ?? '');
   if (!link) return false;
   if (link.to === 'link') router.push({ pathname: '/link/[code]', params: { code: link.code } });
-  else if (link.to === 'umbrella') router.push({ pathname: '/u/[label]', params: { label: link.label } });
   else {
     const params = Object.fromEntries(new URL(url).searchParams) as Record<string, string>;
     router.push({ pathname: '/s/[station]', params: { station: link.station ?? '', ...params } });

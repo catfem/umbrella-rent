@@ -6,19 +6,21 @@ type Text = { title: string; body: string };
 export function noticeText(kind: NoticeKind, d: Record<string, string | number>, lang: Lang, now: number): Text {
   const zh = lang === 'zh';
   const due = typeof d.dueAt === 'number' ? friendlyTime(d.dueAt, lang, now) : '';
+  // The model's name, as in "the storm umbrella": the umbrella itself has no number
+  const it = String(zh ? d.zh : d.en);
   switch (kind) {
     case 'picked_up':
-      return zh ? { title: `已借出 ${d.umbrella}`, body: `請在${due}前歸還到任一傘站。` } : { title: `You have ${d.umbrella}`, body: `Return it to any station by ${due}.` };
+      return zh ? { title: `借好了：${it}`, body: `請在${due}前還到任一傘站：掛進空格，再嗶一下學生證。` } : { title: `You have a ${it} umbrella`, body: `Return it to any station by ${due}: hang it up, then tap your card.` };
     case 'returned':
       return Number(d.lateFee) > 0
-        ? zh ? { title: `已歸還 ${d.umbrella}`, body: `逾期費 NT$${d.lateFee}，請至學務處繳清。` } : { title: `${d.umbrella} returned`, body: `Late fee NT$${d.lateFee}. Please settle it at the student affairs office.` }
-        : zh ? { title: `已歸還 ${d.umbrella}`, body: '謝謝你，下一位同學也有傘了。' } : { title: `${d.umbrella} returned`, body: 'Thanks. Someone else stays dry now.' };
+        ? zh ? { title: `還好了：${it}`, body: `逾期費 NT$${d.lateFee}，請到學務處繳清。` } : { title: `${it} umbrella returned`, body: `Late fee NT$${d.lateFee}. Please settle it at the student affairs office.` }
+        : zh ? { title: `還好了：${it}`, body: '謝謝你，下一位同學也有傘了。' } : { title: `${it} umbrella returned`, body: 'Thanks. Someone else stays dry now.' };
     case 'due_soon':
-      return zh ? { title: '記得還傘', body: `${d.umbrella} 請在${due}前歸還。` } : { title: 'Umbrella due soon', body: `Return ${d.umbrella} by ${due}.` };
+      return zh ? { title: '記得還傘', body: `請在${due}前掛回傘站，再嗶一下學生證。` } : { title: 'Umbrella due soon', body: `Hang it up by ${due}, then tap your card.` };
     case 'overdue':
-      return zh ? { title: '雨傘逾期了', body: `${d.umbrella} 應於${due}歸還，掛回任一傘站就好。` } : { title: 'Umbrella overdue', body: `${d.umbrella} was due ${due}. Any station will take it.` };
+      return zh ? { title: '雨傘逾期了', body: `應於${due}歸還。已經掛回去但忘了嗶卡？在「我的」告訴我們。` } : { title: 'Umbrella overdue', body: `It was due ${due}. Hung it up but forgot to tap? Tell us under Me.` };
     case 'lost_charged':
-      return zh ? { title: `${d.umbrella} 已登記遺失`, body: `賠償 NT$${d.amount}。找到後掛回傘站會自動退還。` } : { title: `${d.umbrella} marked lost`, body: `Replacement NT$${d.amount}. If you find it, hang it on any station and you get this back.` };
+      return zh ? { title: `已登記遺失：${it}`, body: `賠償 NT$${d.amount}。找到了就拿到學務處，會全額退還。` } : { title: `${it} umbrella marked lost`, body: `Replacement NT$${d.amount}. If you find it, bring it to the office and you get this back.` };
     case 'card_linked':
       return zh ? { title: '學生證已綁定', body: '之後感應學生證就能借傘。如果不是你操作的，請立刻通知學務處。' } : { title: 'Student card linked', body: "Tap it to borrow from now on. If this wasn't you, tell the student affairs office right away." };
   }
@@ -45,7 +47,7 @@ export function startNotifier(engine: Engine, o: { push: boolean; webhook?: stri
         .catch((err: unknown) => console.warn('push failed:', err instanceof Error ? err.message : err));
     }
     if (e.type === 'alert' && o.webhook) {
-      const label = { forced_removal: '雨傘被強行取出', missing: '雨傘不見了', slot_fault: '傘槽故障', station_offline: '傘站離線', unknown_tag: '無法辨識的雨傘', damage: '雨傘報修', beacon_seen: '偵測到遺失的雨傘', station_full: '傘站已滿', station_low: '傘站快借光了' }[e.kind];
+      const label = { forced_removal: '雨傘被強行取出', slot_fault: '傘槽故障', station_offline: '傘站離線', unclaimed: '有傘掛回但沒有嗶卡', damage: '雨傘報修', station_full: '傘站已滿', station_low: '傘站快借光了' }[e.kind];
       const text = `${label}｜${e.station ?? ''} ${e.detail}`.trim();
       post(o.webhook, { text, content: text }).catch((err: unknown) => console.warn('alert webhook failed:', err instanceof Error ? err.message : err));
     }

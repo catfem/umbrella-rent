@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  ApiError, errorText, friendlyTime, money, readLink, REPORT_KINDS, reportText,
-  type Me, type ModelOption, type PublicStatus, type RentalView, type ReportKind,
+  ApiError, duration, errorText, friendlyTime, layerOf, money, readLink,
+  type Me, type ModelOption, type PublicStatus, type RentalView, type ReturnReceipt,
 } from '@ckasa/core';
 import { Icon, OpenUmbrella, Rack, Umbrella, useLang } from '@ckasa/ui';
-import { A, api, go, keep, nav, Problem, useAction, useNow, useSession } from './lib.tsx';
+import { A, api, keep, nav, Problem, useAction, useNow, useSession } from './lib.tsx';
 
 interface Pass { station: string; presence: string; expiresAt: number }
 const KEY = 'pass';
@@ -64,6 +64,8 @@ export function Borrow({ station }: { station: string }) {
   const [options, setOptions] = useState<ModelOption[] | null>(null);
   const [online, setOnline] = useState(true);
   const [taking, setTaking] = useState<{ rental: RentalView; slot: number; until: number; done: 'taken' | 'missed' | null } | null>(null);
+  /** Bringing one back: waiting for it to be hung up, or done */
+  const [back, setBack] = useState<{ id: string; layer: 'upper' | 'lower' | null; until: number; receipt: ReturnReceipt | null; done: boolean } | null>(null);
   const act = useAction();
 
   useEffect(() => {
@@ -95,7 +97,37 @@ export function Borrow({ station }: { station: string }) {
     return () => clearInterval(timer);
   }, [waiting, refresh]);
 
+  // The same for an umbrella on its way back. The free slots change while we wait, so look at those too.
+  const hanging = back && !back.done ? back.id : null;
+  useEffect(() => {
+    if (!hanging) return;
+    const timer = setInterval(async () => {
+      try {
+        const [{ rental: r }, now] = await Promise.all([api.rental(hanging), api.status()]);
+        setStatus(now);
+        if (r.status === 'returned') {
+          setBack((x) => x && { ...x, done: true, receipt: { modelId: r.modelId, name: '', minutes: Math.round(((r.returnedAt ?? Date.now()) - r.startedAt) / 60_000), price: r.price, lateFee: r.lateFee } });
+          void refresh();
+        } else setBack((x) => (x && Date.now() > x.until ? null : x));
+      } catch { /* next second */ }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hanging, refresh]);
+
   const s = status?.stations.find((x) => x.code === station);
+  const giveBack = (rental: RentalView) => act.run(async () => {
+    try {
+      const r = await api.giveBack(station, pass!.presence);
+      if (r.receipt) {
+        keep.drop(KEY);
+        setMe(r.me);
+      }
+      setBack({ id: rental.id, layer: r.layer, until: Date.now() + 45_000, receipt: r.receipt, done: r.receipt !== null });
+    } catch (e) {
+      if (e instanceof ApiError && (e.code === 'presence_expired' || e.code === 'presence_required')) setPass(null);
+      throw e;
+    }
+  });
   const model = (id: string) => status?.models.find((m) => m.id === id);
   const borrow = (modelId: string) => act.run(async () => {
     try {
@@ -114,7 +146,7 @@ export function Borrow({ station }: { station: string }) {
       <main className="taking">
         <h1>{t('拉出這一把', 'Pull this one out')}</h1>
         <p className="giant num">{taking.slot}</p>
-        <div className="show"><Rack slots={s.slots} models={status.models} take={taking.slot} /></div>
+        <div className="show"><Rack slots={s.slots} upper={s.upper} models={status.models} take={taking.slot} /></div>
         <p>{t('握住把手，往自己的方向拉', 'Hold the handle and pull it towards you')}</p>
         <p className="num secs" role="timer">{Math.max(0, Math.ceil((taking.until - now) / 1000))}</p>
       </main>
@@ -131,24 +163,59 @@ export function Borrow({ station }: { station: string }) {
     );
   }
 
+  if (back?.done) {
+    const cost = (back.receipt?.price ?? 0) + (back.receipt?.lateFee ?? 0);
+    return (
+      <main className="taking back">
+        <span className="tick"><Icon name="check" size={64} /></span>
+        <h1>{t('還好了，謝謝你', 'Returned. Thank you!')}</h1>
+        {back.receipt && <p>{t(`借了${back.receipt.minutes < 1 ? '' : ' '}${duration(back.receipt.minutes * 60_000, lang)}`, `Out for ${duration(back.receipt.minutes * 60_000, lang)}`)}{cost > 0 && t(`，費用 ${money(cost, lang)}`, `, ${money(cost, lang)}`)}</p>}
+        <A href="/" className="btn light">{t('雨傘現況', 'See the umbrellas')}</A>
+      </main>
+    );
+  }
+  if (back && s && status) {
+    const free = s.slots.filter((x) => x.state === 'empty').map((x) => x.no);
+    const there = free.filter((no) => layerOf(no, s.upper) === back.layer);
+    const long = me?.active && model(me.active.modelId)?.long;
+    return (
+      <main className="taking back">
+        <h1>{t('把傘掛進空格', 'Hang it in a free slot')}</h1>
+        <div className="show"><Rack slots={s.slots} upper={s.upper} models={status.models} hang={there.length > 0 || long ? there : free} /></div>
+        <p>{long && back.layer === 'lower' ? t('這把比較長，請掛下層，聽到「喀」就好', 'This one is long: use the lower layer, until it clicks') : t('握把在上，傘桿往裡推，聽到「喀」就好', 'Handle on top, push the shaft in until it clicks')}</p>
+        <p className="num secs" role="timer">{Math.max(0, Math.ceil((back.until - now) / 1000))}</p>
+      </main>
+    );
+  }
+
   let body: ReactNode;
   if (me === undefined) body = <p className="wait">{t('載入中…', 'Loading…')}</p>;
   else if (taking?.done === 'missed') body = <><p className="lead">{t('時間到了沒拉出來，已經鎖回去，沒有借走也不收錢。', 'Time ran out, so it is locked again. Nothing was borrowed or charged.')}</p><p className="scan"><Icon name="qr" size={40} />{t('還要借的話，再掃一次站點螢幕。', 'Still want it? Scan the station screen again.')}</p></>;
   else if (!me) body = <SignInFirst why={t('登入學校帳號，就能從這一站借傘。', 'Sign in with your school account to borrow from this station.')} next={`/s/${station}`} />;
   else if (me.needsStudentNo) body = <StudentNo />;
-  else if (me.active) body = <><p className="lead">{errorText('already_renting', lang)}</p><A href="/me" className="btn big">{t('看我的傘', 'See my umbrella')}</A></>;
-  else if (!pass) body = <p className="scan"><Icon name="qr" size={40} />{t('打開相機，掃描站點螢幕上的 QR code，就能從這裡借。', 'Open your camera and scan the QR code on the station screen to borrow here.')}</p>;
+  else if (!pass) body = <><p className="scan"><Icon name="qr" size={40} />{me.active ? t('打開相機，掃描站點螢幕上的 QR code，就能還在這裡。', 'Open your camera and scan the QR code on the station screen to return it here.') : t('打開相機，掃描站點螢幕上的 QR code，就能從這裡借。', 'Open your camera and scan the QR code on the station screen to borrow here.')}</p>{me.active && <A href="/me" className="btn quiet">{t('看我的傘', 'See my umbrella')}</A>}</>;
   else if (!online) body = <p className="lead">{errorText('station_offline', lang)}</p>;
+  else if (me.active) {
+    const mine = me.active;
+    const m = model(mine.modelId);
+    body = (
+      <>
+        <p className="lead">{t(`你手上有一把${m ? pick(m) : '傘'}。先掛上去再按，或先按再掛，都可以。`, `You have a ${m ? pick(m) : ''} umbrella out. Hang it up first or press first, either way works.`)}</p>
+        <button type="button" className="btn big" disabled={act.busy} onClick={() => giveBack(mine)}>{t('還在這一站', 'Return it here')}</button>
+        <A href="/me" className="btn quiet">{t('看我的傘', 'See my umbrella')}</A>
+      </>
+    );
+  }
   else body = (
     <>
-      {s && status && <Rack slots={s.slots} models={status.models} />}
+      {s && status && <Rack slots={s.slots} upper={s.upper} models={status.models} />}
       <ul className="choices">
         {(options ?? []).map((o) => {
           const m = model(o.modelId);
           return m && (
             <li key={o.modelId}>
               <button type="button" disabled={act.busy || o.available === 0 || o.blocked !== null} onClick={() => borrow(o.modelId)}>
-                <span className="art" style={{ background: `color-mix(in oklab, ${m.color} 30%, var(--card))` }}><Umbrella color={m.color} storm={m.id === 'storm'} beacon={m.hasBeacon} /></span>
+                <span className="art" style={{ background: `color-mix(in oklab, ${m.color} 30%, var(--card))` }}><Umbrella color={m.color} storm={m.long} /></span>
                 <span><b className="head">{pick(m)}</b><small>{lang === 'zh' ? m.descZh : m.descEn}</small><small>{o.available === 0 ? t('這站沒有了', 'None left here') : o.blocked ? errorText(o.blocked, lang) : t(`還有 ${o.available} 把`, `${o.available} left`)}</small></span>
                 <span className="num price">{money(o.price, lang)}</span>
               </button>
@@ -162,10 +229,9 @@ export function Borrow({ station }: { station: string }) {
   );
   return (
     <main className="narrow">
-      <h1>{s ? t(`從${s.nameZh}借傘`, `Borrow at ${s.nameEn}`) : t('借傘', 'Borrow')}</h1>
+      <h1>{me?.active ? (s ? t(`還到${s.nameZh}`, `Return at ${s.nameEn}`) : t('還傘', 'Return')) : s ? t(`從${s.nameZh}借傘`, `Borrow at ${s.nameEn}`) : t('借傘', 'Borrow')}</h1>
       <Problem text={act.error} />
       {body}
-      {me === null || !me?.active ? null : <button type="button" className="textual" onClick={() => api.me().then((r) => setMe(r.me))}>{t('我已經還了', "I've returned it")}</button>}
     </main>
   );
 }
@@ -192,45 +258,6 @@ export function LinkCard({ code }: { code: string }) {
             <p className="fine">{t('不是你的卡？直接關掉這一頁就好。', 'Not your card? Just close this page.')}</p>
           </>
         )}
-    </main>
-  );
-}
-
-/** What the QR sticker on an umbrella's handle opens. */
-export function Report({ label }: { label: string }) {
-  const { t, lang, pick } = useLang();
-  const { me } = useSession();
-  const [status, setStatus] = useState<PublicStatus | null>(null);
-  const [modelId, setModelId] = useState<string | null>(null);
-  const [kind, setKind] = useState<ReportKind | null>(null);
-  const [note, setNote] = useState('');
-  const [sent, setSent] = useState(false);
-  const act = useAction();
-  useEffect(() => {
-    api.status().then(setStatus).catch(() => {});
-    api.umbrella(label).then((u) => setModelId(u.modelId)).catch((e: unknown) => act.setCode(e instanceof ApiError ? e.code : 'internal'));
-  }, [label]);
-  const m = status?.models.find((x) => x.id === modelId);
-  return (
-    <main className="narrow">
-      <h1>{sent ? t('收到，謝謝你', 'Thank you') : t(`傘 ${label}`, `Umbrella ${label}`)}</h1>
-      {m && !sent && <p className="lead">{pick(m)}</p>}
-      <Problem text={act.error} />
-      {sent ? <><p className="lead">{t('我們會把它收下來修好。', "We'll take it out and fix it.")}</p><A href="/" className="btn quiet">{t('雨傘現況', 'See the umbrellas')}</A></>
-        : modelId && (
-          <>
-            <p>{t('撿到這把傘？推進任何一站的空格就好，不用登入。', 'Found it? Push it into a free slot at any station. No need to sign in.')}</p>
-            {me === null ? <SignInFirst why={t('傘壞了？登入後可以回報。', 'Is it broken? Sign in to report it.')} next={`/u/${label}`} /> : me && (
-              <form className="panel" onSubmit={(e) => { e.preventDefault(); if (kind) void act.run(async () => { await api.report(label, kind, note); setSent(true); }); }}>
-                <h2>{t('哪裡壞了？', "What's wrong with it?")}</h2>
-                <div className="chips" role="radiogroup">{REPORT_KINDS.map((k) => <button type="button" key={k} role="radio" aria-checked={kind === k} onClick={() => setKind(k)}>{reportText(k, lang)}</button>)}</div>
-                <label>{t('補充說明（可不填）', 'Anything to add (optional)')}<textarea id="note" rows={2} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} /></label>
-                <button className="btn big" disabled={!kind || act.busy}>{t('送出', 'Send')}</button>
-              </form>
-            )}
-          </>
-        )}
-      {act.code === 'umbrella_unknown' && <button type="button" className="btn quiet" onClick={() => go('/')}>{t('雨傘現況', 'See the umbrellas')}</button>}
     </main>
   );
 }

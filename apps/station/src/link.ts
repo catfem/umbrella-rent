@@ -51,6 +51,8 @@ export class Link {
   private queuedAt = new Map<string, number>();
   private acks = new Map<string, (d: unknown) => void>();
   private sending: { id: string; timer: ReturnType<typeof setTimeout> } | null = null;
+  /** Requests that have to wait for the events before them: hang it up, tap, and the server must hear it in that order */
+  private after: (() => void)[] = [];
   private timers = new Set<ReturnType<typeof setTimeout>>();
 
   constructor(private o: {
@@ -123,6 +125,7 @@ export class Link {
         w.reject(new LinkError('station_offline'));
       }
       this.waiting.clear();
+      this.after = [];
       if (was) this.o.onStatus(false);
       if (this.stopped) return;
       // Spread out, so a whole school of stations doesn't reconnect in the same instant
@@ -181,7 +184,9 @@ export class Link {
         reject(new LinkError('station_offline'));
       }, REQUEST_MS);
       this.waiting.set(id, { resolve: resolve as (v: unknown) => void, reject, timer });
-      wire.send(JSON.stringify({ t: 'req', id, m, d }));
+      const send = () => wire.send(JSON.stringify({ t: 'req', id, m, d }));
+      if (this.outbox.length === 0) send();
+      else this.after.push(send);
     });
   }
 
@@ -195,7 +200,7 @@ export class Link {
     this.flush();
   }
 
-  /** For things that are worthless a minute later, like beacon sightings. */
+  /** For things that are worthless a minute later, like how the slots look now. */
   volatile<K extends keyof StationEvents>(m: K, d: StationEvents[K]['in']): void {
     if (this.open) this.wire?.send(JSON.stringify({ t: 'evt', id: uuid(), m, at: this.now(), age: 0, d }));
   }
@@ -216,6 +221,7 @@ export class Link {
     if (!this.open || !this.wire || this.sending) return;
     const next = this.outbox[0];
     if (!next) {
+      for (const send of this.after.splice(0)) send();
       this.o.onDrained();
       return;
     }

@@ -11,8 +11,6 @@
 .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 14px; align-items: end; }
 .fields.pair { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
 .fields .full { grid-column: 1 / -1; }
-.check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 500; }
-.check input { width: 22px; height: 22px; flex: none; accent-color: var(--teal); }
 .inline { white-space: nowrap; display: flex; align-items: center; gap: 8px; }
 
 .alerts { display: grid; gap: 8px; }
@@ -21,7 +19,8 @@
 .alerts span { flex: 1 1 200px; }
 .alerts small { display: block; color: var(--soft); font-size: 14px; }
 .alerts small { color: inherit; }
-.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; border-radius: var(--r); overflow: hidden; background: var(--line); }
+.panel .alerts select { width: auto; max-width: 100%; }
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1px; border-radius: var(--r); overflow: hidden; background: var(--line); }
 .tiles div { padding: 16px 18px; background: var(--card); }
 .tiles dd { font-size: 40px; line-height: 1.1; }
 .tiles a { font-size: 14px; }
@@ -87,5 +86,6 @@ summary { min-height: 44px; display: flex; align-items: center; cursor: pointer;
   .admin main { padding: 20px 16px 64px; }
   .charts { grid-template-columns: minmax(0, 1fr); }
   .tiles { grid-template-columns: 1fr 1fr; }
+  .tiles div:first-child { grid-column: 1 / -1; }
   .model { grid-template-columns: 64px 1fr; }
 }

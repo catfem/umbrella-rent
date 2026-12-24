@@ -181,9 +181,9 @@ describe('a station and a phone', () => {
     expect((await call('POST', '/api/presence', { body: { station: 'CK2', k } })).json.error).toBe('presence_expired');
     const { presence } = (await call('POST', '/api/presence', { body: { station: 'CK1', k } })).json;
     const got = await call('POST', '/api/rentals', { token, body: { station: 'CK1', modelId: 'storm', presence, client: 'app' } });
-    expect(got.json).toMatchObject({ slot: 4, rental: { status: 'reserved', umbrella: 'S001', price: DEFAULT_MODELS[1]!.price } });
-    expect((await s.until((m) => m.m === 'unlock')).d).toMatchObject({ slot: 4, name: '陳○翰' });
-    s.ws.send(JSON.stringify({ t: 'evt', id: 'e1', m: 'rental.picked_up', at: w.clock.t, d: { rentalId: got.json.rental.id, slot: 4 } }));
+    expect(got.json).toMatchObject({ slot: 5, rental: { status: 'reserved', modelId: 'storm', price: DEFAULT_MODELS[1]!.price } });
+    expect((await s.until((m) => m.m === 'unlock')).d).toMatchObject({ slot: 5, name: '陳○翰', lower: false });
+    s.ws.send(JSON.stringify({ t: 'evt', id: 'e1', m: 'rental.picked_up', at: w.clock.t, d: { rentalId: got.json.rental.id, slot: 5 } }));
     await s.until((m) => m.t === 'ack' && m.id === 'e1');
     expect((await call('GET', `/api/rentals/${got.json.rental.id}`, { token })).json.rental.status).toBe('active');
     // One scan, one umbrella
@@ -197,12 +197,44 @@ describe('a station and a phone', () => {
     const s = await connect();
     const known = await s.req('card.tap', { card: w.engine.users.cardHash('04A1B2C3') });
     expect(known.d).toMatchObject({ kind: 'choose', name: '陳○翰' });
-    expect((await s.req('rent.start', { session: known.d.session, modelId: 'basic' })).d).toMatchObject({ slot: 1, umbrella: 'A001' });
+    expect((await s.req('rent.start', { session: known.d.session, modelId: 'basic' })).d).toMatchObject({ slot: 1, modelId: 'basic', lower: true });
     expect((await s.req('rent.start', { session: known.d.session, modelId: 'basic' })).ok).toBe(false);
     const fresh = await s.req('card.tap', { card: w.engine.users.cardHash('04FFFFFF') });
     expect(fresh.d.linkUrl).toBe(`${ORIGIN}/link/${fresh.d.linkCode}`);
     expect((await call('POST', '/api/cards/link', { token: tokenFor(w.b.id), body: { code: fresh.d.linkCode } })).status).toBe(200);
     expect((await s.until((m) => m.m === 'card.linked')).d).toMatchObject({ linkCode: fresh.d.linkCode, tap: { kind: 'choose', name: '林○宇' } });
+    s.ws.close();
+  });
+
+  it('returns with a phone when the card is at home, before or after hanging it up', async () => {
+    const s = await connect();
+    await s.until((m) => m.m === 'config');
+    const token = tokenFor(w.a.id);
+    const back = async () => (await call('POST', '/api/returns', { token, body: { station: 'CK1', presence: w.engine.stations.grantPresence('CK1').presence } })).json;
+    expect((await call('POST', '/api/returns', { token, body: { station: 'CK1' } })).json.error).toBe('presence_required');
+    expect((await back()).error).toBe('not_found');
+    w.borrow(w.a.id);
+    const id = w.active()!.id;
+    expect(await back()).toMatchObject({ slot: null, layer: 'upper', me: { active: { id } } });
+    expect((await s.until((m) => m.m === 'await_return')).d).toMatchObject({ rentalId: id, name: '陳○翰' });
+    s.ws.send(JSON.stringify({ t: 'evt', id: 'h1', m: 'umbrella.hung', at: w.clock.t, d: { slot: 4, rentalId: id } }));
+    expect((await s.until((m) => m.t === 'ack' && m.id === 'h1')).d).toMatchObject({ modelId: 'basic', name: '陳○翰' });
+    expect(w.active()).toBeNull();
+
+    w.borrow(w.a.id);
+    s.ws.send(JSON.stringify({ t: 'evt', id: 'h2', m: 'umbrella.hung', at: w.clock.t, d: { slot: 8, rentalId: null } }));
+    await s.until((m) => m.t === 'ack' && m.id === 'h2');
+    expect(await back()).toMatchObject({ slot: 8, receipt: { modelId: 'basic' }, me: { active: null } });
+    expect((await s.until((m) => m.m === 'returned')).d).toMatchObject({ slot: 8 });
+    s.ws.close();
+  });
+
+  it('swaps the slot for one in the lower layer', async () => {
+    const s = await connect();
+    const known = await s.req('card.tap', { card: w.engine.users.cardHash('04A1B2C3') });
+    const { rentalId } = (await s.req('rent.start', { session: known.d.session, modelId: 'basic' })).d;
+    expect((await s.req('rent.lower', { rentalId })).d).toMatchObject({ slot: 6, lower: false });
+    expect(await s.req('rent.lower', { rentalId })).toMatchObject({ ok: false });
     s.ws.close();
   });
 
@@ -217,7 +249,8 @@ describe('a whole school behind one address', () => {
   it('lets everyone look when it starts to rain, and still slows one person down', async () => {
     for (let i = 0; i < 400; i++) expect((await call('GET', '/api/status')).status).toBe(200);
     const [a, b] = [tokenFor(w.a.id), tokenFor(w.b.id)];
-    const report = (token: string) => call('POST', '/api/umbrellas/A001/report', { token, body: { kind: 'dirty' } });
+    for (const u of [w.a, w.b]) w.borrow(u.id);
+    const report = (token: string, id = token === a ? w.a.id : w.b.id) => call('POST', `/api/rentals/${w.engine.users.me(id).active!.id}/report`, { token, body: { kind: 'dirty' } });
     for (let i = 0; i < 20; i++) expect((await report(a)).status).toBe(200);
     expect((await report(a)).status).toBe(429);
     expect((await report(b)).status).toBe(200);
@@ -236,7 +269,7 @@ describe('a whole school behind one address', () => {
 describe('the office', () => {
   it('is closed to students', async () => {
     const token = tokenFor(w.a.id);
-    for (const p of ['overview', 'users', 'umbrellas', 'settings', 'rentals.csv']) expect((await call('GET', `/api/admin/${p}`, { token })).status).toBe(403);
+    for (const p of ['overview', 'users', 'racks', 'settings', 'rentals.csv']) expect((await call('GET', `/api/admin/${p}`, { token })).status).toBe(403);
     expect((await call('GET', '/api/admin/overview')).status).toBe(401);
   });
   it('lets staff serve students but not promote themselves', async () => {
@@ -249,14 +282,33 @@ describe('the office', () => {
     expect((await call('PATCH', '/api/admin/settings', { token: staff, body: { maxDebt: 1 } })).status).toBe(403);
     expect((await call('PATCH', '/api/admin/settings', { token: boss, body: { maxDebt: 50 } })).json.policy).toMatchObject({ maxDebt: 50, dueHour: 17 });
   });
-  it('takes payments and registers umbrellas', async () => {
+  it('takes payments, and finds out whose umbrella hangs there', async () => {
     const token = makeAdmin();
     w.borrow(w.a.id, 'storm');
     expect((await call('POST', `/api/admin/users/${w.a.id}/payment`, { token, body: { amount: DEFAULT_MODELS[1]!.price, note: '現金' } })).json.owes).toBe(0);
-    w.ev('umbrella.returned', { slot: 7, tag: '04CCCCCCCCCCCC' });
-    expect((await call('GET', '/api/admin/umbrellas', { token })).json.unknown).toEqual([{ station: 'CK1', slot: 7, tag: '04CCCCCCCCCCCC' }]);
-    expect((await call('POST', '/api/admin/umbrellas', { token, body: { label: 'A009', modelId: 'basic', tags: ['04CCCCCCCCCCCC'] } })).status).toBe(200);
-    expect(w.status('A009')).toEqual({ status: 'docked', station: 'CK1', slot: 7 });
+    w.clock.t += 60 * 60_000;
+    w.hang(8);
+    w.clock.t += 60 * 60_000;
+    const racks = (await call('GET', '/api/admin/racks', { token })).json;
+    expect(racks.unclaimed).toMatchObject([{ station: 'CK1', slot: 8, still: 1 }]);
+    expect(racks.loans).toMatchObject([{ name: '陳柏翰', modelId: 'storm' }]);
+    expect((await call('POST', `/api/admin/hangs/${racks.unclaimed[0].id}/match`, { token, body: { rentalId: racks.loans[0].id } })).json).toMatchObject({ minutes: 60, lateFee: 0 });
+    expect(w.active()).toBeNull();
+    // And from now on the office can see who had it last
+    const after = (await call('GET', '/api/admin/racks', { token })).json;
+    expect(after.unclaimed).toEqual([]);
+    expect(after.slots.find((x: any) => x.station === 'CK1' && x.no === 8)).toMatchObject({ modelId: 'storm', unclaimed: false, last: { studentNo: '11301001' } });
+  });
+  it('puts out new umbrellas, and takes broken ones in', async () => {
+    const token = makeAdmin();
+    w.hang(4); w.hang(8);
+    expect((await call('POST', '/api/admin/stations/CK1/accept', { token, body: {} })).json).toEqual({ accepted: 2 });
+    expect((await call('PUT', '/api/admin/stations/CK1/slots/8/model', { token, body: { modelId: 'storm' } })).status).toBe(200);
+    expect(w.slot(8)).toEqual({ state: 'docked', model: 'storm', unclaimed: false });
+    expect((await call('POST', '/api/admin/stations/CK1/slots/4/report', { token, body: { kind: 'torn' } })).status).toBe(200);
+    const [report] = (await call('GET', '/api/admin/racks', { token })).json.slots.find((x: any) => x.station === 'CK1' && x.no === 4).reports;
+    expect((await call('POST', `/api/admin/reports/${report.id}/fixed`, { token, body: {} })).status).toBe(200);
+    expect((await call('GET', '/api/status')).json.stations[0].slots[3].state).toBe('docked');
   });
   it('defuses spreadsheet formulas in exports', async () => {
     const token = makeAdmin();
@@ -291,8 +343,7 @@ describe('the public page', () => {
   it('shows counts, and nothing about people', async () => {
     w.borrow(w.a.id);
     const s = await call('GET', '/api/status');
-    expect(s.json.stations[0]).toMatchObject({ code: 'CK1', available: 4, free: 4 });
+    expect(s.json.stations[0]).toMatchObject({ code: 'CK1', upper: 4, available: 4, free: 4 });
     expect(JSON.stringify(s.json)).not.toMatch(/陳|11301001|secret|qr/);
-    expect((await call('GET', '/api/umbrellas/A001')).json).toEqual({ label: 'A001', modelId: 'basic' });
   });
 });

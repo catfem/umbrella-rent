@@ -5,7 +5,7 @@ import { seedModels } from './seed.ts';
 const NAMES = ['陳柏翰', '林冠宇', '黃宥翔', '張家豪', '李承恩', '王品睿', '吳宗翰', '劉子睿', '蔡明軒', '楊凱文', '許哲瑋', '鄭宇辰', '謝承翰', '洪偉哲', '郭彥廷', '邱冠霖', '曾柏勳', '廖俊宏', '賴以恩', '徐子翔', '周彥均', '葉書豪', '蘇品翰', '莊智凱'];
 
 export interface DemoWorld {
-  stations: { code: string; secret: string; tags: (string | null)[] }[];
+  stations: { code: string; secret: string; held: boolean[] }[];
   /** Card UIDs for the simulator. The first belongs to the demo student, the last is nobody's yet. */
   cards: { uid: string; name: string }[];
 }
@@ -25,50 +25,37 @@ export function seedDemo(e: Engine, random: () => number = Math.random): DemoWor
   e.users.setPin(people[0]!.id, '246813');
 
   const places = [
-    { code: 'CK1', nameZh: '紅樓', nameEn: 'Red House', locationZh: '紅樓一樓川堂', locationEn: 'Red House, ground floor hall', capacity: 8 },
-    { code: 'CK2', nameZh: '校門口', nameEn: 'Main Gate', locationZh: '南海路校門警衛室旁', locationEn: 'Nanhai Road gate, by the guard room', capacity: 8 },
-    { code: 'CK3', nameZh: '圖書館', nameEn: 'Library', locationZh: '圖書館入口', locationEn: 'Library entrance', capacity: 8 },
+    { code: 'CK1', nameZh: '紅樓', nameEn: 'Red House', locationZh: '紅樓一樓川堂', locationEn: 'Red House, ground floor hall', capacity: 16, upper: 8 },
+    { code: 'CK2', nameZh: '校門口', nameEn: 'Main Gate', locationZh: '南海路校門警衛室旁', locationEn: 'Nanhai Road gate, by the guard room', capacity: 16, upper: 8 },
+    { code: 'CK3', nameZh: '圖書館', nameEn: 'Library', locationZh: '圖書館入口', locationEn: 'Library entrance', capacity: 8, upper: 0 },
   ];
-  const fill = [
-    ['basic', 'basic', 'storm', 'basic', null, 'finder', 'basic', null],
-    ['basic', null, 'storm', null, 'basic', null, null, 'finder'],
-    ['basic', 'basic', 'basic', 'storm', 'basic', 'storm', 'finder', null],
-  ];
+  // b: basic, s: storm, which is too long for the upper layer
+  const fill = ['bb.bbb.b s.sb.s..', 'b..b..b. .s..s...', 'bbbs.bs.'].map((f) => [...f.replace(' ', '')]);
   const world: DemoWorld = { stations: [], cards: [] };
-  let n = 1;
-  const umb = (model: string) => {
-    const label = `${{ basic: 'A', storm: 'S', finder: 'F' }[model]}${String(n).padStart(3, '0')}`;
-    const tag = `04${(0x5a00 + n * 257).toString(16).toUpperCase()}${(0x81000000 + n * 7919).toString(16).toUpperCase()}`;
-    const id = e.fleet.addUmbrella(label, model, [tag, ...[1, 2, 3].map((face) => `04${(0x5a00 + n * 257).toString(16).toUpperCase()}${(0x81000000 + n * 7919 + face * 0x1000000).toString(16).toUpperCase()}`)], model === 'finder' ? `C4A5B6${(0x100000 + n).toString(16).toUpperCase()}` : null, null);
-    n++;
-    return { id, tag, label };
-  };
   places.forEach((p, si) => {
     const { secret } = e.stations.create({ ...p, sort: si }, null);
-    const tags = fill[si]!.map((m, i) => {
-      if (!m) return null;
-      const u = umb(m);
-      e.rentals.docked(p.code, i + 1, u.tag, t - Math.round(random() * 20) * HOUR);
-      return u.tag;
+    fill[si]!.forEach((m, i) => {
+      if (m === '.') return;
+      e.rentals.hung(p.code, i + 1, t - Math.round(1 + random() * 20) * HOUR, null);
+      if (m === 's') e.fleet.setSlotModel(p.code, i + 1, 'storm', null);
     });
-    world.stations.push({ code: p.code, secret, tags });
+    e.fleet.accept(p.code, null, null);
+    world.stations.push({ code: p.code, secret, held: fill[si]!.map((m) => m !== '.') });
   });
 
   // Two weeks of loans, heavier on wet afternoons
-  const walkers = Array.from({ length: 9 }, (_, i) => umb(i % 4 === 0 ? 'storm' : 'basic'));
   let r = 0;
   for (let d = 13; d >= 1; d--) {
     const wet = [0.4, 1, 0.3, 0.8, 0.5, 0.15, 0.1][d % 7]!;
     for (let i = 0; i < Math.round(3 + wet * 22 * (0.7 + random() * 0.6)); i++) {
       const who = people[1 + ((r * 5 + i) % (people.length - 1))]!;
-      const what = walkers[r % walkers.length]!;
       const midnight = Math.floor((t - d * DAY + 8 * HOUR) / DAY) * DAY - 8 * HOUR;
       const out = midnight + [7, 12, 12, 16, 16, 16, 17][Math.floor(random() * 7)]! * HOUR + Math.round(random() * 55) * MINUTE;
       const back = out + 30 * MINUTE + Math.round(random() * 18) * HOUR;
-      const model = db.get<{ model_id: string }>('SELECT model_id FROM umbrellas WHERE id = ?', what.id)!.model_id;
-      const price = model === 'storm' ? 10 : 0;
-      db.run(`INSERT INTO rentals (id, user_id, umbrella_id, model_id, status, source, from_station, from_slot, to_station, to_slot, price, created_at, picked_up_at, due_at, returned_at)
-              VALUES (?, ?, ?, ?, 'returned', ?, ?, 1, ?, 1, ?, ?, ?, ?, ?)`, `r_seed_${r}`, who.id, what.id, model, r % 3 === 0 ? 'app' : 'card',
+      const model = r % 4 === 0 ? 'storm' : 'basic';
+      const price = model === 'storm' ? 5 : 0;
+      db.run(`INSERT INTO rentals (id, user_id, model_id, status, source, from_station, from_slot, to_station, to_slot, price, created_at, picked_up_at, due_at, returned_at)
+              VALUES (?, ?, ?, 'returned', ?, ?, 1, ?, 1, ?, ?, ?, ?, ?)`, `r_seed_${r}`, who.id, model, r % 3 === 0 ? 'app' : 'card',
         places[r % 3]!.code, places[(r + 1) % 3]!.code, price, out, out, dueDate(out, 1, 17, e.ctx.calendar()), Math.min(back, t - HOUR));
       r++;
     }
@@ -78,10 +65,9 @@ export function seedDemo(e: Engine, random: () => number = Math.random): DemoWor
   cal.forEach((c, i) => {
     const id = `r_seed_out_${i}`;
     const start = t - c.hrs * HOUR;
-    const u = walkers[i]!;
-    const model = db.get<{ model_id: string }>('SELECT model_id FROM umbrellas WHERE id = ?', u.id)!.model_id;
-    db.run(`INSERT INTO rentals (id, user_id, umbrella_id, model_id, status, source, from_station, from_slot, price, created_at, due_at)
-            VALUES (?, ?, ?, ?, 'cancelled', 'card', 'CK1', 5, ?, ?, ?)`, id, people[c.who]!.id, u.id, model, model === 'storm' ? 10 : 0, start, dueDate(start, 1, 17, e.ctx.calendar()));
+    const model = i === 1 ? 'storm' : 'basic';
+    db.run(`INSERT INTO rentals (id, user_id, model_id, status, source, from_station, from_slot, price, created_at, due_at)
+            VALUES (?, ?, ?, 'cancelled', 'card', 'CK1', ?, ?, ?, ?)`, id, people[c.who]!.id, model, [3, 7, 10, 13][i]!, model === 'storm' ? 5 : 0, start, dueDate(start, 1, 17, e.ctx.calendar()));
     e.rentals.pickedUp(id, start);
   });
   world.cards = [

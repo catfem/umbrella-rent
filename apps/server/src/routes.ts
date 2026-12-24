@@ -40,14 +40,6 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
 
   app.get('/api/status', async () => engine.status(config.SCHOOL_NAME));
 
-  app.get('/api/umbrellas/:label', async (req) => {
-    const { label } = z.object({ label: z.string().max(12) }).parse(req.params);
-    const u = ctx.db.get<{ label: string; modelId: string }>('SELECT label, model_id AS modelId FROM umbrellas WHERE label = ?', label);
-    // Says nothing about who has it or where it is
-    if (!u) throw new AppError('umbrella_unknown', 404);
-    return u;
-  });
-
   // --- signing in ---
 
   app.get('/api/auth/options', async () => ({ google: providers.has('google'), tpsso: providers.has('tpsso'), demo: config.DEMO, emailDomain: config.SCHOOL_EMAIL_DOMAIN }));
@@ -83,9 +75,9 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
 
   app.patch('/api/me', async (req) => {
     const u = requireUser(req);
-    const b = z.object({ lang: z.enum(['zh', 'en']) }).parse(req.body);
-    ctx.db.run('UPDATE users SET lang = ? WHERE id = ?', b.lang, u.id);
-    return { ok: true };
+    const b = z.object({ lang: z.enum(['zh', 'en']).optional(), low: z.boolean().optional() }).parse(req.body);
+    ctx.db.run('UPDATE users SET lang = COALESCE(?, lang), low = COALESCE(?, low) WHERE id = ?', b.lang ?? null, b.low === undefined ? null : b.low ? 1 : 0, u.id);
+    return { me: users.me(u.id) };
   });
 
   app.post('/api/me/student-no', strict, async (req) => {
@@ -122,13 +114,12 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
 
   app.get('/api/me/history', async (req) => {
     const u = requireUser(req);
-    const rows = ctx.db.all<RentalRow & { label: string }>(
-      "SELECT r.*, u.label FROM rentals r JOIN umbrellas u ON u.id = r.umbrella_id WHERE r.user_id = ? AND r.status != 'cancelled' ORDER BY r.created_at DESC LIMIT 100", u.id);
-    const ledger = ctx.db.all('SELECT l.id, l.kind, l.amount, l.note, l.at, u.label AS umbrella FROM ledger l LEFT JOIN rentals r ON r.id = l.rental_id LEFT JOIN umbrellas u ON u.id = r.umbrella_id WHERE l.user_id = ? ORDER BY l.id DESC LIMIT 100', u.id);
+    const rows = ctx.db.all<RentalRow>("SELECT * FROM rentals WHERE user_id = ? AND status != 'cancelled' ORDER BY created_at DESC LIMIT 100", u.id);
+    const ledger = ctx.db.all('SELECT id, kind, amount, note, at FROM ledger WHERE user_id = ? ORDER BY id DESC LIMIT 100', u.id);
     return { rentals: rows.map((r) => rentalView(ctx, r)), ledger };
   });
 
-  // --- borrowing from a phone ---
+  // --- borrowing and returning with a phone ---
 
   /** Trade the QR code or the phone tap for a pass that lasts long enough to sign in and choose. */
   app.post('/api/presence', strict, async (req) => {
@@ -165,10 +156,26 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
     return { rental: users.me(u.id).active, slot: order.slot, pickupSeconds: ctx.policy().pickupSeconds };
   });
 
-  const ownRental = (req: FastifyRequest): RentalRow & { label: string } => {
+  /** At the station with an umbrella, and no card at hand. */
+  app.post('/api/returns', strict, async (req) => {
+    const u = requireUser(req);
+    const b = z.object({ station: z.string().max(8), presence: z.string().max(100).optional() }).parse(req.body);
+    const pass = stations.usePresence(b.presence, b.station);
+    if (!gateway.isOnline(b.station)) throw new AppError('station_offline', 503);
+    const done = rentals.giveBack(u, b.station);
+    if ('receipt' in done) {
+      pass.spend();
+      gateway.command(b.station, 'returned', done).catch(() => {});
+      return { slot: done.slot, receipt: done.receipt, layer: null, me: users.me(u.id) };
+    }
+    await gateway.command(b.station, 'await_return', done);
+    return { slot: null, receipt: null, layer: done.layer, me: users.me(u.id) };
+  });
+
+  const ownRental = (req: FastifyRequest): RentalRow => {
     const u = requireUser(req);
     const { id } = z.object({ id: z.string().max(40) }).parse(req.params);
-    const r = ctx.db.get<RentalRow & { label: string }>('SELECT r.*, u.label FROM rentals r JOIN umbrellas u ON u.id = r.umbrella_id WHERE r.id = ? AND r.user_id = ?', id, u.id);
+    const r = ctx.db.get<RentalRow>('SELECT * FROM rentals WHERE id = ? AND user_id = ?', id, u.id);
     if (!r) throw new AppError('not_found', 404);
     return r;
   };
@@ -181,15 +188,16 @@ export function memberRoutes(app: FastifyInstance, { engine, gateway, config, pr
     return { me: users.me(r.user_id) };
   });
 
-  const ReportBody = z.object({ kind: z.enum(REPORT_KINDS), note: z.string().max(500).default('') });
+  app.post('/api/rentals/:id/forgot', strict, async (req) => {
+    const r = ownRental(req);
+    rentals.forgot(r.user_id, r.id, z.object({ station: z.string().max(8) }).parse(req.body).station);
+    return { me: users.me(r.user_id) };
+  });
 
-  app.post('/api/umbrellas/:label/report', strict, async (req) => {
-    const u = requireUser(req);
-    const { label } = z.object({ label: z.string().max(12) }).parse(req.params);
-    const b = ReportBody.parse(req.body);
-    const umb = ctx.db.get<{ id: string }>('SELECT id FROM umbrellas WHERE label = ?', label);
-    if (!umb) throw new AppError('umbrella_unknown', 404);
-    rentals.report(umb.id, u.id, b.kind, b.note);
+  app.post('/api/rentals/:id/report', strict, async (req) => {
+    const r = ownRental(req);
+    const b = z.object({ kind: z.enum(REPORT_KINDS), note: z.string().max(500).default('') }).parse(req.body);
+    rentals.reportLoan(r.id, r.user_id, b.kind, b.note);
     return { ok: true };
   });
 

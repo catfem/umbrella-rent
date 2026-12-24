@@ -2,8 +2,9 @@
 // this file on a PC and runs it against the real server.
 //
 // While the server is there, the head is its eyes and hands: it tells what changed in the slots, passes
-// on touches and shows the pictures it gets. When the line drops, returns go on as always, and a student
-// whose card was good a moment ago can still take a basic umbrella. The server hears about both later.
+// on touches and shows the pictures it gets. When the line drops, a student whose card was good a moment
+// ago can still take a basic umbrella, and anyone can bring one back: hang it up, tap. The server hears
+// about both later.
 #pragma once
 #include <string.h>
 
@@ -47,15 +48,14 @@ class Core {
     const auto pics = hal_.load("pics");
     if (pics.size() == 4) pictures_ = be32(pics.data());
     // How long ago is lost with the power. Counting from now is in the student's favour.
-    const auto lent = hal_.load("lent");
-    for (size_t i = 0; i + LENT_BYTES <= lent.size(); i += LENT_BYTES) {
-      Lent l;
-      l.at = hal_.ms();
-      l.slot = lent[i];
-      l.tagLen = std::min<uint8_t>(lent[i + 1], 10);
-      memcpy(l.tag, &lent[i + 2], 10);
-      memcpy(l.card, &lent[i + 12], 8);
-      lent_.push_back(l);
+    const auto log = hal_.load("alone");
+    for (size_t i = 0; i + DEED_BYTES <= log.size(); i += DEED_BYTES) {
+      Deed d;
+      d.at = hal_.ms();
+      d.slot = log[i];
+      d.back = log[i + 1];
+      memcpy(d.card, &log[i + 2], 8);
+      deeds_.push_back(d);
     }
     downSince_ = hal_.ms();
     show(P_CONNECTING);
@@ -111,10 +111,10 @@ class Core {
       case T_LENDABLE:
         if (n >= 5) lendable_ = be32(p + 1);
         return;
-      case T_LENT_ACK:
+      case T_ALONE_ACK:
         if (n < 2) return;
-        lent_.erase(lent_.begin(), lent_.begin() + std::min<size_t>(p[1], lent_.size()));
-        saveLent();
+        deeds_.erase(deeds_.begin(), deeds_.begin() + std::min<size_t>(p[1], deeds_.size()));
+        saveDeeds();
         return;
       case T_PICTURES:
         if (n < 5) return;
@@ -136,8 +136,8 @@ class Core {
   /// Ask one node, act on the answer. Call it as often as possible.
   void loop() {
     const uint32_t now = hal_.ms();
-    // Let someone who is taking an umbrella finish before handing over to the server
-    if (up_ && !greeted_ && !pickup1_.slot) hello();
+    // Let someone who is taking an umbrella or hanging one up finish before handing over to the server
+    if (up_ && !greeted_ && !pickup1_.slot && !coming_.until) hello();
     if (!synced_ && !alone_ && !greeted_ && now - downSince_ > (everUp_ ? 4000u : 15000u)) goAlone();
     if (slots_ == 0) return;
     // The card reader comes round more often, so a tap never waits for all the slots
@@ -153,7 +153,9 @@ class Core {
 
  private:
   static constexpr uint8_t MAX_SLOTS = 30;
-  static constexpr size_t LENT_BYTES = 20;
+  static constexpr size_t DEED_BYTES = 10;
+  /// Tapped first: this long to hang it up. Hung up first: the slot asks for a card this long, and takes one for ten minutes.
+  static constexpr uint32_t HANG_MS = 45000, CLAIM_MS = 600000, QUEUE_MS = 60000;
   static constexpr uint8_t LOST_AFTER = 5;
 
   struct Node {
@@ -163,11 +165,18 @@ class Core {
     bool known = false, lost = false, doubt = false;
     /// When the umbrella came or went. 0: before we were switched on.
     uint32_t since = 0;
+    /// An umbrella hangs here and the hook has closed on it
+    bool held = false;
+    /// Hung up while the server wasn't looking, and nobody has tapped for it
+    bool unclaimed = false;
+    /// What we last told it to show
+    uint8_t lit = 0xFF;
   };
-  struct Lent {
+  /// What a card did while we were alone
+  struct Deed {
     uint32_t at = 0;
-    uint8_t slot = 0, tagLen = 0;
-    uint8_t tag[10] = {};
+    uint8_t slot = 0;
+    bool back = false;
     uint8_t card[8] = {};
   };
 
@@ -205,8 +214,9 @@ class Core {
       return;
     }
     n.doubt = false;
-    const Node before = n;
-    if (n.known && ((p[0] ^ n.flags) & bus::F_SEATED || p[2] != n.len || memcmp(p + 3, n.uid, p[2]) != 0)) n.since = std::max<uint32_t>(1, hal_.ms());
+    const bool known = n.known;
+    const uint8_t events = n.events;
+    if (known && (p[0] ^ n.flags) & bus::F_SEATED) n.since = stamp();
     n.flags = p[0];
     n.events = p[1];
     n.len = p[2];
@@ -215,11 +225,17 @@ class Core {
     n.lost = false;
     if (synced_) report(addr);
     if (addr == bus::ADDR_KIOSK) {
-      if (alone_ && before.known && before.events != n.events && n.len) tapped(n);
-    } else if (before.known && (before.len != n.len || memcmp(before.uid, n.uid, n.len) != 0)) {
-      slotChanged(addr, before, n);
+      if (alone_ && known && events != n.events && n.len) tapped(n);
+      return;
     }
+    const bool seated = n.flags & bus::F_SEATED;
+    // What hangs there when we wake up is nothing that just happened
+    if (!known) n.held = seated;
+    else if (n.held && !seated) left(addr, n);
+    else if (!n.held && seated && n.flags & bus::F_LOCKED) arrived(addr, n);
   }
+
+  uint32_t stamp() const { return std::max<uint32_t>(1, hal_.ms()); }
 
   void report(uint8_t addr) {
     const Node& n = node(addr);
@@ -248,18 +264,20 @@ class Core {
   void sync() {
     fresh_ = false;
     alone_ = false;
-    for (const Lent& l : lent_) {
-      uint8_t m[7 + 10 + 1 + 8] = {F_LENT};
-      put32(m + 1, hal_.ms() - l.at);
-      m[5] = l.slot;
-      m[6] = l.tagLen;
-      memcpy(m + 7, l.tag, l.tagLen);
-      m[7 + l.tagLen] = 8;
-      memcpy(m + 8 + l.tagLen, l.card, 8);
-      hal_.ws(m, 16u + l.tagLen);
+    for (const Deed& d : deeds_) {
+      uint8_t m[15] = {F_ALONE};
+      put32(m + 1, hal_.ms() - d.at);
+      m[5] = d.slot;
+      m[6] = d.back;
+      memcpy(m + 7, d.card, 8);
+      hal_.ws(m, sizeof m);
     }
     synced_ = true;
-    for (uint8_t i = 1; i <= slots_; i++) report(i);
+    for (uint8_t i = 1; i <= slots_; i++) {
+      // From here on the server asks whose it is
+      slot_[i].unclaimed = false;
+      report(i);
+    }
     report(bus::ADDR_KIOSK);
     const uint8_t done = F_SYNCED;
     hal_.ws(&done, 1);
@@ -279,15 +297,18 @@ class Core {
 
   void goAlone() {
     alone_ = true;
-    rest();
-    for (uint8_t i = 1; i <= slots_; i++) light(i, slot_[i].len ? bus::L_READY : bus::L_FREE);
+    for (Node& n : slot_) n.lit = 0xFF;
+    // Hung up in the moment the line went: they are still standing there
+    if (waiting()) note(P_CLAIM, HANG_MS);
+    else rest();
+    lights();
   }
 
   /// Is there anything left we could lend?
   uint8_t spare() const {
     if (cards_.empty() || hal_.ms() - passAt_ > 24u * 3600 * 1000) return 0;
     for (uint8_t i = 1; i <= slots_; i++)
-      if (lendable_ >> (i - 1) & 1 && slot_[i].len && !slot_[i].lost && !(slot_[i].flags & bus::F_FAULT)) return i;
+      if (lendable_ >> (i - 1) & 1 && slot_[i].held && !slot_[i].lost && !(slot_[i].flags & bus::F_FAULT)) return i;
     return 0;
   }
 
@@ -301,68 +322,130 @@ class Core {
     noteUntil_ = std::max<uint32_t>(1, hal_.ms() + ms);
   }
 
+  static bool past(uint32_t now, uint32_t when) { return static_cast<int32_t>(now - when) >= 0; }
+
+  bool roomFor() const {
+    for (uint8_t i = 1; i <= slots_; i++)
+      if (empty(i)) return true;
+    return false;
+  }
+  bool empty(uint8_t i) const { return !slot_[i].held && !slot_[i].lost && !(slot_[i].flags & (bus::F_SEATED | bus::F_FAULT)); }
+
+  /// Hung up a moment ago and nobody has tapped for it. In a queue the first to hang is the first to tap,
+  /// further back someone probably walked off, and the last one is the likelier match.
+  uint8_t waiting() const {
+    const uint32_t now = hal_.ms();
+    uint8_t best = 0;
+    for (uint8_t i = 1; i <= slots_; i++) {
+      if (!slot_[i].unclaimed || now - slot_[i].since > CLAIM_MS) continue;
+      if (!best) {
+        best = i;
+        continue;
+      }
+      const uint32_t a = now - slot_[i].since, b = now - slot_[best].since;
+      const bool fresh = a <= QUEUE_MS, was = b <= QUEUE_MS;
+      if (fresh != was ? fresh : fresh ? a > b : a < b) best = i;
+    }
+    return best;
+  }
+
   void tapped(const Node& n) {
-    if (pickup1_.slot) return light(pickup1_.slot, bus::L_TAKE);
+    if (pickup1_.slot) return beep(bus::B_DENY);
     // A phone makes up a new number, starting with 08, for every tap
     if (n.len == 4 && n.uid[0] == 0x08) return beep(bus::B_DENY), note(P_OFFLINE_PHONE, 4000);
     char text[21];
     for (int i = 0; i < n.len; i++) sprintf(text + 2 * i, "%02X", n.uid[i]);
     uint8_t mac[32];
     hal_.hmac(key_.data(), key_.size(), text, mac);
-    const auto it = std::lower_bound(cards_.begin(), cards_.end(), be64(mac));
+    if (!std::binary_search(cards_.begin(), cards_.end(), be64(mac))) return bring(mac);
     const uint8_t slot = spare();
-    if (!slot || it == cards_.end() || *it != be64(mac) || !order(slot, bus::CMD_UNLOCK, pickup_)) return beep(bus::B_DENY), note(P_OFFLINE_NO, 5000);
+    if (!slot || !order(slot, bus::CMD_UNLOCK, pickup_)) return beep(bus::B_DENY), note(P_OFFLINE_NO, 5000);
     pickup1_.slot = slot;
     pickup1_.until = hal_.ms() + pickup_ * 1000u;
     memcpy(pickup1_.card, mac, 8);
-    light(slot, bus::L_TAKE);
     beep(bus::B_OK);
     noteUntil_ = 0;
     show(P_TAKE + slot);
+    lights();
   }
 
-  void slotChanged(uint8_t slot, const Node& before, const Node& n) {
+  /// Not on the list of those who may borrow, so they have one out. Or they are nobody, which the server will find out.
+  void bring(const uint8_t* card) {
+    if (const uint8_t slot = waiting()) return back(slot, card);
+    if (!roomFor()) return beep(bus::B_DENY), note(P_OFFLINE_NO, 5000);
+    coming_.until = std::max<uint32_t>(1, hal_.ms() + HANG_MS);
+    memcpy(coming_.card, card, 8);
+    beep(bus::B_OK);
+    note(P_HANG, HANG_MS);
+    lights();
+  }
+
+  void back(uint8_t slot, const uint8_t* card) {
+    record(slot, true, slot_[slot].since, card);
+    slot_[slot].unclaimed = false;
+    thanks_ |= 1u << (slot - 1);
+    thanksUntil_ = hal_.ms() + 4000;
+    beep(bus::B_OK);
+    note(P_RETURNED, 6000);
+    lights();
+  }
+
+  void arrived(uint8_t slot, Node& n) {
+    n.held = true;
     // Whatever hangs there now, the server never said we may lend it
     lendable_ &= ~(1u << (slot - 1));
+    if (synced_) return;
+    if (alone_ && coming_.until) {
+      coming_.until = 0;
+      return back(slot, coming_.card);
+    }
+    n.unclaimed = true;
     if (!alone_) return;
-    if (pickup1_.slot == slot && before.len) {
-      Lent l;
-      l.at = hal_.ms();
-      l.slot = slot;
-      l.tagLen = before.len;
-      memcpy(l.tag, before.uid, before.len);
-      memcpy(l.card, pickup1_.card, 8);
-      lent_.push_back(l);
-      saveLent();
+    beep(bus::B_TAP);
+    if (!pickup1_.slot) note(P_CLAIM, HANG_MS);
+    lights();
+  }
+
+  void left(uint8_t slot, Node& n) {
+    n.held = n.unclaimed = false;
+    lendable_ &= ~(1u << (slot - 1));
+    if (!alone_) return;
+    if (pickup1_.slot == slot) {
+      record(slot, false, hal_.ms(), pickup1_.card);
       cards_.erase(std::remove(cards_.begin(), cards_.end(), be64(pickup1_.card)), cards_.end());
       pickup1_.slot = 0;
       order(slot, bus::CMD_RELOCK, 0);
       beep(bus::B_OK);
       note(P_TAKEN, 6000);
-      light(slot, bus::L_FREE);
-      return;
     }
-    if (n.len) {
-      light(slot, bus::L_THANKS);
-      thanks_ |= 1u << (slot - 1);
-      thanksUntil_ = hal_.ms() + 4000;
-    } else {
-      light(slot, bus::L_FREE);
-    }
+    lights();
   }
 
   void aloneTimers(uint32_t now) {
-    if (pickup1_.slot && static_cast<int32_t>(now - pickup1_.until) >= 0) {
+    if (pickup1_.slot && past(now, pickup1_.until)) {
       order(pickup1_.slot, bus::CMD_RELOCK, 0);
-      light(pickup1_.slot, bus::L_READY);
       pickup1_.slot = 0;
       rest();
+      lights();
     }
-    if (noteUntil_ && static_cast<int32_t>(now - noteUntil_) >= 0) rest();
-    if (thanks_ && static_cast<int32_t>(now - thanksUntil_) >= 0) {
-      for (uint8_t i = 1; i <= slots_; i++)
-        if (thanks_ >> (i - 1) & 1) light(i, slot_[i].len ? bus::L_READY : bus::L_FREE);
-      thanks_ = 0;
+    if (coming_.until && past(now, coming_.until)) coming_.until = 0, lights();
+    if (noteUntil_ && past(now, noteUntil_)) rest(), lights();
+    if (thanks_ && past(now, thanksUntil_)) thanks_ = 0, lights();
+  }
+
+  /// Every slot shows what it is there for. Only what changes goes over the wire.
+  void lights() {
+    const uint32_t now = hal_.ms();
+    for (uint8_t i = 1; i <= slots_; i++) {
+      Node& n = slot_[i];
+      const uint8_t l = pickup1_.slot == i               ? bus::L_TAKE
+                        : thanks_ >> (i - 1) & 1         ? bus::L_THANKS
+                        : n.flags & bus::F_FAULT         ? bus::L_ERROR
+                        : n.held                         ? (n.unclaimed && now - n.since < HANG_MS ? bus::L_TAP : bus::L_READY)
+                        : coming_.until && empty(i)      ? bus::L_HANG
+                                                         : bus::L_FREE;
+      if (l == n.lit || n.lost) continue;
+      if (order(i, bus::CMD_LIGHT, l)) n.lit = l;
     }
   }
 
@@ -371,19 +454,27 @@ class Core {
     size_t len = 0;
     return hal_.ask(addr, cmd, &arg, 1, out, len);
   }
-  void light(uint8_t slot, uint8_t l) { order(slot, bus::CMD_LIGHT, l); }
   void beep(uint8_t b) { order(bus::ADDR_KIOSK, bus::CMD_BEEP, b); }
 
-  void saveLent() {
-    std::vector<uint8_t> v(lent_.size() * LENT_BYTES);
-    for (size_t i = 0; i < lent_.size(); i++) {
-      uint8_t* p = &v[i * LENT_BYTES];
-      p[0] = lent_[i].slot;
-      p[1] = lent_[i].tagLen;
-      memcpy(p + 2, lent_[i].tag, 10);
-      memcpy(p + 12, lent_[i].card, 8);
+  void record(uint8_t slot, bool back, uint32_t at, const uint8_t* card) {
+    Deed d;
+    d.at = at;
+    d.slot = slot;
+    d.back = back;
+    memcpy(d.card, card, 8);
+    deeds_.push_back(d);
+    saveDeeds();
+  }
+
+  void saveDeeds() {
+    std::vector<uint8_t> v(deeds_.size() * DEED_BYTES);
+    for (size_t i = 0; i < deeds_.size(); i++) {
+      uint8_t* p = &v[i * DEED_BYTES];
+      p[0] = deeds_[i].slot;
+      p[1] = deeds_[i].back;
+      memcpy(p + 2, deeds_[i].card, 8);
     }
-    hal_.save("lent", v.data(), v.size());
+    hal_.save("alone", v.data(), v.size());
   }
 
   // --- pictures ---
@@ -430,12 +521,17 @@ class Core {
   std::vector<uint8_t> key_;
   std::vector<uint64_t> cards_;
   uint32_t passAt_ = 0, lendable_ = 0;
-  std::vector<Lent> lent_;
+  std::vector<Deed> deeds_;
   struct {
     uint8_t slot = 0;
     uint32_t until = 0;
     uint8_t card[8] = {};
   } pickup1_;
+  /// Someone tapped who can only be here to bring one back. The next one hung up is theirs.
+  struct {
+    uint32_t until = 0;
+    uint8_t card[8] = {};
+  } coming_;
   uint32_t noteUntil_ = 0, thanks_ = 0, thanksUntil_ = 0;
 };
 

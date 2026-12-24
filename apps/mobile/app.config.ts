@@ -14,7 +14,7 @@ if (url && !/^https:\/\/[^/]+$/.test(url)) throw new Error(`CKASA_URL must look 
 const host = url ? new URL(url).host : null;
 const id = 'tw.edu.ck.kasa';
 const camera = '掃描站點螢幕上的 QR code，就能借傘。';
-const nfc = '感應站點的貼紙或雨傘上的標籤。';
+const nfc = '感應站點上的貼紙，就能借傘。';
 
 const config: ExpoConfig = {
   name: '建傘',
@@ -47,11 +47,11 @@ const config: ExpoConfig = {
     adaptiveIcon: { foregroundImage: './assets/adaptive.png', monochromeImage: './assets/mono.png', backgroundColor: '#17363d' },
     ...(process.env.GOOGLE_SERVICES ? { googleServicesFile: process.env.GOOGLE_SERVICES } : {}),
     blockedPermissions: ['android.permission.RECORD_AUDIO', 'android.permission.READ_EXTERNAL_STORAGE', 'android.permission.WRITE_EXTERNAL_STORAGE', 'android.permission.SYSTEM_ALERT_WINDOW'],
-    ...(host ? { intentFilters: [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'], data: ['/s/', '/link/', '/u/'].map((pathPrefix) => ({ scheme: 'https', host, pathPrefix })) }] } : {}),
+    ...(host ? { intentFilters: [{ action: 'VIEW', autoVerify: true, category: ['BROWSABLE', 'DEFAULT'], data: ['/s/', '/link/'].map((pathPrefix) => ({ scheme: 'https', host, pathPrefix })) }] } : {}),
   },
   web: { bundler: 'metro', output: 'single' },
   locales: {
-    en: { ios: { CFBundleDisplayName: 'CKasa', NSCameraUsageDescription: 'Scan the QR code on a station to borrow an umbrella.', NFCReaderUsageDescription: 'Tap the sticker on a station or the tag on an umbrella.' } },
+    en: { ios: { CFBundleDisplayName: 'CKasa', NSCameraUsageDescription: 'Scan the QR code on a station to borrow an umbrella.', NFCReaderUsageDescription: 'Tap the sticker on a station to borrow an umbrella.' } },
     'zh-Hant': { ios: { CFBundleDisplayName: '建傘', NSCameraUsageDescription: camera, NFCReaderUsageDescription: nfc } },
   },
   plugins: [

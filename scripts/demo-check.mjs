@@ -61,7 +61,10 @@ await Promise.all([
     await demo.locator('.glass[data-screen=taken]').waitFor();
     await shot('3-taken');
     await demo.locator('.places button').nth(1).click();
-    await demo.locator('.rail .slot.free button').first().click();
+    await demo.locator('.rail .slot.free button').last().click();
+    await demo.locator('.glass[data-screen=claim]').waitFor();
+    await shot('4-hung');
+    await demo.locator('.idcard').first().click();
     await demo.locator('.glass[data-screen=returned]').waitFor();
     await demo.locator('.won').waitFor();
     await shot('4-returned');
@@ -71,7 +74,10 @@ await Promise.all([
     await demo.locator('.rail .take button').click();
     await phone.locator('.taken').waitFor({ timeout: 8000 });
     await shot('5-phone');
-    await demo.locator('.rail .slot.free button').last().click();
+    await demo.locator('.idcard').first().click();
+    await demo.locator('.glass[data-screen=hang]').waitFor();
+    await shot('6-hang');
+    await demo.locator('.rail .slot.spot button').last().click();
     await demo.locator('.glass[data-screen=returned]').waitFor();
     // Without the network the card still works. The stations hear who may borrow half a second after each return.
     await page.waitForTimeout(1200);
@@ -87,7 +93,7 @@ await Promise.all([
     const office = demo.frameLocator('.desk iframe');
     await office.locator('h1').first().waitFor();
     await page.waitForTimeout(700);
-    await shot('6-office');
+    await shot('7-office');
   }),
   visit('pane', { viewport: { width: 720, height: 900 }, colorScheme: 'dark', locale: 'en-US' }, async ({ page, demo, head, phone, shot }) => {
     await shot('1-start');

@@ -1,88 +1,66 @@
 import { router } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { ApiError, friendlyTime, type UmbrellaStatus } from '@ckasa/core';
-import { nfcReady, readTag } from '../lib/nfc.ts';
+import { friendlyTime, layerOf } from '@ckasa/core';
 import { adm } from '../lib/server.ts';
 import { buzz, useAction, useLang, useSession } from '../lib/session.tsx';
-import { Icon } from '../ui/art.tsx';
-import { Btn, Card, Chips, Field, Page, Problem, T } from '../ui/kit.tsx';
-import { useColors } from '../ui/theme.ts';
+import { Btn, Card, Chips, Page, Problem, T } from '../ui/kit.tsx';
 
-interface Row { id: string; label: string; modelId: string; status: UmbrellaStatus; station: string | null; slot: number | null; tags: number }
-interface Late { id: string; umbrella: string; dueAt: number; user: { name: string; studentNo: string | null; className: string | null } }
-const FACES = 4;
+interface Who { name: string; className: string | null; studentNo: string | null }
+interface Hang { id: number; station: string; slot: number; at: number }
+interface Loan extends Who { id: string; since: number; saidStation: string | null }
+interface Late { id: string; modelId: string; dueAt: number; user: Who }
 
-/** Registering umbrellas by holding the phone to each face of the collar, faster than typing tag numbers. */
+/** What staff do while standing at a station: say whose umbrella it was, and see who is late. */
 export default function Staff() {
   const { t, lang, pick } = useLang();
   const { status, me } = useSession();
-  const c = useColors();
-  const [rows, setRows] = useState<Row[]>([]);
+  const [hangs, setHangs] = useState<Hang[]>([]);
+  const [loans, setLoans] = useState<Loan[]>([]);
   const [late, setLate] = useState<Late[]>([]);
-  const [modelId, setModelId] = useState('basic');
-  const [label, setLabel] = useState('');
-  const [tags, setTags] = useState<string[]>([]);
-  const [beacon, setBeacon] = useState('');
-  const [nfc, setNfc] = useState(true);
-  const [saved, setSaved] = useState<string | null>(null);
-  const [seen, setSeen] = useState(false);
+  const [who, setWho] = useState<Record<number, string>>({});
+  const [all, setAll] = useState<number | null>(null);
   const act = useAction();
-  const model = status?.models.find((m) => m.id === modelId);
 
   const load = useCallback(async () => {
-    const [u, r] = await Promise.all([adm<{ umbrellas: Row[] }>('GET', 'umbrellas'), adm<{ rentals: Late[] }>('GET', 'rentals?filter=overdue')]);
-    setRows(u.umbrellas);
-    setLate(r.rentals);
+    const [r, o] = await Promise.all([adm<{ unclaimed: Hang[]; loans: Loan[] }>('GET', 'racks'), adm<{ rentals: Late[] }>('GET', 'rentals?filter=overdue')]);
+    setHangs(r.unclaimed);
+    setLoans(r.loans);
+    setLate(o.rentals);
   }, []);
-  useEffect(() => { void act.run(load); void nfcReady().then(setNfc); }, [load]);
-  const edited = useRef(false);
-  useEffect(() => {
-    if (edited.current) return;
-    const letter = { basic: 'A', storm: 'S', finder: 'F' }[modelId] ?? 'U';
-    const max = Math.max(0, ...rows.filter((u) => u.label.startsWith(letter)).map((u) => Number(u.label.slice(1)) || 0));
-    setLabel(`${letter}${String(max + 1).padStart(3, '0')}`);
-  }, [rows, modelId]);
+  useEffect(() => { void act.run(load); }, [load]);
+  const send = (path: string, body: object) => void act.run(async () => { await adm('POST', path, body); buzz('good'); await load(); });
+  const place = (h: Hang) => {
+    const s = status?.stations.find((x) => x.code === h.station);
+    const layer = layerOf(h.slot, s?.upper ?? 0);
+    return `${s ? pick(s) : h.station} ${layer === 'upper' ? t('上層 ', 'upper ') : layer ? t('下層 ', 'lower ') : ''}${t(`${h.slot} 號`, `slot ${h.slot}`)}`;
+  };
+  const model = (id: string) => { const m = status?.models.find((x) => x.id === id); return m ? pick(m) : id; };
 
-  const read = () => void act.run(async () => {
-    setSaved(null);
-    setSeen(false);
-    const tag = await readTag(t(`第 ${tags.length + 1} 面：手機貼近套環上的標籤`, `Face ${tags.length + 1}: hold the phone to the tag on the collar`));
-    if (!tag?.uid) return;
-    if (tags.includes(tag.uid)) { setSeen(true); buzz('bad'); return; }
-    setTags([...tags, tag.uid]);
-    buzz('good');
-  });
-  const save = () => void act.run(async () => {
-    if (!tags.length) throw new ApiError('bad_request');
-    await adm('POST', 'umbrellas', { label, modelId, tags, beacon: beacon || null });
-    buzz('good');
-    setSaved(label);
-    setTags([]);
-    setBeacon('');
-    edited.current = false;
-    await load();
-  });
   if (!me || me.role === 'student') return <Page title={t('值班工具', 'Staff tools')} onClose={() => router.back()}><T>{t('你的帳號沒有權限。', "Your account doesn't have access.")}</T></Page>;
   return (
     <Page title={t('值班工具', 'Staff tools')} onClose={() => router.back()}>
-      {saved && <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Icon name="check" color={c.goText} /><T color={c.goText} bold>{t(`${saved} 登記好了，推進任何一格就能開始出借。`, `${saved} is registered. Push it into any slot to start lending it.`)}</T></View>}
+      <Problem text={act.error} />
       <Card>
-        <T kind="head">{t('登記新傘', 'Register an umbrella')}</T>
-        <Chips items={(status?.models ?? []).map((m) => ({ id: m.id, label: pick(m) }))} on={modelId} pick={setModelId} />
-        <Field label={t('傘號', 'Label')} value={label} maxLength={12} autoCapitalize="characters" onChangeText={(x) => { edited.current = true; setLabel(x); }} />
-        <T bold size={15}>{t(`標籤：已讀 ${tags.length} / ${FACES} 面`, `Tags: ${tags.length} of ${FACES} faces read`)}</T>
-        <View style={{ flexDirection: 'row', gap: 8 }}>{Array.from({ length: FACES }, (_, i) => <View key={i} style={{ flex: 1, height: 12, borderRadius: 6, backgroundColor: i < tags.length ? c.goText : c.line }} />)}</View>
-        {nfc ? (tags.length < FACES && <Btn icon="phone" busy={act.busy} kind={tags.length ? 'second' : 'main'} label={tags.length ? t('讀下一面', 'Read the next face') : t('讀第一面標籤', 'Read the first tag')} onPress={read} />)
-          : <T kind="small">{t('這支手機不能讀 NFC，或 NFC 沒有開啟。可以改用網頁後台登記。', "This phone can't read NFC, or it's turned off. You can register umbrellas in the web console instead.")}</T>}
-        {seen && <T color={c.brickText}>{t('這面讀過了，轉到下一面。', 'You have read that one. Turn to the next face.')}</T>}
-        {model?.hasBeacon && <Field label={t('定位器位址（印在定位器上）', 'Beacon address (printed on it)')} value={beacon} onChangeText={setBeacon} autoCapitalize="characters" autoCorrect={false} placeholder="C4:A5:B6:10:00:01" />}
-        <Problem text={act.error} />
-        {tags.length > 0 && <Btn busy={act.busy} label={t('登記這把傘', 'Register this umbrella')} onPress={save} />}
+        <T kind="head">{hangs.length ? t(`${hangs.length} 把沒嗶卡`, `${hangs.length} hung up without a card`) : t('每一把都知道是誰還的', 'Every return has a name')}</T>
+        {hangs.length > 0 && <T kind="small">{t('選出是誰還的，那筆借用會在掛上去的時間結束。', 'Pick whose it was. Their loan then ends at the time it was hung up.')}</T>}
+        {hangs.map((h) => {
+          const could = loans.filter((l) => l.since < h.at).sort((a, b) => Number(b.saidStation === h.station) - Number(a.saidStation === h.station));
+          const shown = all === h.id ? could : could.slice(0, 4);
+          return (
+            <View key={h.id} style={{ gap: 10, paddingVertical: 10 }}>
+              <T bold>{place(h)}{t('，', ', ')}{friendlyTime(h.at, lang)}</T>
+              <Chips items={shown.map((l) => ({ id: l.id, label: `${l.saidStation === h.station ? '★ ' : ''}${l.className ?? ''} ${l.name}`.trim() }))} on={who[h.id] ?? null} disabled={act.busy} pick={(id) => setWho({ ...who, [h.id]: id })} />
+              {could.length > shown.length && <Btn kind="quiet" label={t(`還有 ${could.length - shown.length} 位`, `${could.length - shown.length} more`)} onPress={() => setAll(h.id)} />}
+              {who[h.id] && <Btn busy={act.busy} label={t('就是這位', 'Yes, theirs')} onPress={() => send(`hangs/${h.id}/match`, { rentalId: who[h.id] })} />}
+              <Btn kind="quiet" label={t('不是學生還的', "Not a student's")} onPress={() => send(`stations/${h.station}/accept`, { id: h.id })} />
+            </View>
+          );
+        })}
       </Card>
       <Card>
         <T kind="head">{late.length ? t(`逾期 ${late.length} 把`, `${late.length} overdue`) : t('沒有人逾期', 'Nobody is late')}</T>
-        {late.map((r) => <View key={r.id}><T>{r.user.name} <T kind="num">{r.user.studentNo}</T> {r.user.className}</T><T kind="small">{r.umbrella}{t('，應在 ', ', was due ')}{friendlyTime(r.dueAt, lang)}{t(' 前還', '')}</T></View>)}
+        {late.map((r) => <View key={r.id}><T>{r.user.name} <T kind="num">{r.user.studentNo}</T> {r.user.className}</T><T kind="small">{model(r.modelId)}{t('，應在 ', ', was due ')}{friendlyTime(r.dueAt, lang)}{t(' 前還', '')}</T></View>)}
       </Card>
     </Page>
   );

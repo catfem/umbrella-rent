@@ -31,7 +31,8 @@ button { min-height: 44px; }
 .steps .now, .steps .won { color: #fff; }
 .steps .now b, .steps .won b { font-size: 19px; }
 .steps .won svg, .steps .now svg { color: #5dffb4; }
-.rail { padding: 0 14px 10px; background: linear-gradient(#d9b98a, #b98f5d) 0 32px/100% 40px no-repeat; }
+.rail ol { padding: 0 14px; background: linear-gradient(#d9b98a, #b98f5d) 0 21%/100% 21.5% no-repeat; }
+.rail .two ol { background-position: 0 31%; background-size: 100% 29%; }
 .rail .slot > button { min-height: 0; }
 .rail .slot > button:hover .brolly { transform: translateY(1.5%); }
 
@@ -96,7 +97,7 @@ button { min-height: 44px; }
   .hands { grid-template-columns: 1fr 1fr; }
   .held { grid-column: 1 / -1; min-height: 60px; }
   .held.none { display: none; }
-  .rail { padding-inline: 4px; background-position-y: 24px; background-size: 100% 26px; }
+  .rail ol { padding-inline: 4px; }
   .head-unit { padding: 14px 14px 0; }
   .handset .screen { margin-right: 18px; }
   .desk iframe { height: 760px; margin-inline: -8px; width: calc(100% + 16px); }

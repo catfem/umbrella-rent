@@ -8,24 +8,22 @@ interface Day { day: string; total: number; [model: string]: number | string }
 interface Data {
   stations: (StationView & { linked: boolean })[];
   out: number; overdue: number; openReports: number; owed: number;
-  fleet: Record<string, number>;
+  hanging: number; unclaimed: number;
   loansPerDay: Day[];
   byHour: number[];
-  alerts: { id: number; kind: string; station: string | null; detail: string; at: number; umbrella: string | null }[];
+  alerts: { id: number; kind: string; station: string | null; detail: string; at: number }[];
 }
 
 const ALERTS: Record<string, [string, string]> = {
   forced_removal: ['傘被強行拉走', 'Umbrella pulled out by force'],
-  missing: ['傘不見了', 'Umbrella missing'],
+  unclaimed: ['有傘掛上去沒嗶卡', 'Umbrella hung up without a card'],
   slot_fault: ['插槽故障', 'Slot fault'],
   station_offline: ['站點離線', 'Station offline'],
-  unknown_tag: ['有沒登記過的傘', 'Unregistered umbrella'],
   damage: ['傘壞了', 'Damaged umbrella'],
-  beacon_seen: ['找到遺失傘的訊號', 'Lost umbrella heard nearby'],
   station_full: ['站點滿了，還不進來', 'Station is full'],
   station_low: ['站點沒傘了', 'Station is empty'],
 };
-const FAULTS: Record<string, [string, string]> = { no_reply: ['沒有回應', 'not answering'], jammed: ['卡榫卡住', 'hook is stuck'], reader: ['感應器異常', 'reader fault'], no_tag: ['讀不到標籤', "can't read the tag"], not_latched: ['沒有扣緊', 'not latched'] };
+const FAULTS: Record<string, [string, string]> = { no_reply: ['沒有回應', 'not answering'], jammed: ['卡榫卡住', 'hook is stuck'], not_latched: ['沒有扣緊', 'not latched'] };
 
 const nice = (max: number) => { for (const s of [4, 8, 12, 20, 40, 60, 80, 120, 200, 400, 800, 2000]) if (max <= s) return s; return Math.ceil(max / 1000) * 1000; };
 
@@ -77,7 +75,7 @@ export function Overview() {
   const hours: Bar[] = data.byHour.map((n, h) => ({ key: String(h), label: String(h), tip: t(`次，${h}:00 到 ${h + 1}:00`, `from ${h}:00 to ${h + 1}:00`), parts: [{ cls: 'c3', name: '', value: n }], total: n })).slice(6, 21);
   const explain = (a: Data['alerts'][number]) => {
     const [, slot, code] = /^slot (\d+)(?:: (.*))?$/.exec(a.detail) ?? [];
-    return [a.umbrella, nameOf(a.station), slot && t(`${slot} 號`, `slot ${slot}`), code && (FAULTS[code]?.[lang === 'zh' ? 0 : 1] ?? code)].filter(Boolean).join(t('，', ', '));
+    return [nameOf(a.station), slot && t(`${slot} 號`, `slot ${slot}`), code && (FAULTS[code]?.[lang === 'zh' ? 0 : 1] ?? code)].filter(Boolean).join(t('，', ', '));
   };
   const offline = data.stations.filter((s) => !s.linked);
   return (
@@ -93,13 +91,14 @@ export function Overview() {
       <dl className="tiles">
         <div><dt>{t('外借中', 'Out now')}</dt><dd className="num">{data.out}</dd></div>
         <div><dt>{t('逾期', 'Overdue')}</dt><dd className="num">{data.overdue}</dd>{data.overdue > 0 && <A href="/admin/loans?f=overdue">{t('看是誰', 'See who')}</A>}</div>
+        <div><dt>{t('沒嗶卡', 'No card')}</dt><dd className="num">{data.unclaimed}</dd>{data.unclaimed > 0 && <A href="/admin/umbrellas">{t('對一下是誰還的', 'Match them')}</A>}</div>
         <div><dt>{t('待修', 'To repair')}</dt><dd className="num">{data.openReports}</dd>{data.openReports > 0 && <A href="/admin/umbrellas">{t('看是哪些', 'See which')}</A>}</div>
         <div><dt>{t('未繳總額', 'Unpaid')}</dt><dd className="num">{data.owed === 0 ? 'NT$0' : money(data.owed, lang)}</dd>{data.owed > 0 && <A href="/admin/students?owing=1">{t('看名單', 'See the list')}</A>}</div>
       </dl>
       <section className="racks">{data.stations.map((s) => (
         <div key={s.code}>
           <h2>{pick(s)}<small className={s.linked ? '' : 'off'}>{s.linked ? t(`${s.available} 把可借，${s.free} 格可還`, `${s.available} to borrow, ${s.free} free`) : t('離線', 'offline')}</small></h2>
-          <Rack slots={s.slots} models={models} />
+          <Rack slots={s.slots} upper={s.upper} models={models} />
         </div>
       ))}</section>
       <section className="charts">

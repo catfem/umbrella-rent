@@ -7,6 +7,7 @@ constexpr int PIN_SEATED = 1;
 constexpr int PIN_PIXELS = 3;
 constexpr int PIN_SERVO = 4;   // slot
 constexpr int PIN_BUZZER = 4;  // card reader, on the same pin of the servo plug
+// SPI for the card reader. A slot leaves these four free.
 constexpr int PIN_SS = 5;
 constexpr int PIN_SCK = 6;
 constexpr int PIN_MOSI = 7;
@@ -21,7 +22,7 @@ constexpr int PIXELS = 2;  // the window's two ends. Both sides of the slot show
 #endif
 
 // Servo pulse widths in microseconds: rest, and 90 degrees further on a servo that turns 180 over
-// 500 to 2500. The hook only clears the collar from about 85 degrees, so check it on the bench and
+// 500 to 2500. The hook only clears the shaft from about 85 degrees, so check it on the bench and
 // raise OPEN if yours turns less.
 constexpr int SERVO_REST_US = 1000;
 constexpr int SERVO_OPEN_US = 2000;

@@ -134,13 +134,13 @@ class HeadSession {
   private pending: ReturnType<typeof setTimeout> | null = null;
   private clock: ReturnType<typeof setInterval> | null = null;
   private numbering: { stop: AbortController; step: SetupStep } | null = null;
-  private lent = 0;
+  private alone = 0;
   private passSent = '';
   private lendableSent = '';
   private started = false;
   private ended = false;
 
-  constructor(readonly code: string, private capacity: number, private socket: HeadSocket, private hub: HeadHub, private paint: Painter) {
+  constructor(readonly code: string, private capacity: number, private upper: number, private socket: HeadSocket, private hub: HeadHub, private paint: Painter) {
     const now = () => hub.engine.ctx.now();
     this.bus = new RemoteBus((m) => this.send(m), now);
     this.station = new Station({
@@ -192,16 +192,16 @@ class HeadSession {
         return this.bus.lose(m.addr);
       case 'reply':
         return this.bus.reply(m.id, m.ok, m.payload);
-      case 'lent': {
-        this.lent++;
+      case 'alone': {
+        this.alone++;
         const card = this.hub.engine.users.cardByPrefix(m.card.toLowerCase());
-        if (card) this.station.lentOffline(m.slot, m.tag, card, m.age);
+        if (card) this.station.alone(m.back ? 'offline.return' : 'offline.rental', m.slot, card, m.age);
         return;
       }
       case 'synced': {
         if (this.started) return;
         this.started = true;
-        if (this.lent > 0) this.send(toHead.lentAck(this.lent));
+        if (this.alone > 0) this.send(toHead.aloneAck(this.alone));
         const none = Array.from({ length: this.capacity }, (_, i) => i + 1).every((a) => !this.bus.replies(a));
         this.clock = setInterval(() => this.tick(), 1000);
         // Fresh boards: the reader answers, but no slot has a number yet
@@ -255,7 +255,7 @@ class HeadSession {
     this.ui = settle(this.ui, s, this.lastScreen);
     this.lastScreen = s.s;
     if ((this.socket.bufferedAmount ?? 0) > BUSY_BYTES) return;
-    const next = this.numbering ? { svg: setupPicture(this.numbering.step, this.capacity), hot: [] } : draw(state, this.ui);
+    const next = this.numbering ? { svg: setupPicture(this.numbering.step, this.capacity, this.upper), hot: [] } : draw(state, this.ui);
     this.hot = next.hot;
     if (next.svg === this.svg) return;
     this.svg = next.svg;
@@ -324,8 +324,8 @@ export class HeadHub {
 
   async attach(code: string, socket: HeadSocket): Promise<{ message(raw: Uint8Array): void; closed(): void }> {
     this.painted = await (this.paint ??= painter());
-    const { capacity } = this.engine.stations.view(code);
-    const session = new HeadSession(code, capacity, socket, this, this.painted);
+    const { capacity, upper } = this.engine.stations.view(code);
+    const session = new HeadSession(code, capacity, upper, socket, this, this.painted);
     this.sessions.add(session);
     return { message: (raw) => session.message(raw), closed: () => session.end('closed') };
   }
@@ -339,6 +339,7 @@ export class HeadHub {
       const name = `${s.nameZh} ${s.nameEn}`;
       const list: [number, Parameters<typeof offlinePicture>[0]][] = [
         [Stored.Offline, 'offline'], [Stored.OfflineNo, 'no'], [Stored.OfflinePhone, 'phone'], [Stored.Connecting, 'connecting'], [Stored.Taken, 'taken'],
+        [Stored.Hang, 'hang'], [Stored.Claim, 'claim'], [Stored.Returned, 'returned'],
         ...Array.from({ length: s.capacity }, (_, i): [number, number] => [Stored.TakeBase + i + 1, i + 1]),
       ];
       const messages = list.flatMap(([id, kind]) => drawMessages(this.painted!(offlinePicture(kind, name)), null, id));

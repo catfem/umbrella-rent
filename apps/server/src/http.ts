@@ -230,7 +230,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
 
   app.get('/.well-known/apple-app-site-association', async (_req, reply) => {
     if (!config.IOS_APP_ID) throw new AppError('not_found', 404);
-    return reply.type('application/json').send({ applinks: { details: [{ appIDs: [config.IOS_APP_ID], components: [{ '/': '/s/*' }, { '/': '/link/*' }, { '/': '/u/*' }] }] } });
+    return reply.type('application/json').send({ applinks: { details: [{ appIDs: [config.IOS_APP_ID], components: [{ '/': '/s/*' }, { '/': '/link/*' }] }] } });
   });
   app.get('/.well-known/assetlinks.json', async () => {
     if (!config.ANDROID_CERT_SHA256) throw new AppError('not_found', 404);
