@@ -6,18 +6,20 @@ A complete umbrella-sharing system for Taipei Municipal Jianguo High School (CKG
 the software that runs them, a web page and a phone app. Tap a student card, pull an umbrella. Hang it back in any
 free slot, tap again, and you're done. The umbrellas are ordinary ones with nothing on them: every lock and every wire is on the base.
 
-![站點：一塊木板、八格插槽、一個小螢幕](docs/images/station.jpg)
+![傘架：兩層共 16 格，右邊一個小螢幕](docs/images/station.jpg)
 
-**一站大約 NT$5,200–8,800，加上 12 把傘 7,300–12,000。** 一塊木板、三捲線材印出來的插槽、一片自己設計的電路板、一個手機充電器。
-很多站一起做更便宜：10 站時每站 3,800–6,000，100 站時 2,700–3,700。[完整清單和價格](docs/BOM.md)。
+**一站兩層、16 格，大約 NT$7,100–12,700，加上 20 把傘 9,500–16,200。** 一塊木板裁成四段、印出來的插槽、一片自己設計的電路板、一個手機充電器。
+可以先裝一層（4,500–7,800），之後再往上加。很多站一起做更便宜：10 站時每站 5,800–9,000。[完整清單和價格](docs/BOM.md)。
 
-**One station costs about NT$5,200–8,800, or 7,300–12,000 with its first 12 umbrellas.** It is a wooden board, slots
-printed from three spools, one circuit board of our own and a phone charger. More stations at once cost less.
+**One station has two layers with 16 slots and costs about NT$7,100–12,700, or 9,500–16,200 with 20 umbrellas.** It is one plank cut in four, printed
+slots, one circuit board of our own and a phone charger. Start with a single layer for 4,500–7,800 and add the other later. More stations at once cost less.
 [Every part and price](docs/BOM.md).
+
+> 這是設計，還沒有實際做過，站點的圖都是電腦畫的。This is a design that hasn't been built yet. The pictures of the station are renders.
 
 | | |
 |---|---|
-| ![主機的螢幕和刷卡處](hardware/renders/head.jpg) | ![亮綠燈的那一格開鎖](docs/images/take.jpg) |
+| ![主機的螢幕和嗶卡處](hardware/renders/head.jpg) | ![亮綠燈的那一格開鎖](docs/images/take.jpg) |
 | 嗶學生證 Tap a student card | 拉走亮綠燈的那把 Pull the one with the green light |
 | ![手機 App 和網頁](docs/images/screens.jpg) | ![後台](docs/images/office.jpg) |
 | 手機也能借 Or borrow by phone | 學務處後台 Office console |

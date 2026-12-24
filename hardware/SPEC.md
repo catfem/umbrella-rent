@@ -56,7 +56,7 @@ A folding umbrella doesn't fit. Check one umbrella of every kind in a printed sl
 * **Circuit board:** `ckasa-node`, 40.4 x 31.0 x 1.6, parts to the front, USB-C up, slides down into printed grooves behind the throat.
   Its reader header stays empty. The slot must take the **head version** of the board too, so that larger orders need only one version.
 * **Light:** two upright WS2812B strips, one on each side of the mouth, 2 LEDs each at 60/m (10 wide, 33.3 long), behind windows printed 0.8
-  thick in the body's own beige. Both hang on the same data pin. An umbrella sign on the left window, the slot number (1 to 16) on the right one.
+  thick in the body's own beige. Both hang on the same data pin. Both windows show the slot's number, 1 to 16, so that it can't be read as the neighbour's.
 * **Leads:** the bus passes through openings in the side walls. A printed blank closes the one at the far end of each layer.
 * **Fixing:** two M5 x 20 button heads from inside, 28.5 left and right of the slot's middle, into tee nuts in the back of the board.
 * **Strength:** a 200 N pull on the umbrella straight out, a 200 N lift and 10 kg of leaning on the front, each with a calculated safety factor

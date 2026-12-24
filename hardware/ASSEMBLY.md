@@ -33,8 +33,8 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 
 1. **銅螺母。** 烙鐵約 240 °C，把三顆 M3 銅螺母壓進本體頂面，壓到齊平。開窗通風。
    **Inserts.** Melt three M3 inserts into the top of the body until flush, at about 240 °C, in fresh air.
-2. **燈。** 兩片燈窗從上面插進溝裡：左邊有雨傘圖案，右邊是號碼。燈條剪成 2 顆一段，焊好線，貼在窗後面。
-   **Lights.** Slide the two windows into their grooves from above, umbrella sign on the left, number on the right. Cut the
+2. **燈。** 兩片同號的燈窗從上面插進溝裡，左右各一。燈條剪成 2 顆一段，焊好線，貼在窗後面。
+   **Lights.** Slide the two windows into their grooves from above. Both carry the slot's number. Cut the
    strip into pairs, solder the wires, and stick them behind the windows.
 3. **開關。** 兩個都一樣，平放在底板上，各用兩顆小螺絲。先焊線：**撥片後面那個焊 `COM`、`NC`，鎖鉤旁邊那個焊 `COM`、`NO`**。先不要鎖緊。
    **Switches.** Two of the same kind lie on the floor, two small screws each. Solder first: **`COM` and `NC` on the one behind the lever, `COM` and `NO` on the one beside
