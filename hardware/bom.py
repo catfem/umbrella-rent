@@ -38,8 +38,8 @@ def r(zh, en, price, src, per, pack=1, unit='個', ten=None, hundred=None, bulk=
 
 
 # Grams from the slicer, see PRINTING.md
-BEIGE = {'station': 130, 'slot': 150, 'basic': 31, 'finder': 50}
-RED = {'station': 90, 'slot': 55, 'storm': 31, 'finder': 31}
+BEIGE = {'station': 123, 'slot': 128, 'basic': 31, 'finder': 19}
+RED = {'station': 102, 'slot': 55, 'storm': 31, 'finder': 31}
 
 GROUPS = [
     ('電子零件', 'Electronics', [
@@ -57,9 +57,10 @@ GROUPS = [
         r('ESP32-2432S028R 觸控螢幕板，2.8 吋', 'ESP32-2432S028R board with 2.8 in touch screen', (633, 791), find('ESP32-2432S028R'), {'station': 1}, ten=usd(7.45, 9.7), hundred=usd(7.45, 7.45),
           bulk=ali('wholesale/development-board-touch.html'), note='俗稱 CYD，整台站的螢幕和網路。The screen and the Wi-Fi of the whole station'),
         r('WS2812B 燈條 60 燈/m，1 m', 'WS2812B strip, 60 LEDs/m, 1 m', (78, 91), find('WS2812B+60%E7%87%88'), {'station': 5, 'slot': 4}, pack=60, unit='燈'),
-        r('XH 2.54 4P 雙頭線，20–30 cm', 'XH 2.54 4-pin lead, both ends, 20 to 30 cm', (2, 14), ruten(22012369470961), {'slot': 1}, unit='條', spare=True, note='每格一條，沒有要剪或要焊的線。One per slot: nothing to cut or solder'),
+        r('XH 2.54 4P 雙頭線，20–30 cm', 'XH 2.54 4-pin lead, both ends, 20 to 30 cm', (2, 14), ruten(22012369470961), {'slot': 1}, unit='條', spare=True, note='格和格之間，每格一條。Between the slots, one for each'),
         r('JST 1.25 4P 轉杜邦線，螢幕用', 'JST 1.25 4-pin to Dupont lead, for the screen', (8, 18), ruten(22630226700943), {'station': 2}, unit='條'),
-        r('杜邦線 母對母 10 cm，40 條', 'Dupont leads, 10 cm, 40 wires', (8, 20), find('DIY_LAB+2075'), {'station': 14, 'slot': 14}, pack=40, unit='條', note='讀卡、開關和燈。Reader, switches and lights'),
+        r('杜邦線 母對母 10 cm，40 條', 'Dupont leads, both ends female, 10 cm, 40', (8, 20), find('DIY_LAB+2075'), {'station': 7, 'slot': 7}, pack=40, unit='條', note='讀卡用，兩頭直接插。For the readers: plugs on at both ends'),
+        r('杜邦線 母對母 30 cm，40 條', 'Dupont leads, both ends female, 30 cm, 40', (18, 57), ruten(22322830170617), {'station': 3, 'slot': 7}, pack=40, unit='條', note='剪成兩半，焊在燈條和開關上。Cut in half and soldered to the light strips and switches'),
         r('無源蜂鳴器', 'Passive buzzer', 7, ('傑森創工', 'https://www.jmaker.com.tw/search?q=蜂鳴器'), {'station': 1}),
         r('USB-C 充電頭，標示 5 V 3 A，有 BSMI', 'USB-C charger marked 5 V 3 A, with BSMI mark', (99, 299), ruten(22114580060661), {'station': 1}),
         r('USB-C 雙頭線，2 m', 'USB-C to USB-C cable, 2 m', (43, 69), ruten(21823172177876), {'station': 1}, unit='條'),
@@ -73,10 +74,10 @@ GROUPS = [
         r('不鏽鋼扭簧，線徑 0.8、外徑 8', 'Torsion spring, 0.8 wire, 8 outside', (25, 30), ruten(22620720866876), {'slot': 1}, spare=True),
         r('M3 × 10 沉頭防盜梅花螺絲', 'M3 x 10 countersunk security Torx', (20, 24), ruten(22625923526903), {'station': 8, 'slot': 6}, pack=10, spare=True, note='上蓋和主機。Lids and head'),
         r('M3 熱熔銅螺母，長 5.7，100 顆', 'M3 heat-set inserts, 5.7 long, 100', 81, find('M3+%E7%86%B1%E7%86%94+%E9%8A%85%E8%9E%BA%E6%AF%8D'), {'station': 4, 'slot': 6}, pack=100),
-        r('M2 和 M3 小自攻螺絲，雜包', 'Small self-tapping screws, M2 and M3, assorted', (30, 60), find('M2+%E8%87%AA%E6%94%BB+%E8%9E%BA%E7%B5%B2'), {'station': 1, 'slot': 3}, pack=50),
+        r('M2 × 8 小自攻螺絲，雜包', 'Small self-tapping screws, M2 x 8, assorted', (30, 60), find('M2+%E8%87%AA%E6%94%BB+%E8%9E%BA%E7%B5%B2'), {'station': 1, 'slot': 4}, pack=50, note='鎖開關。伺服馬達的螺絲隨馬達附。For the switches. The servos bring their own'),
         r('塑膠長水盤，約 45–60 cm', 'Long plastic drip tray, about 45 to 60 cm', (52, 139), ruten(21527981753011), {'station': 2}, note='花槽底盤，放地上接水。A planter tray on the floor'),
         r('告示：A3 列印加護貝', 'Sign: one A3 print, laminated', (20, 60), ('影印店 Print shop', '../hardware/sign/sign.pdf'), {'station': 1}, unit='張'),
-        r('雙面膠和束帶', 'Double-sided tape and cable ties', (30, 60), find('%E9%9B%99%E9%9D%A2%E8%86%A0+%E6%9D%9F%E5%B8%B6'), {'station': 1}, unit='組'),
+        r('雙面膠、0.5 mm 泡棉膠、束帶', 'Double-sided tape, 0.5 mm foam tape, cable ties', (30, 60), find('%E9%9B%99%E9%9D%A2%E8%86%A0+%E6%9D%9F%E5%B8%B6'), {'station': 1}, unit='組'),
     ]),
     ('列印線材', 'Filament', [
         r('PETG 1 kg，米白', 'PETG 1 kg, light beige', (274, 344), ruten(22614401978004), BEIGE, pack=1000, unit='g', ten=(0.274, 0.344), hundred=usd(0.00296, 0.00439), bulk=ali('showroom/wholesale-petg-filament.html'), spare=True, note='插槽、主機、基本款傘扣。Slots, head, basic collars'),
@@ -88,7 +89,8 @@ GROUPS = [
         r('抗風款：27 吋十六骨', 'Storm: 27 in, 16 ribs', (199, 265), find('27%E5%90%8B+16%E9%AA%A8+%E7%9B%B4%E5%82%98'), {'storm': 1}, unit='把', ten=usd(2.15, 3.6), hundred=usd(2.08, 3.08), bulk=ali('showroom/16-ribs-umbrella.html')),
         r('定位款：同抗風款，換個顏色', 'Finder: same as storm, another colour', (199, 265), find('27%E5%90%8B+16%E9%AA%A8+%E7%9B%B4%E5%82%98'), {'finder': 1}, unit='把', ten=usd(2.15, 3.6), hundred=usd(2.08, 3.08), bulk=ali('showroom/16-ribs-umbrella.html'), note='需要 60 mm 裸露中棒。Needs 60 mm of bare shaft'),
         r('藍牙防丟器 iTag，含電池', 'iTag Bluetooth tag, battery included', (65, 70), find('iTag+%E8%97%8D%E7%89%99+%E9%98%B2%E4%B8%9F'), {'finder': 1}, note='先買一個試：位址必須固定。Try one first: its address must never change'),
-        r('NTAG213 貼紙 25 mm，10 張', 'NTAG213 stickers, 25 mm, 10', (110, 143), ruten(21916954564147), {'umbrella': 4}, pack=10, unit='張', ten=usd(0.12, 0.2), hundred=usd(0.08, 0.15), bulk=ali('showroom/sticky-nfc-tag.html'), spare=True),
+        r('NTAG213 貼紙 25 mm，60 張', 'NTAG213 stickers, 25 mm, 60', (190, 298), ruten(22533508217468), {'umbrella': 4}, pack=60, unit='張', ten=(3.2, 5.0), hundred=(3.2, 5.0), spare=True,
+          note='含邊 26 mm，沿線圈剪到 25。Sold 26 mm wide: trim the clear edge to 25'),
         r('M3 × 25 圓頭防盜梅花螺絲', 'M3 x 25 button head security Torx', (13, 20), ruten(22644063399389), {'umbrella': 4}, pack=10, spare=True),
         r('M3 螺帽，不鏽鋼', 'M3 nut, stainless', (30, 66), ruten(22322862450949), {'umbrella': 4}, pack=50),
         r('M2.5 × 14 防盜梅花螺絲', 'M2.5 x 14 security Torx', (33, 64), ruten(22445178886960), {'finder': 2}, pack=10, note='電池不能讓人徒手打開，一定要裝。Must be fitted: a coin cell may not be reachable by hand'),

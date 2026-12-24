@@ -6,14 +6,21 @@ A complete umbrella-sharing system for Taipei Municipal Jianguo High School (CKG
 the software that runs them, a web page and a phone app. Tap a student card, pull an umbrella. Push it back into any
 free slot and you're done.
 
-![資訊站、手機 App](docs/images/screens.jpg)
+![站點：一塊木板、八格插槽、一個小螢幕](docs/images/station.jpg)
 
-![3D 列印的站點，和打開蓋子的插槽](docs/images/station.jpg)
+**一站大約 NT$5,200–8,800，加上 12 把傘 7,300–12,000。** 一塊木板、兩捲線材印出來的插槽、一片自己設計的電路板、一個手機充電器。
+很多站一起做更便宜：10 站時每站 3,800–6,000，100 站時 2,700–3,700。[完整清單和價格](docs/BOM.md)。
+
+**One station costs about NT$5,200–8,800, or 7,300–12,000 with its first 12 umbrellas.** It is a wooden board, slots
+printed from two spools, one circuit board of our own and a phone charger. More stations at once cost less.
+[Every part and price](docs/BOM.md).
 
 | | |
 |---|---|
-| ![即時狀態頁](docs/images/status.jpg) | ![後台](docs/images/office.jpg) |
-| 每一站現在有幾把傘 Live status | 學務處後台 Office console |
+| ![主機的螢幕和刷卡處](hardware/renders/head.jpg) | ![亮綠燈的那一格開鎖](docs/images/take.jpg) |
+| 嗶學生證 Tap a student card | 拉走亮綠燈的那把 Pull the one with the green light |
+| ![手機 App 和網頁](docs/images/screens.jpg) | ![後台](docs/images/office.jpg) |
+| 手機也能借 Or borrow by phone | 學務處後台 Office console |
 
 ## 怎麼用 How it feels
 
@@ -38,17 +45,18 @@ free slot and you're done.
 |---|---|
 | [`apps/server`](apps/server) | 伺服器：借還規則、帳號、站點連線 |
 | [`apps/web`](apps/web) | 即時狀態頁、學生頁面、學務處後台 |
-| [`apps/kiosk`](apps/kiosk), [`apps/station`](apps/station) | 站點的螢幕，和樹莓派上控制插槽的程式。斷網照常運作 |
+| [`apps/station`](apps/station) | 一個站點的全部行為，在伺服器裡替每一站跑一份 |
 | [`apps/mobile`](apps/mobile) | iPhone 和 Android App |
-| [`firmware`](firmware/slot-node) | 每個插槽裡的小電腦 |
-| [`hardware`](hardware) | 3D 列印檔、STEP、規格、材料試算表 |
+| [`firmware`](firmware) | 主機螢幕和每格插槽的程式。斷網照樣能還傘 |
+| [`hardware`](hardware) | 3D 列印檔、電路板、告示、材料試算表 |
+| [`apps/kiosk`](apps/kiosk) | 大螢幕版的站點，用 Raspberry Pi。貴一點，不是必要的 |
 
 ## 開始 Start here
 
 | 我想… | |
 |---|---|
 | 看要花多少錢 What it costs | [docs/BOM.md](docs/BOM.md)、[BOM.xlsx](hardware/BOM.xlsx) |
-| 印出來、組起來 Print and build a station | [PRINTING.md](hardware/PRINTING.md) → [ASSEMBLY.md](hardware/ASSEMBLY.md) → [WIRING.md](docs/WIRING.md) |
+| 印出來、組起來 Print and build a station | [PRINTING.md](hardware/PRINTING.md) → [電路板 PCB](hardware/pcb/README.md) → [ASSEMBLY.md](hardware/ASSEMBLY.md) → [WIRING.md](docs/WIRING.md) |
 | 架起來 Set up the server and stations | [docs/DEPLOY.md](docs/DEPLOY.md) |
 | 做出 App Build and sign the apps | [docs/APP.md](docs/APP.md) |
 | 每天怎麼管 Run it from the office | [docs/OFFICE.zh-TW.md](docs/OFFICE.zh-TW.md) |
@@ -66,11 +74,12 @@ npm install
 npm run try
 ```
 
-打開 http://localhost:5175。要改程式的話，用 `npm run dev` 開真的伺服器和三個模擬站點：網頁在 5173，站點螢幕在 5174。
+打開 http://localhost:5175。要改程式的話，用 `npm run dev` 開真的伺服器和三個模擬站點：網頁在 5173，大螢幕版在 5174。
 Then open port 5175. To work on the code, `npm run dev` starts the real server with three simulated stations: the web
-page is on 5173, a station's screen on 5174, and `curl -X POST localhost:8090/sim/tap/04A1B2C0` taps a card.
+page is on 5173, the big-screen version on 5174, and `curl -X POST localhost:8090/sim/tap/04A1B2C0` taps a card.
 
-裝在真的機器上 On a real machine: `sudo ./install.sh server`、`sudo ./install.sh station`。
+裝在真的機器上 On a real machine: `sudo ./install.sh server`。站點不用裝：貼上一行配對碼就會連上。
+Stations need no install. They connect once you paste one pairing line.
 
 ## 跟學校系統的關係 How it fits the school
 
@@ -91,7 +100,7 @@ npm run build && npm run e2e
 
 第二個指令會開真的瀏覽器，跟模擬的站點一起跑完借、還、斷網、換傘。`npm run typecheck` 檢查型別。
 
-**還沒做過的 Not tested yet:** 這套系統還沒有在真的硬體上跑過。強度數字是電腦估算，不是實測。第一站請先放在有人看得到的地方，
+**還沒做過的 Not tested yet:** 這套系統還沒有在真的硬體上跑過，圖片是電腦算出來的，不是照片。強度數字是電腦估算，不是實測。第一站請先放在有人看得到的地方，
 照 [ASSEMBLY.md](hardware/ASSEMBLY.md) 最後的檢查做完，並請懂機械和電的人看過，再開放使用。
-Nothing here has run on real hardware yet, and the strength figures are computer estimates. Build one station, do the
+Nothing here has run on real hardware yet. The pictures are computer renders, and the strength figures are computer estimates. Build one station, do the
 checks at the end of ASSEMBLY.md, and have someone qualified look it over before students use it.

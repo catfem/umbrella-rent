@@ -2,7 +2,7 @@
 # Installs CKasa on Debian, Ubuntu or 64-bit Raspberry Pi OS.
 #
 #   sudo ./install.sh server     the school's server: status page, office console, API
-#   sudo ./install.sh station    the Raspberry Pi inside a rental station, with its screen
+#   sudo ./install.sh station    only for the big-screen station with a Raspberry Pi. The usual station needs no install
 #   sudo ./install.sh update     rebuild from this copy of the code and restart what is installed here
 #   sudo ./install.sh remove     take the programs away. Data and settings stay.
 #
@@ -290,7 +290,7 @@ TOOL
   [ -n "$GOOGLE_CLIENT_ID" ] || note "Nobody can sign in until Google sign-in is set up: run this again with the client ID and secret."
   note "Bring in the student list:  ckasa roster students.csv"
   note "Add a station:              ckasa station:add CK1 --zh 紅樓 --en 'Red House'"
-  note "Then, on that station's Raspberry Pi:  sudo ./install.sh station"
+  note "It prints one pairing line. Paste it on the station's own Wi-Fi page (docs/DEPLOY.md)"
   note "Keep a copy of $DATA_DIR/card.key somewhere safe. Without it every student card has to be linked again."
 }
 

@@ -5,8 +5,8 @@ NT$, prices seen on 2026-12-24. One station has 8 slots and 12 umbrellas.
 
 | 每站平均 Per station | 做 1 站 Building 1 | 一次 10 站 10 at once | 一次 100 站 100 at once |
 |---|---:|---:|---:|
-| 站點本身 The station itself | 5,100–8,700 | 3,800–6,000 | 2,700–3,700 |
-| **加上 12 把傘 With 12 umbrellas** | **7,700–12,500** | **5,500–8,500** | **4,100–5,700** |
+| 站點本身 The station itself | 5,200–8,800 | 3,800–6,000 | 2,700–3,700 |
+| **加上 12 把傘 With 12 umbrellas** | **7,300–12,000** | **5,300–8,300** | **4,000–5,600** |
 
 * **第一版要 19,700–26,300**，還不含傘。現在是它的四分之一到三分之一。The first design cost 19,700–26,300 without umbrellas. This one costs a quarter to a third of that.
 * 三站一起做，全校 3,300 人每人大約 NT$9，付一次。Three stations come to about NT$9 for each of 3,300 students, once.
@@ -16,10 +16,10 @@ NT$, prices seen on 2026-12-24. One station has 8 slots and 12 umbrellas.
 
 | 每站平均 Per station | 1 站 | 10 站 | 100 站 |
 |---|---:|---:|---:|
-| 電子零件 Electronics | 3,200–5,410 | 2,210–3,790 | 1,670–2,280 |
-| 五金 Hardware | 1,130–2,230 | 1,030–1,540 | 820–1,030 |
-| 列印線材 Filament | 820–1,030 | 700–880 | 260–510 |
-| 雨傘 Umbrellas | 2,600–3,780 | 1,510–2,290 | 1,310–1,910 |
+| 電子零件 Electronics | 3,220–5,490 | 2,230–3,830 | 1,680–2,300 |
+| 五金 Hardware | 1,130–2,230 | 1,030–1,550 | 830–1,030 |
+| 列印線材 Filament | 820–1,030 | 630–790 | 230–460 |
+| 雨傘 Umbrellas | 2,130–3,220 | 1,420–2,120 | 1,300–1,840 |
 
 **便宜在哪裡 What made it cheaper**
 
@@ -69,9 +69,10 @@ A printer and tools, labour, a server (any old computer will do), a domain name,
 | KW11-3Z 微動開關，直柄<br>KW11-3Z micro switch, plain lever | 8 | 9 個 | 45–243 | ~5–16 | ~4–5 | [露天](https://www.ruten.com.tw/item/22635491033873/) |
 | ESP32-2432S028R 觸控螢幕板，2.8 吋<br>ESP32-2432S028R board with 2.8 in touch screen<br><sub>俗稱 CYD，整台站的螢幕和網路。The screen and the Wi-Fi of the whole station</sub> | 1 | 1 個 | 633–791 | 308–401 | 308 | [露天](https://www.ruten.com.tw/find/?q=ESP32-2432S028R)<br>[Alibaba](https://www.alibaba.com/wholesale/development-board-touch.html) |
 | WS2812B 燈條 60 燈/m，1 m<br>WS2812B strip, 60 LEDs/m, 1 m | 37 | 1 × 60 燈 | 78–91 | ~1.3–1.4 | ~1–1.3 | [露天](https://www.ruten.com.tw/find/?q=WS2812B+60%E7%87%88) |
-| XH 2.54 4P 雙頭線，20–30 cm<br>XH 2.54 4-pin lead, both ends, 20 to 30 cm<br><sub>每格一條，沒有要剪或要焊的線。One per slot: nothing to cut or solder</sub> | 8 | 9 條 | 18–126 | ~2–8 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22012369470961/) |
+| XH 2.54 4P 雙頭線，20–30 cm<br>XH 2.54 4-pin lead, both ends, 20 to 30 cm<br><sub>格和格之間，每格一條。Between the slots, one for each</sub> | 8 | 9 條 | 18–126 | ~2–8 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22012369470961/) |
 | JST 1.25 4P 轉杜邦線，螢幕用<br>JST 1.25 4-pin to Dupont lead, for the screen | 2 | 2 條 | 16–36 | ~8–13 | ~6.4–8 | [露天](https://www.ruten.com.tw/item/22630226700943/) |
-| 杜邦線 母對母 10 cm，40 條<br>Dupont leads, 10 cm, 40 wires<br><sub>讀卡、開關和燈。Reader, switches and lights</sub> | 126 | 4 × 40 條 | 32–80 | ~0.2–0.35 | ~0.16–0.2 | [露天](https://www.ruten.com.tw/find/?q=DIY_LAB+2075) |
+| 杜邦線 母對母 10 cm，40 條<br>Dupont leads, both ends female, 10 cm, 40<br><sub>讀卡用，兩頭直接插。For the readers: plugs on at both ends</sub> | 63 | 2 × 40 條 | 16–40 | ~0.2–0.35 | ~0.16–0.2 | [露天](https://www.ruten.com.tw/find/?q=DIY_LAB+2075) |
+| 杜邦線 母對母 30 cm，40 條<br>Dupont leads, both ends female, 30 cm, 40<br><sub>剪成兩半，焊在燈條和開關上。Cut in half and soldered to the light strips and switches</sub> | 59 | 2 × 40 條 | 36–114 | ~0.45–0.94 | ~0.36–0.45 | [露天](https://www.ruten.com.tw/item/22322830170617/) |
 | 無源蜂鳴器<br>Passive buzzer | 1 | 1 個 | 7–10 | ~7–8.5 | ~5.6–7 | [傑森創工](https://www.jmaker.com.tw/search?q=蜂鳴器) |
 | USB-C 充電頭，標示 5 V 3 A，有 BSMI<br>USB-C charger marked 5 V 3 A, with BSMI mark | 1 | 1 個 | 99–299 | ~99–199 | ~79–99 | [露天](https://www.ruten.com.tw/item/22114580060661/) |
 | USB-C 雙頭線，2 m<br>USB-C to USB-C cable, 2 m | 1 | 1 條 | 43–69 | ~43–56 | ~34–43 | [露天](https://www.ruten.com.tw/item/21823172177876/) |
@@ -88,17 +89,17 @@ A printer and tools, labour, a server (any old computer will do), a domain name,
 | 不鏽鋼扭簧，線徑 0.8、外徑 8<br>Torsion spring, 0.8 wire, 8 outside | 8 | 9 個 | 225–270 | ~25–28 | ~20–25 | [露天](https://www.ruten.com.tw/item/22620720866876/) |
 | M3 × 10 沉頭防盜梅花螺絲<br>M3 x 10 countersunk security Torx<br><sub>上蓋和主機。Lids and head</sub> | 56 | 7 × 10 個 | 140–168 | ~2–2.2 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22625923526903/) |
 | M3 熱熔銅螺母，長 5.7，100 顆<br>M3 heat-set inserts, 5.7 long, 100 | 52 | 1 × 100 個 | 81–106 | ~0.81–0.94 | ~0.65–0.81 | [露天](https://www.ruten.com.tw/find/?q=M3+%E7%86%B1%E7%86%94+%E9%8A%85%E8%9E%BA%E6%AF%8D) |
-| M2 和 M3 小自攻螺絲，雜包<br>Small self-tapping screws, M2 and M3, assorted | 25 | 1 × 50 個 | 30–60 | ~0.6–0.9 | ~0.48–0.6 | [露天](https://www.ruten.com.tw/find/?q=M2+%E8%87%AA%E6%94%BB+%E8%9E%BA%E7%B5%B2) |
+| M2 × 8 小自攻螺絲，雜包<br>Small self-tapping screws, M2 x 8, assorted<br><sub>鎖開關。伺服馬達的螺絲隨馬達附。For the switches. The servos bring their own</sub> | 33 | 1 × 50 個 | 30–60 | ~0.6–0.9 | ~0.48–0.6 | [露天](https://www.ruten.com.tw/find/?q=M2+%E8%87%AA%E6%94%BB+%E8%9E%BA%E7%B5%B2) |
 | 塑膠長水盤，約 45–60 cm<br>Long plastic drip tray, about 45 to 60 cm<br><sub>花槽底盤，放地上接水。A planter tray on the floor</sub> | 2 | 2 個 | 104–278 | ~52–96 | ~42–52 | [露天](https://www.ruten.com.tw/item/21527981753011/) |
 | 告示：A3 列印加護貝<br>Sign: one A3 print, laminated | 1 | 1 張 | 20–60 | ~20–40 | ~16–20 | [影印店 Print shop](../hardware/sign/sign.pdf) |
-| 雙面膠和束帶<br>Double-sided tape and cable ties | 1 | 1 組 | 30–60 | ~30–45 | ~24–30 | [露天](https://www.ruten.com.tw/find/?q=%E9%9B%99%E9%9D%A2%E8%86%A0+%E6%9D%9F%E5%B8%B6) |
+| 雙面膠、0.5 mm 泡棉膠、束帶<br>Double-sided tape, 0.5 mm foam tape, cable ties | 1 | 1 組 | 30–60 | ~30–45 | ~24–30 | [露天](https://www.ruten.com.tw/find/?q=%E9%9B%99%E9%9D%A2%E8%86%A0+%E6%9D%9F%E5%B8%B6) |
 
 ## 列印線材 Filament
 
 | 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
 |---|---:|---:|---:|---:|---:|---|
-| PETG 1 kg，米白<br>PETG 1 kg, light beige<br><sub>插槽、主機、基本款傘扣。Slots, head, basic collars</sub> | 1,678 | 2 × 1,000 g | 548–688 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
-| PETG 1 kg，磚紅<br>PETG 1 kg, brick red<br><sub>上蓋、鎖鉤、抗風款傘扣。Lids, hooks, storm collars</sub> | 654 | 1 × 1,000 g | 274–344 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
+| PETG 1 kg，米白<br>PETG 1 kg, light beige<br><sub>插槽、主機、基本款傘扣。Slots, head, basic collars</sub> | 1,433 | 2 × 1,000 g | 548–688 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
+| PETG 1 kg，磚紅<br>PETG 1 kg, brick red<br><sub>上蓋、鎖鉤、抗風款傘扣。Lids, hooks, storm collars</sub> | 666 | 1 × 1,000 g | 274–344 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
 
 ## 雨傘 Umbrellas
 
@@ -108,7 +109,7 @@ A printer and tools, labour, a server (any old computer will do), a domain name,
 | 抗風款：27 吋十六骨<br>Storm: 27 in, 16 ribs | 2 | 2 把 | 398–530 | 89–149 | 86–127 | [露天](https://www.ruten.com.tw/find/?q=27%E5%90%8B+16%E9%AA%A8+%E7%9B%B4%E5%82%98)<br>[Alibaba](https://www.alibaba.com/showroom/16-ribs-umbrella.html) |
 | 定位款：同抗風款，換個顏色<br>Finder: same as storm, another colour<br><sub>需要 60 mm 裸露中棒。Needs 60 mm of bare shaft</sub> | 2 | 2 把 | 398–530 | 89–149 | 86–127 | [露天](https://www.ruten.com.tw/find/?q=27%E5%90%8B+16%E9%AA%A8+%E7%9B%B4%E5%82%98)<br>[Alibaba](https://www.alibaba.com/showroom/16-ribs-umbrella.html) |
 | 藍牙防丟器 iTag，含電池<br>iTag Bluetooth tag, battery included<br><sub>先買一個試：位址必須固定。Try one first: its address must never change</sub> | 2 | 2 個 | 130–140 | ~65–68 | ~52–65 | [露天](https://www.ruten.com.tw/find/?q=iTag+%E8%97%8D%E7%89%99+%E9%98%B2%E4%B8%9F) |
-| NTAG213 貼紙 25 mm，10 張<br>NTAG213 stickers, 25 mm, 10 | 48 | 6 × 10 張 | 660–858 | 5–8.3 | 3.3–6.2 | [露天](https://www.ruten.com.tw/item/21916954564147/)<br>[Alibaba](https://www.alibaba.com/showroom/sticky-nfc-tag.html) |
+| NTAG213 貼紙 25 mm，60 張<br>NTAG213 stickers, 25 mm, 60<br><sub>含邊 26 mm，沿線圈剪到 25。Sold 26 mm wide: trim the clear edge to 25</sub> | 48 | 1 × 60 張 | 190–298 | 3.2–5 | 3.2–5 | [露天](https://www.ruten.com.tw/item/22533508217468/) |
 | M3 × 25 圓頭防盜梅花螺絲<br>M3 x 25 button head security Torx | 48 | 6 × 10 個 | 78–120 | ~1.3–1.6 | ~1–1.3 | [露天](https://www.ruten.com.tw/item/22644063399389/) |
 | M3 螺帽，不鏽鋼<br>M3 nut, stainless | 48 | 1 × 50 個 | 30–66 | ~0.6–0.96 | ~0.48–0.6 | [露天](https://www.ruten.com.tw/item/22322862450949/) |
 | M2.5 × 14 防盜梅花螺絲<br>M2.5 x 14 security Torx<br><sub>電池不能讓人徒手打開，一定要裝。Must be fitted: a coin cell may not be reachable by hand</sub> | 4 | 1 × 10 個 | 33–64 | ~3.3–4.8 | ~2.6–3.3 | [露天](https://www.ruten.com.tw/item/22445178886960/) |

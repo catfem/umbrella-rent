@@ -1,7 +1,8 @@
 # 接線 Wiring
 
-全站只有 5 V，從一個普通的 USB-C 手機充電器來。插頭都是現成的，焊接只在電路板上。
-The whole station runs on 5 V from an ordinary USB-C phone charger. Every lead is ready-made. Soldering stays on the boards.
+全站只有 5 V，從一個普通的 USB-C 手機充電器來。線都插在電路板上，要焊的只剩燈條和開關那一頭。
+The whole station runs on 5 V from an ordinary USB-C phone charger. Everything plugs into the board. Only the far ends at
+the light strips and switches are soldered.
 
 ![電路板上的插座 The plugs on the board](images/wiring.jpg)
 
@@ -47,6 +48,9 @@ Read the upright plugs from the top down, and the screen's from left to right. T
 * **RC522 只能用 3.3 V。** 線插反會燒掉它：`SDA` 在最上面，靠近 USB-C 那一頭。
   **The RC522 is a 3.3 V part.** A lead put on backwards kills it: `SDA` goes at the top, on the USB-C side.
 * 讀卡的線不要超過 10 公分。Keep the reader's lead under 10 cm.
+* 燈條和開關：30 公分的杜邦線剪成兩半，剪斷的那頭焊在零件上，另一頭直接插。右邊的燈條接在左邊那條的同三個焊點上。
+  Lights and switches: cut 30 cm Dupont leads in half and solder the cut ends to the part. The right strip hangs on the same three pads as the left one.
+* 燈條有箭頭，從 `DIN` 那頭進。The strips have an arrow: go in at `DIN`.
 
 ## 匯流排 The bus
 

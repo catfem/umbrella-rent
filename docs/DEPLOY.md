@@ -104,7 +104,7 @@ Good to know:
 * **Moving it to another Wi-Fi or server**: hold the `BOOT` button on the screen board for three seconds.
 * **When the line or the server is down**, returning still works, and so does borrowing a free umbrella for a card that was used
   shortly before. The station tells the server as soon as it is back.
-* **A slot breaks?** Pull the plug, undo four screws and two plugs, fit the new one, and press *New board* on that slot in the
+* **A slot breaks?** Pull the plug, swap the slot as described in [ASSEMBLY.md](../hardware/ASSEMBLY.md), and press *New board* on that slot in the
   console. Meanwhile switch the slot off there, and the rest carries on.
 * **New programs** go in by USB cable, not over the air.
 

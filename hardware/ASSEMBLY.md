@@ -1,227 +1,126 @@
-# Assembling the station
+# 組裝 Building a station
 
-For one station with **8 slots and 24 umbrellas**. Print the parts first: [PRINTING.md](PRINTING.md).
-The same steps, animated with every part in place, are under *Build it* in the
-[3D Builds artifact](https://claude.ai/artifact/K3ZH4ym2FBMVKiUj1fA6mu) (private until its owner shares it).
+8 格插槽、一個主機、一塊木板。先印零件：[PRINTING.md](PRINTING.md)。電路板：[pcb/README.md](pcb/README.md)。每條線：[WIRING.md](../docs/WIRING.md)。
+Eight slots, one head, one wooden board. Print first, and have the circuit boards ready.
 
-## Before you start
+會動的 3D 版本和逐步動畫 The same steps in moving 3D: [3D Builds](https://claude.ai/artifact/K3ZH4ym2FBMVKiUj1fA6mu)（擁有者分享後才看得到 only once its owner shares it）
 
-* **The station must be fixed to a wall.** A 200 N pull on a handle gives about 176 Nm of tipping, and the station's own
-  weight holds back only about 33 Nm. Four wall anchors are part of the design, and it must never stand free.
-* Each slot is meant to take about **10 kg** of leaning, no more.
-* Only 12 V DC enters the station. The mains adapter stays outside the wet area and is a safety-approved one.
-* The tracker pods hold a **coin cell**, which is dangerous if swallowed. The pod is meant to stay shut with two
-  security screws. Never leave one out, and check them each term.
-* The figures here are calculated, not measured on a real station. Ask someone qualified to check the design and the
-  wall fixing before students use it.
-* Measure one umbrella: the steel shaft just under the handle (8, 10, 12 or 14 mm), and the bare length there.
-  A collar needs 45 mm, a collar with a tracker pod 60 mm.
+![完成的站點 The finished station](../docs/images/station.jpg)
 
-**Tools:** soldering iron with an insert tip, security Torx bits T8, T10 and T20, hex keys 1.5, 2.5, 3 and 4 mm, wire
-stripper, calipers, drill with an 8 mm bit for your wall, level, tape measure, saw and file for the extrusion, safety glasses.
+## 開始之前 Before you start
 
-## Bought hardware
+* **一定要鎖在牆上。** 四支螺絲咬進水泥或實心磚。輕隔間不行。請總務處確認牆面和裡面的管線再鑽孔。
+  **It must be screwed to a wall**, four screws into concrete or solid brick, never plasterboard. Ask the school's
+  maintenance office about the wall, and about pipes and cables in it, before you drill.
+* 每一格最多承受約 **10 公斤** 的倚靠。About **10 kg** of leaning per slot, no more.
+* 進站的只有 5 V。充電器插在水噴不到的插座。Only 5 V enters the station. The charger goes in a socket out of the wet.
+* 定位款裡有**鈕扣電池**，吞下去很危險。兩顆防盜螺絲都要鎖，每學期檢查。
+  The finder's pod holds a **coin cell**, dangerous if swallowed. Both security screws go in. Check them every term.
+* 數字是算出來的，還沒有實際做過。先做**一格和一個傘扣**，試過再做其他的，並請懂的人看過。
+  The figures are calculated, not measured. Make **one slot and one collar** first, and have someone qualified look it over.
 
-### Screws, nuts and small metal parts
+**工具 Tools:** 電烙鐵（含熱熔螺母頭）soldering iron with an insert tip、梅花防盜起子 T8 和 T10 security Torx、3 mm 短柄 L 型六角扳手 short 3 mm hex key、鑽頭 5.5、6.5、8 mm 和 20 mm 平翼鑽 drill bits and a 20 mm flat bit、
+槌子 hammer、水平尺 level、電表 meter、護目鏡 safety glasses。
 
-| Item | Per slot | Per collar | Per pod | Kiosk head | Frame | **Total** |
-|---|---:|---:|---:|---:|---:|---:|
-| M3 x 10 countersunk security Torx (lid) | 6 | | | | | **48** |
-| M3 x 10 button head security Torx (back covers) | | | | 8 | | **8** |
-| M3 x 10 pan head (screen clips) | | | | 4 | | **4** |
-| M3 x 12 pan head (joins the two head halves) | | | | 4 | | **4** |
-| M3 x 25 button head security Torx | | 4 | | | | **96** |
-| M3 nut | | 4 | | 4 | | **100** |
-| M3 x 12 set screw, hex socket (servo arm) | 1 | | | | | **8** |
-| M3 heat-set insert, 5.7 long, 4.6 outside (hole 4.2) | 6 | | | 12 | | **60** |
-| M2 x 8 self-tapping (servo 2, switches 4) | 6 | | | | | **48** |
-| M2.5 x 14 button head security Torx | | | 2 | | | **12** |
-| M4 x 20 button head security Torx, with washer | | | | 8 | | **8** |
-| M4 heat-set insert, 8 long, 6 outside (hole 5.6) | | | | 8 | | **8** |
-| M5 x 8 button head (corner brackets) | | | | | 32 | **32** |
-| M5 x 10 button head (wall angles to ties) | | | | | 4 | **4** |
-| M5 x 12 button head (slot to rail) | 4 | | | | | **32** |
-| M5 x 16 button head (kiosk brackets to masts) | | | | 4 | | **4** |
-| M5 washer, 10 outside | 4 | | | | | **32** |
-| M5 T-nut for slot 6 | 4 | | | 4 | 36 | **72** |
-| Steel dowel pin 5 x 40, ISO 2338 (hook pivot) | 1 | | | | | **8** |
-| Torsion spring, 0.8 wire, 8 outside, 3 coils, 90 deg, 15 mm legs | 1 | | | | | **8** + spares |
-| Wall screw M6 x 50 and 8 mm plug, to suit the wall | | | | | 4 | **4** |
+## 1. 八格插槽 Eight slots
 
-There are 24 collars and 6 pods (one per Finder umbrella). The dowel pin is the pivot, so there is no pivot bolt.
+![一格的全部零件 Everything for one slot](renders/slot-parts.jpg)
 
-### Frame
+![一格的順序 How a slot goes together](renders/slot-exploded.jpg)
 
-| Extrusion, slot 6 | Cuts |
-|---|---|
-| **2040**, 2882 mm in all | rail 800 (1), posts 841 (2), feet 200 (2) |
-| **2020**, 2340 mm in all | cross bars 800 (2), masts 280 (2), wall ties 45 (4) |
+1. **銅螺母。** 烙鐵約 240 °C，把六顆 M3 銅螺母壓進本體頂面，壓到齊平。開窗通風。
+   **Inserts.** Melt six M3 inserts into the top of the body until flush, at about 240 °C, in fresh air.
+2. **燈。** 兩片燈窗點一點透明矽利康黏好：左邊有雨傘圖案，右邊是號碼。燈條剪成 2 顆一段，焊好線，貼在窗後面。
+   **Lights.** Fix the two windows with a thin bead of clear silicone, umbrella sign on the left, number on the right. Cut the
+   strip into pairs, solder the wires, and stick them behind the windows.
+3. **開關。** 滾輪的在喉部最裡面，直柄的在鎖鉤下面。先焊線，再各用兩顆小螺絲鎖上，不要鎖太緊。
+   **Switches.** Roller at the back of the throat, plain lever under the hook. Solder first, then two small screws each, just snug.
+4. **電路板。** 零件朝前，USB-C 朝上，從上面滑進溝裡。蓋子會壓住它，不用螺絲。
+   **Circuit board.** Parts to the front, USB-C up, slides down into its grooves. The lid holds it, no screws.
+5. **讀卡板。** 平的那面朝喉部，從上面滑進喉部後面。
+   **Reader.** Flat face towards the throat, slides in from above behind it.
+6. **銷子、彈簧、鎖鉤。** 5 × 40 的銷子插到底，抹一點矽油，套上彈簧，再套鎖鉤。放手要自己彈回去。
+   **Pin, spring, hook.** Push the 5 x 40 pin to the bottom, add a drop of silicone grease, then the spring, then the hook. It must snap shut by itself.
+7. **伺服馬達。** 兩顆小螺絲鎖上，先通電讓它停在關的位置。舵臂剪成 10 mm，壓進紅色的小臂，再鎖進 M3 × 12 頂絲，留 1 mm 在上面。
+   **Servo.** Two small screws. Power it once so it rests at "closed". Cut its horn to 10 mm, press it into the red arm, and turn the M3 x 12 set screw in until 1 mm stands above.
+8. **插線**，照 [WIRING.md](../docs/WIRING.md)，再在桌上試：讀得到傘扣、兩個開關都有反應、鎖鉤開關 20 次都順。
+   **Plug it in**, then try it on the desk: it reads a collar, both switches answer, the hook opens and shuts 20 times.
 
-Also: 16 cast corner brackets for 2020 with M5 holes, 4 steel wall angles 40 x 40 x 40 x 3, and 12 end caps (6 for 2040, 6 for 2020).
+![裝好、還沒蓋蓋子 Ready for its lid](renders/slot-open.jpg)
 
-### Electronics and wiring
+## 2. 主機 The head
 
-| Item | Per slot | Kiosk head | **Total** |
-|---|---:|---:|---:|
-| ESP32-C3 SuperMini | 1 | 1 | **9** |
-| RC522 reader, 60 x 39.5 | 1 | 1 | **9** |
-| TTL to RS-485 board, automatic direction, works at 3.3 V | 1 | 1 | **9** |
-| MG90S metal-gear servo with horn | 1 | | **8** |
-| KW11-3Z micro switch, roller (SEATED) | 1 | | **8** |
-| KW11-3Z micro switch, plain lever (LOCKED) | 1 | | **8** |
-| WS2812B strip, **144 LEDs/m**, pieces of 5 LEDs | 2 | | **16 pieces, 80 LEDs** |
-| Capacitor 1000 uF 10 V, 8 x 16 | 1 | | **8** |
-| Lever connector, 3-way, WAGO 221-413 (18.8 x 8.4 x 18.6) | 4 | 4 | **36** |
-| WS2812 ring, 12 LEDs, 52 outside, 37 inside | | 1 | **1** |
-| Raspberry Pi with Touch Display 2, 7 in | | 1 | **1** |
-| Converter 1: 12 V to 5 V, 5 A, up to 60 x 50 x 20 (Pi, screen, USB adapter, kiosk controller) | | 1 | **1** |
-| Converter 2: XL4015, 12 V to 5 V, 5 A, 51 x 26 x 14 (slots only) | | 1 | **1** |
-| USB to RS-485 adapter, buzzer, NTAG 424 DNA sticker 25 mm | | 1 each | **1 each** |
-| Resistor 120 ohm (one at each end of the bus) | | | **2** |
-| 4-core cable, 0.75 mm2 power pair and twisted data pair | | | **2.5 m** |
-| 12 V 5 A adapter, inline fuse holder with 5 A fuse | | | **1 each** |
+![主機的順序 How the head goes together](renders/head-exploded.jpg)
 
-Per umbrella: 4 NTAG213 stickers of 25 mm (96 in all), and one turn of 1 mm rubber strip, 38 mm wide and about 33 mm long
-(0.8 m in all). Per Finder umbrella: one CR2032 Bluetooth beacon up to 33 x 9 mm.
+1. 四顆 M3 銅螺母壓進後殼：兩側各一、底部兩顆。Melt four M3 inserts into the back: one at each side, two at the bottom.
+2. 紅色面板朝下放。依序放入燈窗、讀卡板（平的朝下）、螢幕（玻璃朝下），再放壓框，腳上貼 0.5 mm 泡棉膠。燈條貼在壓框的燈槽上。
+   Lay the red face on its front. In go the light window, the reader with its flat side down, the screen glass down, then the clamp frame, with 0.5 mm foam tape on its feet and the light bar stuck to it.
+3. 四顆 M3 × 10 鎖住壓框。**螢幕不動就停**，再緊玻璃會裂。
+   Four M3 x 10 screws hold the frame. **Stop as soon as the screen no longer moves**: tighter cracks the glass.
+4. 電路板滑進後殼，USB-C 朝下，用一顆 M3 × 6 固定。蜂鳴器壓進底部的圓座。
+   Slide the circuit board into the back, USB-C down, and hold it with one M3 x 6. Press the buzzer into its ring at the bottom.
+5. 螢幕、讀卡、燈的線先不要插，等後殼上牆。Leave the screen, reader and light unplugged until the back is on the wall.
 
-Also: 0.14 mm2 hook-up wire, heat-shrink, cable ties, clear silicone, silicone grease, foam tape 1 and 1.5 mm, foam strip 3 mm,
-and 16 mm hose with clips or plugs for four trough drains.
+## 3. 木板 The board
 
-## 1. Build a slot (8 times)
+![木板正面的孔 Holes, seen from the front](renders/plank.jpg)
 
-![Slot, exploded](renders/slot_exploded.png)
+1. 照圖鑽孔。插槽的孔用一個印好的本體當樣板最準。Drill as drawn. A printed slot body makes the best template.
+2. 背面的 6.5 mm 孔先用 20 mm 鑽頭淺淺挖 1.5 mm，再敲進 36 顆四爪螺帽，敲到齊平。木板才貼得住牆。
+   On the back, sink a 20 mm seat 1.5 mm deep around each 6.5 mm hole, then hammer in 36 tee nuts until flush, so that the board lies flat on the wall.
+3. 兩面和切口塗護木漆，晾乾。Oil or varnish both sides and the cut ends, and let it dry.
+4. 兩個人扶著量水平，標四個孔。8 mm 鑽頭鑽牆、放壁虎，鎖四支 5 × 60。**板子下緣離地約 99 公分。**
+   Two people: hold it level and mark the four holes. Drill 8 mm, push in the plugs, and drive the four 5 x 60 screws. **Its lower edge sits about 99 cm above the floor.**
 
-1. **Lid inserts.** Melt six M3 inserts into the top of `slot_body`, flush, at about 240 C. Work in fresh air.
-2. **Pivot.** Push the 5 x 40 pin to the bottom of its socket. It must stand upright: the lid holds its top end.
-3. **Reader.** Solder its wires first (table below), then slide it down behind the throat, with the plain side tight
-   against the thin wall.
-4. **Switches.** The roller switch goes at the back of the throat (SEATED), the plain one under the hook (LOCKED). Solder their
-   wires on first (common and normally open, 60 mm for SEATED, 260 mm for LOCKED). Two M2 x 8 screws each, just snug.
-5. **Light windows.** `diffuser_icon` goes on the left, the slot's number on the right, each in a thin bead of clear silicone.
-6. **LEDs.** Cut two pieces of 5 LEDs. Solder three wires to each (60 mm left, 290 mm right), and stick them behind the windows.
-7. **Boards.** Slide in the ESP32-C3, USB-C facing up, and the RS-485 board.
-8. **Spring and hook.** A drop of silicone grease on the pin, then the spring with its short leg against the body and its long leg
-   behind the hook, then `pawl`. The hook must snap shut by itself from any position.
-9. **Servo.** Turn it to its rest position (FREE) first. Two M2 x 8 screws.
-10. **Arm.** Cut the horn to 10 mm, press it into `servo_arm`, and turn the M3 x 12 set screw in until 1 mm stands above. At FREE the arm
-    points left and 15 degrees toward the front, clear of the hook. At OPEN, **90 degrees** further, the hook must be fully open.
-11. **Lever connectors.** Stand the four in the pocket behind the reader, openings up, on foam tape beside the two drain holes.
-    Mark them 5V, GND, A and B.
-12. **Wire it** as below, then test it on the bench: a tag reads, both switches click, the hook opens and shuts 20 times by itself.
+## 4. 合起來 Putting it together
 
-![Slot without its lid](renders/slot_open.png)
+1. 主機後殼鎖在正中間，四顆 M5 × 20。Screw the head's back to the middle with four M5 x 20.
+2. 插槽由左到右 1–4、5–8。**先抽出讀卡板**，它擋住左邊一顆螺絲。一格四顆 M5 × 20，從裡面往後鎖，再把讀卡板放回去。
+   Slots 1–4 on the left, 5–8 on the right. **Take the reader out first**: it covers a screw on the left. Four M5 x 20 each, from inside, then the reader goes back in.
+3. 每一格用一條 XH 線接到隔壁：主機 → 4 → 3 → 2 → 1，主機 → 5 → 6 → 7 → 8。
+   One XH lead from each slot to its neighbour, starting at the head and going both ways.
+4. USB-C 線從主機下面插進來，用束帶綁在柱子上，再留一個往下垂的彎，水才不會順著流進去。
+   The USB-C cable comes up into the head. Tie it to the post, and leave a loop hanging down so that water drips off.
+5. 插上螢幕、讀卡板和燈的線，把紅色面板從上面掛到後殼上，用四顆 M3 × 10 防盜螺絲鎖上：兩側各一、底部兩顆。
+   Plug in the screen, reader and light. Hang the red face over the top of the back and close it with four M3 x 10 security screws, one at each side and two underneath.
+6. 照 [WIRING.md](../docs/WIRING.md) 最後的檢查做一次，再通電，照 [DEPLOY.md](../docs/DEPLOY.md) 編號。
+   Do the checks at the end of WIRING.md, switch on, and number the slots as in DEPLOY.md.
+7. 蓋上蓋子，每格六顆 M3 × 10。**一顆都不能少**：蓋子也撐著銷子的上端。
+   Lids on, six M3 x 10 each. **Every one of them**: the lid also holds the top of the pin.
+8. 貼告示（[sign.pdf](sign/sign.pdf)，A3，剪成兩條），下緣離蓋子約 4 mm，剛好蓋住牆面螺絲。地上放兩個水盤。
+   Stick up the sign (one A3 page, two strips), about 4 mm above the lids so that it hides the wall screws. Put the two trays on the floor.
 
-### Slot wiring
+![主機和告示 The head and the sign](renders/head.jpg)
 
-| ESP32-C3 pin | Goes to |
-|---|---|
-| 0 | SEATED switch, other side to GND |
-| 1 | LOCKED switch, other side to GND |
-| 3 | through a 330 ohm resistor to data in of **both** LED strips, side by side |
-| 4 / 5 / 6 / 7 | reader SCK / MISO / MOSI / SDA |
-| 10 | servo signal (orange) |
-| 20 / 21 | RS-485 board receive output / transmit input |
-| 3V3 | reader 3.3V **and RST**, RS-485 board VCC |
-| 5V, GND | the 5V and GND lever connectors, with the servo and LED power |
+## 5. 傘扣，每把傘一個 A collar on every umbrella
 
-* The reader and the RS-485 board run from **3.3 V, never 5 V**: the ESP32-C3's pins only take 3.3 V.
-* One 1N4007 diode goes into the 5V wire of the LED strips, stripe towards the strips. It lowers them to about 4.3 V, so that they
-  understand the 3.3 V signal reliably. The kiosk's LED ring gets the same diode and resistor.
-* The 1000 uF capacitor goes across the servo's red and brown wires. Mind its polarity.
-* Pins 2, 8 and 9 stay empty. The reader's IRQ stays empty.
-* Wires from the right side run through the tunnel along the outer wall and behind the reader. Tape them flat, so that the hook
-  can't catch them. Keep the reader's wires under 100 mm.
+![傘扣 Collar](renders/collar.jpg)
 
-![The latch holding a collar, cut open](renders/slot_section_latch.png)
+1. 握把下的中棒擦乾淨，矽膠片繞一圈。Clean the shaft under the handle and wrap one turn of silicone round it.
+2. 四面各塞一張 NTAG213 貼紙，太大就沿線圈外緣剪到 25 mm。**先用手機全部讀一次再合起來。**
+   One NTAG213 sticker behind each of the four faces, trimmed to 25 mm if needed: cut the clear edge, not the coil. **Read all four with a phone before you close it.**
+3. 放四顆螺帽，鎖四顆 M3 × 25，兩邊輪流鎖，鎖到用手轉不動。中間留一點縫是對的。
+   Four nuts, four M3 x 25, tightened in turn until the collar can't be twisted by hand. A small gap between the halves is right.
+4. **定位款**再加電池盒：兩顆 M2.5 × 14 一定要鎖。The **finder** also gets its pod, with both M2.5 x 14 screws.
 
-## 2. Put a collar on each umbrella (24 times)
+![定位款的傘扣和電池盒 Finder collar with its pod](renders/collar-finder.jpg)
 
-![Collar, exploded](renders/collar_exploded.png)
+中棒 8、12、14 mm 的傘，印對應的 `collar_half_shaft…`。For shafts of 8, 12 or 14 mm, print that size.
 
-1. Clean the bare shaft just under the handle with alcohol, and wrap one turn of rubber around it.
-2. Slide one NTAG213 sticker into the pocket behind each of the four faces, from the split. **Read all four with a phone
-   before you close the collar.**
-3. Drop two M3 nuts into each half, then close it with four **M3 x 25** security screws, two from each side. Tighten them in turn until the
-   collar can't turn on the shaft by hand. A small gap between the halves is right.
-4. **Finder umbrellas only:** put the beacon in `pod_tray`, close `pod_cap` directly under the collar, and fit both M2.5 x 14 security screws.
+## 6. 開放之前 Before anyone uses it
 
-![Collar with tracker pod](renders/collar_with_pod.png)
+- [ ] 每一格推進去都會「喀」，拔掉電源也一樣。Every slot clicks and holds, with the power off too.
+- [ ] **每一格用行李秤直直拉 20 公斤。** 裂了、鬆了就換掉。**Pull every slot straight out with 20 kg** on a luggage scale. Replace whatever cracks or shifts.
+- [ ] 主機也往外拉 20 公斤一次。Pull the head outwards once with 20 kg too.
+- [ ] 每一格借、還各兩次。Borrow and return twice in every slot.
+- [ ] 傘扣轉四個方向都讀得到。A collar reads in all four rotations.
+- [ ] 一手用力按螢幕，沒有東西會動。Press the screen hard with one hand. Nothing moves.
+- [ ] **先拔電源**，蓋子上倒一杯水，打開看，電路那側要是乾的。**Unplug it**, pour a cup of water over the lids, then open them. The electronics side must be dry.
+- [ ] 蓋子、傘扣、電池盒、主機的螺絲都在。Every screw is in: lids, collars, pods, head.
 
-## 3. Build the kiosk head
+## 換一格 Swapping a slot
 
-![Kiosk head from behind, without its covers](renders/kiosk_inside.png)
-
-1. Melt in 12 M3 and 8 M4 inserts, from behind.
-2. Fix the LED ring with foam tape, LEDs to the face. Slide the card reader in behind it from the right, plain side to the face, with a strip
-   of 1.5 mm foam tape on the ring to hold its far end. Glue the NTAG 424 sticker in its pocket on the right.
-3. Lay the screen face down in `kiosk_upper`, with the Pi on its back. Put 3 mm foam under the four `screen_clip`s and turn their
-   M3 x 10 screws only until the foam squeezes.
-4. Join the halves with four M3 x 12 screws and nuts, from inside.
-5. Set **both converters to 5.1 V** before you connect anything to them. Then fix them, the RS-485 board and the ESP32-C3 to the lower cover with
-   foam tape, clear of the air slots. The four lever connectors stand on the bottom wall, two on each side of the cable hole.
-6. Wire it:
-   * 12 V comes in through the 5 A fuse, then splits in two lever connectors (12 V and GND) to both converters. That joins their grounds.
-   * **Converter 1** feeds the Pi with its screen, the USB adapter (through the Pi) and the kiosk's controller.
-   * **Converter 2** feeds **only the slots' 5V**, so that a stalled servo can't pull down the Pi's supply.
-   * The controller is wired like a slot's: reader on 4 to 7, RS-485 board on 20 and 21. The LED ring is on 3, the buzzer on 10.
-   * The other two lever connectors are A and B. Each joins the USB adapter, the RS-485 board and the bus cable.
-   * Put one 120 ohm resistor across A and B at the USB adapter's terminals, unless the adapter has its own.
-7. Close the back with eight M3 x 10 security screws. Screw on the two `kiosk_bracket`s with four M4 x 20 screws and washers each.
-
-![Kiosk head](renders/kiosk_head.png)
-
-## 4. Build the frame and fix it to the wall
-
-Get a second pair of hands: nothing holds the frame up until it is on the wall.
-
-1. Cut the extrusion and file the ends. Every corner bracket takes two M5 x 8 screws and two T-nuts.
-2. Join the two feet with the two 800 mm cross bars (4 brackets).
-3. Stand a post on each foot (2 brackets) and check it with a level.
-4. Slide 16 T-nuts into each of the rail's two front slots, then fix the rail on the posts (2 brackets).
-5. Fit the two masts on the rail (4 brackets), and the four 45 mm wall ties: two behind the rail, two behind the masts (4 brackets).
-6. Fix a steel angle to each tie with an M5 x 10 screw and T-nut. The wall is 45 mm behind the back of the rail.
-7. **Anchor all four angles to the wall** with M6 x 50 screws and plugs that suit it. Ask the facilities staff which, and check for cables and pipes
-   before you drill. Do this before anything heavy goes on. Push the end caps on.
-
-## 5. Put it together
-
-1. **Slots.** Number 1 at the left, 2 mm between slots. Four M5 x 12 screws with washers each, from inside, with the lid off.
-2. **Bus cable.** One line from the kiosk head, down the left mast, along the back of the rail, in through `cable_inlet` on slot 1, then from slot to slot
-   with 180 mm pieces to slot 8. In every slot, each of the four cores goes in and out through its own lever connector, and the slot's own wire
-   takes the third place.
-3. In **slot 8**, put the second 120 ohm resistor in the free places of A and B. There are two resistors on the whole bus, one at each end.
-4. Tie the cable inside the inlet so that it can't be pulled out. Close slot 8's outer window with `cable_plug`.
-5. **Kiosk head.** Two people: two M5 x 16 screws and T-nuts in each bracket. The middle of the screen is then 1270 mm above the floor.
-   Bring the 12 V cable and the bus cable up through the hole at the bottom.
-6. **Number the slots.** With the lids still off, switch on and run this on the Raspberry Pi:
-
-   ```bash
-   ckasa-station setup
-   ```
-
-   Every slot blinks. Press the SEATED switch at the back of each throat, **from left to right**.
-7. **Lids.** Six M3 x 10 security screws each, by hand. The lid also holds the top of the pivot pin, so a slot is only strong with
-   every screw in.
-8. **Troughs.** Start at the right, since each lip covers the next segment's edge, with a bead of silicone under each lip. Put a hose on the drains you use and
-   plugs on the others. The grilles lift out for cleaning.
-
-## 6. Test before students use it
-
-- [ ] Push an umbrella into every slot until it clicks. It must hold with the power off, too.
-- [ ] **Pull every locked umbrella straight out with 200 N** (a 20 kg luggage scale). Replace anything that cracks or shifts.
-- [ ] Borrow and return in every slot, twice. The hook must open fully, and the umbrella must come out without catching.
-- [ ] Push a collar in at each of its four rotations. Every one must read.
-- [ ] Lean on the screen with one hand. Nothing may move.
-- [ ] Pour a cup of water over the lids and into the trough. The electronics bays must stay dry, and the trough must drain.
-- [ ] All lid, collar, pod and cover screws are in.
-
-## Swapping a slot
-
-Switch off the station. Open the lid, open the lever connectors, pull out the cable ends, and undo the four M5 screws. Fit the new slot, put the
-cable ends back, switch on, and run this with the slot's number, then press its SEATED switch:
-
-```bash
-ckasa-station setup --only 3
-```
-
-No wire is cut. The slots after it are off until the new one is in, since the cable runs through each slot.
+拔掉充電器，打開蓋子，拔兩個插頭，抽出讀卡板，鬆四顆 M5。裝上新的，插回去，通電，在後台的站點頁按「換了新板子」，再按一下喉部最裡面的開關。
+沒有線要剪。
+Unplug the charger, take the lid off, pull the two plugs, slide the reader out and undo four M5 screws. Fit the new one, plug it in, switch on, press
+"New board" on the station's page in the console, then press the switch at the back of its throat. Nothing is cut.
