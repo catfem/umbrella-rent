@@ -346,9 +346,10 @@ def pour(board, nets):
         board.Add(z)
 
 
-def text(board, s, x, y, size=0.8, layer=pcbnew.F_SilkS, rot=0, bold=False, just=0):
+def text(board, s, x, y, size=0.8, layer=pcbnew.F_SilkS, rot=0, bold=False, just=0, width=1.0):
+    """Factories print letters down to 0.8 mm high. Where that is too long, they can be narrower: `width` below 1."""
     t = pcbnew.PCB_TEXT(board)
-    t.SetText(s); t.SetPosition(P(x, y)); t.SetLayer(layer); t.SetTextSize(P(size, size)); t.SetTextThickness(mm(size * (0.2 if bold else 0.15)))
+    t.SetText(s); t.SetPosition(P(x, y)); t.SetLayer(layer); t.SetTextSize(P(size * width, size)); t.SetTextThickness(mm(size * (0.2 if bold else 0.15)))
     t.SetTextAngleDegrees(rot)
     t.SetHorizJustify({-1: pcbnew.GR_TEXT_H_ALIGN_LEFT, 0: pcbnew.GR_TEXT_H_ALIGN_CENTER, 1: pcbnew.GR_TEXT_H_ALIGN_RIGHT}[just])
     if layer == pcbnew.B_SilkS: t.SetMirrored(True)
@@ -425,22 +426,22 @@ def main():
 
 def silk(board):
     f, b = pcbnew.F_SilkS, pcbnew.B_SilkS
-    for s, y in (('SERVO', 4.3), ('LIGHT', 12.1), ('SEAT', 18.6), ('LOCK', 23.9)): text(board, s, 30.65, y, 0.8, f, 90)
-    for s, x, y in (('U2', 9.3, 10.5), ('U3', 9.3, 18.0), ('Q1', 18.4, 14.2), ('Q2', 11.8, 20.6), ('R1', 18.4, 17.0), ('R2', 18.2, 11.4),
-                    ('R3', 18.4, 19.3), ('R4', 18.4, 4.6), ('R5', 18.4, 6.9), ('R6', 36.4, 19.6), ('R7', 17.6, 25.2), ('R8', 11.0, 24.8),
-                    ('R9', 21.3, 27.6), ('C2', 18.4, 9.2), ('C3', 18.4, 21.6), ('R10', 22.3, 26.1), ('R11', 27.9, 29.6)):
+    for s, y in (('SERVO', 4.3), ('LIGHT', 12.1), ('SEAT', 18.2), ('LOCK', 21.5)): text(board, s, 30.65, y, 0.8, f, 90, width=0.9)
+    for s, x, y in (('U2', 9.3, 10.5), ('U3', 9.3, 18.0), ('Q2', 11.8, 20.6), ('R6', 36.4, 19.6), ('R7', 17.6, 25.2), ('R8', 11.0, 24.8), ('R9', 21.3, 27.6), ('R10', 22.3, 26.1), ('R11', 27.9, 29.6)):
         text(board, s, x, y, 0.8, f)
+    # Between the parts under the ESP32 and its right-hand row of pins
+    for s, y in (('R4', 4.6), ('R5', 6.9), ('C2', 9.2), ('R2', 11.4), ('Q1', 14.2), ('R1', 17.0), ('R3', 19.3), ('C3', 21.6)): text(board, s, 18.05, y, 0.8, f, width=0.8)
     text(board, 'D1', 34.9, 12.95, 0.8, f); text(board, 'F1', 34.9, 17.75, 0.8, f)
-    # The back has room, and is what you look at while soldering. Mirrored, so x runs the other way.
-    text(board, 'CKasa node  v2.0', 16.5, 9.2, 1.4, b, 0, True)
-    text(board, 'slot / head', 16.5, 11.3, 1.0, b)
-    text(board, 'catfem/umbrella-rent', 16.5, 13.2, 0.8, b)
-    for i, s in enumerate(('SDA', 'SCK', 'MOSI', 'MISO', 'IRQ', 'GND', 'RST', '3V3')): text(board, s, 2.85, 1.75 + 2.54 * i, 0.8, b, 0, False, -1)
-    for s, y in (('GND', 1.75), ('5V', 4.29), ('SIG', 6.83), ('5V', 9.55), ('DIN', 12.09), ('GND', 14.63), ('SEAT', 17.35), ('GND', 19.89), ('LOCK', 22.6), ('GND', 25.14)):
-        text(board, s, 30.0, y, 0.8, b, 0, False, -1)
+    # The back is what you look at while soldering. Its text is mirrored: with just=1 it still runs to the right as seen from the front.
+    text(board, 'CKasa node', 12.1, 8.6, 1.1, b, 0, True)
+    text(board, 'v2.0  slot / head', 12.1, 10.5, 0.8, b, width=0.85)
+    text(board, 'catfem/', 12.1, 12.4, 0.8, b)
+    text(board, 'umbrella-rent', 12.1, 13.7, 0.8, b)
+    for s, y in (('GND', 1.75), ('5V', 4.29), ('SIG', 6.83), ('5V', 9.55), ('DIN', 12.09), ('GND', 14.63), ('SEAT', 17.35), ('GND', 19.89), ('LOCK', 22.6), ('GND', 26.1)):
+        text(board, s, 29.9, y, 0.8, b, 0, False, 1, 0.85)
     for y0 in (2.95, 15.65):
-        for i, s in enumerate(('5V', 'GND', 'A', 'B')): text(board, s, 26.0, y0 + 2.5 * i, 0.8, b, 0, False, -1)
-    for i, s in enumerate(('5V', 'GND', 'TX', 'RX')): text(board, s, 4.2 + 2.54 * i, 27.2, 0.8, b)
+        for i, s in enumerate(('5V', 'GND', 'A', 'B')): text(board, s, 25.75, y0 + 2.5 * i, 0.8, b, 0, False, 1, 0.72)
+    for i, s in enumerate(('5V', 'GND', 'TX', 'RX')): text(board, s, 4.2 + 2.54 * i, 27.1, 0.8, b)
 
 
 if __name__ == '__main__':
