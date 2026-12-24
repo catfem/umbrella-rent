@@ -27,9 +27,9 @@ NT$, prices seen on 2026-12-24. One station has 8 slots and 12 umbrellas.
 |---|---|---|
 | Raspberry Pi、7 吋螢幕、記憶卡 | 一片現成的 2.8 吋觸控板 one ready-made touch board | 6,400–8,000 → 630–790 |
 | 每格四片模組、四個快速接頭、剪線焊線 four modules and four connectors a slot | 一片電路板，現成的插頭線 one circuit board, ready-made leads | 一格約省 150–200，也少很多工 |
-| 鋁擠型機架和水槽 aluminium frame and trough | 一塊木板、兩個現成水盤 one board, two bought trays | 2,150–3,400 → 約 500–900 |
+| 鋁擠型機架和水槽 aluminium frame and trough | 一塊木板、兩個現成水盤 one board, two bought trays | 2,150–3,400 → 300–680 |
 | 12 V 變壓器和兩個降壓模組 12 V supply and two converters | 手機充電器 a phone charger | 1,750–2,400 → 140–370 |
-| 七種顏色的線材 seven colours of filament | 兩種 two | 5,450–6,800 → 約 550–1,400 |
+| 七種顏色的線材 seven colours of filament | 兩種 two | 5,450–6,800 → 820–1,030 |
 
 ## 還能更省 Cheaper still
 

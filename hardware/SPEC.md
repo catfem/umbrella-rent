@@ -116,7 +116,7 @@ end resistors. Slots are addresses 1-30, the head's own reader is 31, 0 is "not 
 ## 7. Printing
 
 * Must fit a 220 x 220 x 250 bed. PETG (ASA outdoors), 0.4 nozzle, 0.2 layers, **no supports**.
-* Two spools only: light beige `#DDD6C6` and brick red `#A63D2F`.
+* Two colours only: light beige `#DDD6C6` (two 1 kg spools) and brick red `#A63D2F` (one).
 * M3 heat-set inserts: 4.2 hole, 5.7 long.
 
 ## 8. Files this produces

@@ -8,11 +8,11 @@ free slot and you're done.
 
 ![站點：一塊木板、八格插槽、一個小螢幕](docs/images/station.jpg)
 
-**一站大約 NT$5,200–8,800，加上 12 把傘 7,300–12,000。** 一塊木板、兩捲線材印出來的插槽、一片自己設計的電路板、一個手機充電器。
+**一站大約 NT$5,200–8,800，加上 12 把傘 7,300–12,000。** 一塊木板、三捲線材印出來的插槽、一片自己設計的電路板、一個手機充電器。
 很多站一起做更便宜：10 站時每站 3,800–6,000，100 站時 2,700–3,700。[完整清單和價格](docs/BOM.md)。
 
 **One station costs about NT$5,200–8,800, or 7,300–12,000 with its first 12 umbrellas.** It is a wooden board, slots
-printed from two spools, one circuit board of our own and a phone charger. More stations at once cost less.
+printed from three spools, one circuit board of our own and a phone charger. More stations at once cost less.
 [Every part and price](docs/BOM.md).
 
 | | |

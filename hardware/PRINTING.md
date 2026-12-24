@@ -1,7 +1,7 @@
 # 列印 Printing
 
-一站 = 8 格插槽、一個主機、12 個傘扣。**只要兩種顏色、兩捲 PETG。** 全部不用支撐。
-One station: 8 slots, the head and 12 collars. **Two colours, two spools of PETG**, and no supports anywhere.
+一站 = 8 格插槽、一個主機、12 個傘扣。**只要兩種顏色、三捲 1 kg 的 PETG**：米白兩捲、磚紅一捲。 全部不用支撐。
+One station: 8 slots, the head and 12 collars. **Two colours, three 1 kg spools of PETG**: two beige, one red. No supports anywhere.
 
 ![全部的列印零件 Every printed part](renders/printed.jpg)
 

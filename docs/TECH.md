@@ -57,7 +57,7 @@ The first design's station cost three to four times as much. What changed, and w
   hundred arrive with their parts already soldered on, for NT$31–70 each.
 * **Bought parts where they beat printed ones:** a wooden board instead of an aluminium frame, planter trays instead of a printed
   trough, a phone charger instead of a 12 V supply. Printing is kept for what no shop sells: the slots, the head, the collars.
-* **Two spools of filament** instead of seven.
+* **Two colours of filament, three spools**, instead of seven colours.
 * **Not cut:** steel pivot pins, metal servo gears, security screws, a fuse on every board, a certified charger, and the
   wall fixing. Those are what keep it standing and safe.
 
