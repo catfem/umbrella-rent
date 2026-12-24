@@ -383,3 +383,11 @@ export function setupPicture(step: SetupStep, capacity: number): string {
     + txt(160, 182, zh, 22, { b: true, a: 'middle', f: C.white }) + txt(160, 206, en, 15, { a: 'middle', f: '#d8f5e6' })
     + txt(160, 230, '從最左邊開始 Start from the left', 12, { a: 'middle', f: '#9fbfc2' }) + '</svg>';
 }
+
+/** Built into the head: how to join its own Wi-Fi. The head itself adds the code, the name and the password. */
+export function firstPicture(): string {
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Noto Sans TC">${rect(0, 0, W, H, C.white)}${rect(0, 0, W, 28, C.deep)}`
+    + txt(9, 20, '設定這個雨傘站 Set up this station', 15, { b: true, f: C.white }) + txt(14, 50, '1. 手機掃描，連上這個 Wi-Fi', 15, { b: true })
+    + txt(164, 76, 'Scan with your phone', 12.5, { f: C.soft }) + txt(164, 92, 'to join this Wi-Fi', 12.5, { f: C.soft }) + txt(164, 116, '名稱 Name', 12, { f: C.soft }) + txt(164, 166, '密碼 Password', 12, { f: C.soft })
+    + txt(14, 212, '2. 在跳出的頁面填學校 Wi-Fi 和連線碼', 15, { b: true }) + txt(14, 230, 'Fill in the page that opens', 12.5, { f: C.soft }) + '</svg>';
+}

@@ -11,7 +11,7 @@ let ready: Promise<Uint8Array[]> | null = null;
 /** Next to the built server, or in the source tree. */
 function load(): Promise<Uint8Array[]> {
   ready ??= (async () => {
-    const dir = [join(here, 'assets'), join(here, '../../assets')].find((d) => existsSync(join(d, 'NotoSansTC-500.ttf')));
+    const dir = [process.env.HEAD_ASSETS ?? '', join(here, 'assets'), join(here, '../../assets')].find((d) => existsSync(join(d, 'NotoSansTC-500.ttf')));
     if (!dir) throw new Error('the fonts for the station screens are missing: run "npm run build" again');
     const wasm = [join(dir, 'resvg.wasm')].find(existsSync) ?? createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm');
     await initWasm(readFileSync(wasm));

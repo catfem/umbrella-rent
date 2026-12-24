@@ -126,9 +126,12 @@ class Core {
 
   void touch(int x, int y) {
     if (!synced_) return;
+    beep(bus::B_TAP);
     const uint8_t m[] = {F_TOUCH, static_cast<uint8_t>(x >> 8), static_cast<uint8_t>(x), static_cast<uint8_t>(y >> 8), static_cast<uint8_t>(y)};
     hal_.ws(m, sizeof m);
   }
+
+  void picture(const uint8_t* p, size_t n) { draw(p, n); }
 
   /// Ask one node, act on the answer. Call it as often as possible.
   void loop() {
