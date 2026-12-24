@@ -45,10 +45,11 @@ Between slots: ready-made XH 4-pin leads of 20 cm, seven in each layer. With one
 |---|---|
 | 伺服馬達 Servo | `SERVO`，棕線在最上面 brown wire at the top |
 | 兩邊的燈，各 2 顆 Two LEDs on each side | `LIGHT`，兩條並接 both strips on the same three wires |
-| 喉部最裡面的開關 The switch at the back of the throat | `SEAT` |
-| 鎖鉤尾巴的開關 The switch at the hook's tail | `LOCK` |
+| 喉部撥片後面的開關，接 **`COM` 和 `NC`** The switch behind the lever in the throat, on **`COM` and `NC`** | `SEAT` |
+| 鎖鉤旁邊的開關，接 **`COM` 和 `NO`** The switch beside the hook, on **`COM` and `NO`** | `LOCK` |
 
-* 開關用 `COM` 和 `NO`，兩條線不分方向。Use `COM` and `NO`. Either way round.
+* 兩個開關接的腳不一樣：格子空著時撥片壓住 `SEAT`，掛上傘就放開；鎖鉤關好時壓住 `LOCK`。兩條線不分方向。
+  The two switches use different legs. The lever holds `SEAT` down while the slot is empty and lets go when an umbrella hangs there. The shut hook holds `LOCK` down. The two wires of a switch may go either way round.
 * 插槽裡沒有讀卡機，8 針那排空著就好。There is no reader in a slot. The row of eight stays empty.
 * 燈條和開關：30 公分的杜邦線剪成兩半，剪斷的那頭焊在零件上，另一頭直接插。右邊的燈條接在左邊那條的同三個焊點上。
   Lights and switches: cut 30 cm Dupont leads in half and solder the cut ends to the part. The right strip hangs on the same three pads as the left one.

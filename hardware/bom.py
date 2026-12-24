@@ -69,8 +69,8 @@ GROUPS = [
     ('五金', 'Hardware', [
         r('木板 244 × 14 × 1.8 cm', 'Pine plank, 244 x 14 x 1.8 cm', (430, 560), ruten(22131261027692), {'station': 101, 'upper': 129}, pack=244, unit='cm', ten=(1.77, 2.3), note='裁成 64、64、65、36.5 cm 四段。價格依賣家的尺寸表按面積估。Cut into 64, 64, 65 and 36.5 cm. Price worked out by area from the shop’s range of sizes'),
         r('牆面螺絲 5 × 60 和 8 mm 尼龍壁虎', 'Wall screws 5 x 60 with 8 mm nylon plugs', (36, 108), ruten(22321779188224), {'station': 7, 'upper': 6}, pack=10, unit='組', note='依牆面材質，請總務處確認。Ask the school’s maintenance office'),
-        r('M5 四爪螺帽', 'M5 pronged tee nut', (22, 100), ruten(22622779946804), {'station': 4, 'slot': 3}, pack=20, spare=True, note='一包數量下單前確認。Check how many are in a pack'),
-        r('M5 × 20 圓頭內六角，不鏽鋼', 'M5 x 20 button head, stainless', (28, 61), ruten(21916032010500), {'station': 4, 'slot': 3}, pack=20, spare=True),
+        r('M5 四爪螺帽', 'M5 pronged tee nut', (22, 100), ruten(22622779946804), {'station': 4, 'slot': 2}, pack=20, spare=True, note='一包數量下單前確認。Check how many are in a pack'),
+        r('M5 × 20 圓頭內六角，不鏽鋼', 'M5 x 20 button head, stainless', (28, 61), ruten(21916032010500), {'station': 4, 'slot': 2}, pack=20, spare=True),
         r('不鏽鋼圓柱銷 5 × 35', 'Steel dowel pin 5 x 35', (4, 20), ruten(21948933149171), {'slot': 2}),
         r('不鏽鋼扭簧，線徑 0.8、外徑 8、4 圈', 'Torsion spring, 0.8 wire, 8 outside, 4 coils', (13, 30), find('%E6%89%AD%E5%8A%9B%E5%BD%88%E7%B0%A7+0.8'), {'slot': 2}, spare=True),
         r('M3 × 10 沉頭防盜梅花螺絲', 'M3 x 10 countersunk security Torx', (20, 24), ruten(22625923526903), {'station': 8, 'slot': 3}, pack=10, spare=True, note='上蓋和主機。Lids and head'),

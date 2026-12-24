@@ -95,7 +95,7 @@ on a computer, and a USB cable that carries data.
    upper layer: 16 and 8, or 8 and 0 with one layer. The line is shown once. Copy all of it.
 3. **Switch the station on.** The screen asks you to touch the tips of four arrows, then shows its own Wi-Fi and a password. Join it with
    a phone. A page opens by itself: pick the school's Wi-Fi and paste the line.
-4. **Number the slots**: office console → Stations → the station → Number the slots. Every slot blinks. Press the switch at the back of each
+4. **Number the slots**: office console → Stations → the station → Number the slots. Every slot blinks. Push in the lever at the back of each
    throat, first the upper layer, then the lower one, both from left to right. The screen counts along.
 
 Good to know:

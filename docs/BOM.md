@@ -5,11 +5,11 @@ NT$, prices seen on 2026-12-24. One station has two layers, 16 slots in all, and
 
 | 每站平均 Per station | 做 1 站 Building 1 | 一次 10 站 10 at once | 一次 100 站 100 at once |
 |---|---:|---:|---:|
-| 站點本身 The station itself | 7,200–12,900 | 5,800–9,100 | 4,100–5,700 |
-| **加上 20 把傘 With 20 umbrellas** | **9,600–16,400** | **7,400–11,500** | **5,600–7,800** |
-| 只裝一層，8 格 One layer, 8 slots | 4,500–7,800 | 3,300–5,000 | 2,400–3,200 |
+| 站點本身 The station itself | 7,100–12,700 | 5,800–9,000 | 4,100–5,600 |
+| **加上 20 把傘 With 20 umbrellas** | **9,500–16,200** | **7,300–11,400** | **5,500–7,700** |
+| 只裝一層，8 格 One layer, 8 slots | 4,500–7,800 | 3,200–5,000 | 2,300–3,200 |
 
-* **每一格 NT$450–810**，上一版（一層、傘上有傘扣）是 650–1,100。That is per slot. The last version, one layer with collars, came to 650–1,100.
+* **每一格 NT$450–800**，上一版（一層、傘上有傘扣）是 650–1,100。That is per slot. The last version, one layer with collars, came to 650–1,100.
 * 三站一起做，全校 3,300 人每人大約 NT$12，付一次。Three stations come to about NT$12 for each of 3,300 students, once.
 * 先裝一層也可以，之後再往上加。One layer is enough to start with. The second goes on later.
 * 100 站是很多學校一起訂的價錢。A hundred stations means many schools ordering together.
@@ -19,7 +19,7 @@ NT$, prices seen on 2026-12-24. One station has two layers, 16 slots in all, and
 | 每站平均 Per station | 1 站 | 10 站 | 100 站 |
 |---|---:|---:|---:|
 | 電子零件 Electronics | 4,590–7,650 | 3,450–5,320 | 2,530–3,520 |
-| 五金 Hardware | 1,770–4,220 | 1,640–2,870 | 1,310–1,660 |
+| 五金 Hardware | 1,720–4,060 | 1,600–2,780 | 1,280–1,610 |
 | 列印線材 Filament | 820–1,030 | 700–880 | 260–510 |
 | 雨傘 Umbrellas | 2,380–3,460 | 1,590–2,380 | 1,480–2,100 |
 
@@ -85,8 +85,8 @@ A printer and tools, labour, a server (any old computer will do), a domain name,
 |---|---:|---:|---:|---:|---:|---|
 | 木板 244 × 14 × 1.8 cm<br>Pine plank, 244 x 14 x 1.8 cm<br><sub>裁成 64、64、65、36.5 cm 四段。價格依賣家的尺寸表按面積估。Cut into 64, 64, 65 and 36.5 cm. Price worked out by area from the shop’s range of sizes</sub> | 230 | 1 × 244 cm | 430–560 | 1.8–2.3 | 1.4–1.8 | [露天](https://www.ruten.com.tw/item/22131261027692/) |
 | 牆面螺絲 5 × 60 和 8 mm 尼龍壁虎<br>Wall screws 5 x 60 with 8 mm nylon plugs<br><sub>依牆面材質，請總務處確認。Ask the school’s maintenance office</sub> | 13 | 2 × 10 組 | 72–216 | ~3.6–7.2 | ~2.9–3.6 | [露天](https://www.ruten.com.tw/item/22321779188224/) |
-| M5 四爪螺帽<br>M5 pronged tee nut<br><sub>一包數量下單前確認。Check how many are in a pack</sub> | 52 | 3 × 20 個 | 66–300 | ~1.1–3 | ~0.88–1.1 | [露天](https://www.ruten.com.tw/item/22622779946804/) |
-| M5 × 20 圓頭內六角，不鏽鋼<br>M5 x 20 button head, stainless | 52 | 3 × 20 個 | 84–183 | ~1.4–2.2 | ~1.1–1.4 | [露天](https://www.ruten.com.tw/item/21916032010500/) |
+| M5 四爪螺帽<br>M5 pronged tee nut<br><sub>一包數量下單前確認。Check how many are in a pack</sub> | 36 | 2 × 20 個 | 44–200 | ~1.1–3 | ~0.88–1.1 | [露天](https://www.ruten.com.tw/item/22622779946804/) |
+| M5 × 20 圓頭內六角，不鏽鋼<br>M5 x 20 button head, stainless | 36 | 2 × 20 個 | 56–122 | ~1.4–2.2 | ~1.1–1.4 | [露天](https://www.ruten.com.tw/item/21916032010500/) |
 | 不鏽鋼圓柱銷 5 × 35<br>Steel dowel pin 5 x 35 | 32 | 32 個 | 128–640 | ~4–12 | ~3.2–4 | [露天](https://www.ruten.com.tw/item/21948933149171/) |
 | 不鏽鋼扭簧，線徑 0.8、外徑 8、4 圈<br>Torsion spring, 0.8 wire, 8 outside, 4 coils | 32 | 36 個 | 468–1,080 | ~13–22 | ~10–13 | [露天](https://www.ruten.com.tw/find/?q=%E6%89%AD%E5%8A%9B%E5%BD%88%E7%B0%A7+0.8) |
 | M3 × 10 沉頭防盜梅花螺絲<br>M3 x 10 countersunk security Torx<br><sub>上蓋和主機。Lids and head</sub> | 56 | 7 × 10 個 | 140–168 | ~2–2.2 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22625923526903/) |
