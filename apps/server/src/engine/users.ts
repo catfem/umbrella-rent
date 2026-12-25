@@ -18,6 +18,7 @@ export interface UserRow {
   pin_hash: string | null;
   activation_hash: string | null;
   lang: string;
+  low: number;
   created_at: number;
 }
 
@@ -74,6 +75,7 @@ export class Users {
       status: u.status,
       owes: this.owes(id),
       hasPin: u.pin_hash !== null,
+      low: u.low === 1,
       cards: this.ctx.db.all<{ id: string; label: string; linkedAt: number }>(
         'SELECT card_id AS id, MIN(label) AS label, MIN(linked_at) AS linkedAt FROM cards WHERE user_id = ? GROUP BY card_id ORDER BY linkedAt', id),
       active: openRentalView(this.ctx, id),
@@ -89,6 +91,12 @@ export class Users {
 
   byCard(hash: string): UserRow | undefined {
     return this.ctx.db.get<UserRow>('SELECT u.* FROM cards c JOIN users u ON u.id = c.user_id WHERE c.hash = ?', hash);
+  }
+
+  /** A head that lent without us only kept the first eight bytes of the card's hash. */
+  cardByPrefix(prefix: string): string | null {
+    if (!/^[0-9a-f]{16}$/.test(prefix)) return null;
+    return this.ctx.db.get<{ hash: string }>('SELECT hash FROM cards WHERE hash >= ? AND hash < ?', prefix, `${prefix}g`)?.hash ?? null;
   }
 
   /** Links a card already hashed by a station. Replacing a lost card is one tap, so old cards are dropped. */

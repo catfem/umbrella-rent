@@ -64,7 +64,11 @@ try {
   await k.goto(kioskUrl);
   const on = (s) => k.waitForSelector(`[data-screen="${s}"]`, { timeout: 15_000 });
   await on('idle');
-  assert.equal(await k.locator('.rack .full').count(), 6);
+  const held = demo.stations[0].held.map((h, i) => (h ? i + 1 : 0)).filter(Boolean);
+  const room = demo.stations[0].held.map((h, i) => (h ? 0 : i + 1)).filter(Boolean);
+  const free = () => k.locator('.rack .free .no').allInnerTexts().then((x) => x.map(Number));
+  assert.equal(await k.locator('.rack ol').count(), 2, 'two layers');
+  assert.equal(await k.locator('.rack .full').count(), held.length);
   await shot(k, 'kiosk-idle');
 
   step = 'card borrows the free umbrella without touching the screen';
@@ -84,7 +88,7 @@ try {
   const p = await page(390, 844);
   await p.goto(web);
   await p.waitForSelector('.station .rack');
-  assert.match(await p.locator('.station').first().innerText(), /可借\s*5/);
+  assert.match(await p.locator('.station').first().innerText(), new RegExp(`可借\\s*${held.length - 1}\\b`));
   await shot(p, 'web-home', true);
   await wide(p, 'home');
 
@@ -102,21 +106,19 @@ try {
   await shot(p, 'web-me', true);
   await wide(p, 'me');
 
-  step = 'the same card again says you already have one';
+  step = 'tap first, then hang it up';
   await sim('tap/04A1B2C0');
-  await on('already');
-  await shot(k, 'kiosk-already');
-
-  step = 'return by pushing it into a free slot';
-  await sim(`push/8/${demo.stations[0].tags[slot - 1]}`);
-  await on('idle').catch(() => {});
-  await k.locator('.cancel').click({ timeout: 500 }).catch(() => {});
+  await on('hang');
+  await wait('lit slots', async () => (await k.locator('.rack .spot').count()) > 0);
+  await shot(k, 'kiosk-hang');
+  await sim(`hang/${room[0]}`);
+  await on('returned');
   await wait('the loan to end', async () => !(await p.evaluate(() => fetch('/api/me').then((r) => r.json()))).me.active);
 
   step = 'borrow with the phone';
   await wait('idle kiosk', () => k.locator('[data-screen="idle"]').count());
-  const qr = await wait('qr', async () => k.evaluate(() => new Promise((res) => { const s = new WebSocket(`ws://${location.host}/ws`); s.onmessage = (e) => { s.close(); res(JSON.parse(e.data).qrUrl); }; })));
-  await p.goto(qr);
+  const qrNow = () => wait('qr', async () => k.evaluate(() => new Promise((res) => { const s = new WebSocket(`ws://${location.host}/ws`); s.onmessage = (e) => { s.close(); res(JSON.parse(e.data).qrUrl); }; })));
+  await p.goto(await qrNow());
   await p.waitForSelector('.choices button');
   assert.ok(!p.url().includes('k='), 'the code must not stay in the address');
   await shot(p, 'web-choose', true);
@@ -130,14 +132,35 @@ try {
   await shot(p, 'web-taken');
   await on('taken');
 
-  step = 'return it and report damage at the kiosk';
+  step = 'hang it up first, then tap, and report damage at the kiosk';
   await wait('idle kiosk', () => k.locator('[data-screen="idle"]').count());
-  await sim(`push/${mine}/${demo.stations[0].tags[mine - 1]}`);
+  await sim(`hang/${mine}`);
+  await on('claim');
+  await shot(k, 'kiosk-claim');
+  await sim('tap/04A1B2C0');
   await on('returned');
   await wait('receipt', async () => /謝謝陳/.test(await k.locator('main').innerText()));
   await shot(k, 'kiosk-returned');
   await k.locator('.ask-fault button').first().click();
   await wait('thanks', async () => /修好/.test(await k.locator('main').innerText()));
+
+  step = 'bring one back with the phone';
+  await wait('idle kiosk', () => k.locator('[data-screen="idle"]').count(), 20_000);
+  await sim('tap/04A1B2C0');
+  await on('take');
+  await sim(`pull/${Number(await k.locator('.giant').innerText())}`);
+  await on('taken');
+  await wait('idle kiosk', () => k.locator('[data-screen="idle"]').count(), 20_000);
+  await p.goto(`${web}/me`);
+  await p.waitForSelector('.current .btn');
+  await shot(p, 'web-active', true);
+  await p.goto(await qrNow());
+  await p.locator('.narrow .btn.big').click();
+  await p.waitForSelector('.taking.back .spot');
+  await shot(p, 'web-hang');
+  await sim(`hang/${(await free())[0]}`);
+  await p.waitForSelector('.taking.back .tick');
+  await shot(p, 'web-returned');
 
   step = 'link a new card with a second student';
   await wait('idle kiosk', () => k.locator('[data-screen="idle"]').count(), 20_000);
@@ -163,14 +186,11 @@ try {
   await on('choose');
   await k.locator('.cancel').click();
 
-  step = 'report page from the sticker';
-  await p.goto(`${web}/u/A001`);
-  await p.waitForSelector('.chips');
-  await shot(p, 'web-report', true);
-  await wide(p, 'report');
-
   } else {
   // --- the office ---
+  // Someone hangs one up and forgets to tap
+  const [gap] = demo.stations[0].held.map((h, i) => (h ? 0 : i + 1)).filter(Boolean);
+  await sim(`hang/${gap}`);
   step = 'office';
   const a = await page(1280, 860);
   await a.goto(`${web}/login`);
@@ -189,12 +209,24 @@ try {
     await shot(a, `admin-${tab}`, true);
     await wide(a, tab);
   }
+  step = 'office says whose it was';
+  await a.goto(`${web}/admin/umbrellas`);
+  const hung = a.locator('.alerts li').first();
+  await hung.waitFor();
+  const before = await a.locator('.alerts li').count();
+  await hung.locator('select').selectOption({ index: 1 });
+  await hung.locator('.btn').first().click();
+  await wait('one less', async () => (await a.locator('.alerts li').count()) === before - 1);
+
   step = 'office opens a slot by hand';
   await a.goto(`${web}/admin/stations`);
-  await a.locator('.unit-card').first().locator('.slot button').nth(1).click();
+  const two = demo.stations[0].held.indexOf(true, 1) + 1;
+  await a.locator('.unit-card').first().locator('.slot button').nth(two - 1).click();
+  await shot(a, 'admin-slot');
   await a.locator('.slot-card .btn').first().click();
-  await wait('unlock', async () => { try { await sim('pull/2'); return true; } catch { return false; } });
-  await wait('no false alarm', async () => (await a.evaluate(() => fetch('/api/admin/umbrellas').then((r) => r.json()))).umbrellas.some((u) => u.status === 'storage'));
+  await wait('unlock', async () => { try { await sim(`pull/${two}`); return true; } catch { return false; } });
+  await wait('no false alarm', async () => (await a.evaluate(() => fetch('/api/admin/racks').then((r) => r.json()))).slots.some((x) => x.station === demo.stations[0].code && x.no === two && x.state === 'empty'));
+  assert.ok(!(await a.evaluate(() => fetch('/api/admin/overview').then((r) => r.json()))).alerts.some((x) => x.kind === 'forced_removal'), 'staff taking one out is no theft');
   step = 'office takes a payment';
   await a.goto(`${web}/admin/students`);
   await a.fill('#s-search', '11301001');

@@ -39,8 +39,8 @@ class Lights {
     switch (mode_) {
       case L_READY:  // an umbrella hangs here: calm
         return rgb(24, 70, 74, 0.35f);
-      case L_FREE:  // empty: only the ends glow, like an open door
-        return (i == 0 || i == PIXELS - 1) ? rgb(90, 80, 60, 0.35f) : 0;
+      case L_FREE:  // empty: breathes slowly, like an open door
+        return rgb(90, 80, 60, 0.12f + 0.4f * wave(t, 3600));
       case L_TAKE: {  // bright, running outward: this one, pull
         const float k = wave(t + 900 - abs(2 * i - (PIXELS - 1)) * 90, 900);
         return rgb(20, 220, 90, 0.35f + 0.65f * k);
@@ -53,9 +53,13 @@ class Lights {
         return (t % 1600 < 160 || (t % 1600 > 320 && t % 1600 < 480)) ? rgb(220, 30, 10, 0.7f) : 0;
       case L_IDENTIFY:
         return (t / 200) % 2 == static_cast<uint32_t>(i % 2) ? rgb(30, 80, 230, 0.9f) : 0;
-      case L_TAP: {  // a lit comet circling the target: put your card here
+      case L_TAP: {  // a comet running along the bar: put your card here. On a slot: this one waits for a card
         const float d = fmodf(i - t / 110.0f + PIXELS * 1000.0f, PIXELS) / PIXELS;
         return rgb(150, 150, 130, 0.12f + 0.75f * d * d * d);
+      }
+      case L_HANG: {  // bright, running inward: hang it up here
+        const float k = wave(t + abs(2 * i - (PIXELS - 1)) * 90, 900);
+        return rgb(230, 170, 60, 0.35f + 0.65f * k);
       }
       default:
         return 0;

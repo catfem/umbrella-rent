@@ -49,7 +49,9 @@ async function main(): Promise<void> {
     }
     if (cmd === 'setup') {
       for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP'] as const) process.once(s, () => void endSetup(bus).finally(() => process.exit(130)));
-      await setupSlots(bus, opt.only ? [Number(opt.only)] : Array.from({ length: slots }, (_, i) => i + 1), console.log);
+      await setupSlots(bus, opt.only ? [Number(opt.only)] : Array.from({ length: slots }, (_, i) => i + 1),
+        ({ s, slot }) => console.log({ press: `Press the switch at the back of slot ${slot}...`, again: '  It did not take the number, press it again.', done: `  Slot ${slot} is numbered` }[s]));
+      console.log('Done.');
     } else {
       for (const a of [...Array.from({ length: slots }, (_, i) => i + 1), ADDR_KIOSK]) {
         const name = a === ADDR_KIOSK ? 'card reader' : `slot ${a}`;
@@ -62,35 +64,35 @@ async function main(): Promise<void> {
 
   let key = env.STATION_KEY ?? '';
   const url = (env.SERVER_URL || 'http://localhost:8080').replace(/^http/, 'ws').replace(/\/$/, '') + '/station';
-  let tags: (string | null)[] = Array.from({ length: slots }, () => null);
+  let held: boolean[] = Array.from({ length: slots }, () => false);
   if (opt.sim) {
-    const demo = JSON.parse(readFileSync(resolve(env.DATA_DIR || './data', 'demo.json'), 'utf8')) as { stations: { code: string; secret: string; tags: (string | null)[] }[] };
+    const demo = JSON.parse(readFileSync(resolve(env.DATA_DIR || './data', 'demo.json'), 'utf8')) as { stations: { code: string; secret: string; held: boolean[] }[] };
     const st = demo.stations.find((s) => s.code === opt.sim);
     if (!st) throw new Error(`no station ${opt.sim} in demo.json`);
     key = `${st.code}.${st.secret}`;
-    tags = st.tags;
+    held = st.held;
   }
   const code = key.split('.')[0];
   if (!code || !key.includes('.')) throw new Error('STATION_KEY is missing. The server prints it: ckasa station:add');
 
-  const bus = opt.sim ? new SimBus(tags) : new SerialBus(openSerial(env.SERIAL_PORT || 'auto'), log);
+  const bus = opt.sim ? new SimBus(held) : new SerialBus(openSerial(env.SERIAL_PORT || 'auto'), log);
   const here = dirname(fileURLToPath(import.meta.url));
   const dir = [env.KIOSK_DIR, join(here, 'kiosk'), join(here, '../../kiosk/dist')].find((d) => d && existsSync(d)) ?? null;
   const station = new Station({
-    code, slots: opt.sim ? tags.length : slots, bus, log,
+    code, slots: opt.sim ? held.length : slots, bus, log,
     connect: () => wire(url, key),
     store: fileStore(resolve(env.STATE_DIR || './data', `outbox-${code}.json`), log),
     onChange: () => screen.changed(),
   });
   const screen = startScreen({
     port: Number(env.KIOSK_PORT || 8090), dir: dir && resolve(dir), state: () => station.state(), intent: (i) => station.intent(i),
-    // Hands for the simulator: POST /sim/tap/04A1B2C0, /sim/pull/3, /sim/push/5/<tag>
+    // Hands for the simulator: POST /sim/tap/04A1B2C0, /sim/pull/3, /sim/hang/5
     extra: bus instanceof SimBus ? (path) => {
-      const [, sim, verb, a, b] = path.split('/');
+      const [, sim, verb, a] = path.split('/');
       if (sim !== 'sim') return false;
       if (verb === 'tap' && a) return bus.tap(a), true;
-      if (verb === 'pull') return bus.pull(Number(a)) !== null;
-      if (verb === 'push' && b) return bus.push(Number(a), b);
+      if (verb === 'pull') return bus.pull(Number(a));
+      if (verb === 'hang') return bus.hang(Number(a));
       return false;
     } : undefined,
   });

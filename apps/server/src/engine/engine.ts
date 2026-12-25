@@ -20,7 +20,7 @@ export class Engine {
     this.users = new Users(this.ctx);
     this.rentals = new Rentals(this.ctx, this.users);
     this.stations = new Stations(this.ctx, this.rentals);
-    this.fleet = new Fleet(this.ctx);
+    this.fleet = new Fleet(this.ctx, this.rentals);
   }
 
   status(school: string): PublicStatus {

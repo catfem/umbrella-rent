@@ -1,94 +1,92 @@
 import { useState } from 'react';
-import { friendlyTime, reportText, type ReportKind, type UmbrellaStatus } from '@ckasa/core';
+import { friendlyTime, layerOf, REPORT_KINDS, reportText, type ReportKind, type SlotState } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
-import { Confirm, Problem, useAction, useStatus } from '../lib.tsx';
+import { Problem, useAction, useStatus } from '../lib.tsx';
 import { List } from '../List.tsx';
 import { adm, useData } from './Admin.tsx';
 
-interface Row { id: string; label: string; modelId: string; status: UmbrellaStatus; station: string | null; slot: number | null; loans: number; beacon: string | null; note: string; seenStation: string | null; seenAt: number | null; tags: number; reports: string | null }
-interface Data { umbrellas: Row[]; unknown: { station: string; slot: number; tag: string }[] }
+export interface Who { name: string; className: string | null; studentNo: string | null }
+export interface Report { id: string; kind: ReportKind; note: string; at: number }
+export interface SlotRow { station: string; no: number; state: SlotState; disabled: boolean; modelId: string | null; since: number | null; unclaimed: boolean; last: Who | null; reports: Report[] }
+interface Hang { id: number; station: string; slot: number; at: number; still: number }
+interface Loan extends Who { id: string; modelId: string; status: 'active' | 'lost'; since: number; saidStation: string | null; saidAt: number | null }
+interface Data { slots: SlotRow[]; unclaimed: Hang[]; loans: Loan[]; reports: (Report & { name: string | null; className: string | null })[] }
 
-const STATUS: Record<UmbrellaStatus, [string, string]> = {
-  docked: ['在站上', 'Docked'], rented: ['外借中', 'Out'], maintenance: ['待修', 'To repair'], missing: ['不見了', 'Missing'], lost: ['遺失', 'Lost'], retired: ['已報廢', 'Retired'], storage: ['庫存', 'In storage'],
-};
-
+/** Nothing on an umbrella says which one it is, so this page is about slots and people. */
 export function Umbrellas() {
   const { t, lang, pick } = useLang();
-  const { data, error, reload } = useData<Data>('umbrellas', 10_000);
+  const { data, error, reload } = useData<Data>('racks', 10_000);
   const { status } = useStatus();
   const act = useAction();
-  const [q, setQ] = useState('');
-  const [only, setOnly] = useState<string>('');
-  const [form, setForm] = useState<{ label: string; modelId: string; beacon: string } | null>(null);
-  const [tag, setTag] = useState('');
+  const [only, setOnly] = useState<'' | 'broken' | 'free'>('');
   const [open, setOpen] = useState<string | null>(null);
+  const [who, setWho] = useState<Record<number, string>>({});
   const models = status?.models ?? [];
-  const station = (c: string | null) => { const s = status?.stations.find((x) => x.code === c); return s ? pick(s) : c; };
-  const unknown = data?.unknown ?? [];
-  const rows = (data?.umbrellas ?? []).filter((u) => (!only || u.status === only) && (!q || u.label.toLowerCase().includes(q.toLowerCase()) || u.note.includes(q)));
-  const nextLabel = (modelId: string) => {
-    const letter = { basic: 'A', storm: 'S', finder: 'F' }[modelId] ?? 'U';
-    const max = Math.max(0, ...(data?.umbrellas ?? []).filter((u) => u.label.startsWith(letter)).map((u) => Number(u.label.slice(letter.length)) || 0));
-    return `${letter}${String(max + 1).padStart(3, '0')}`;
-  };
-  const start = (withTag = '') => { const m = models[0]?.id ?? 'basic'; setForm({ label: nextLabel(m), modelId: m, beacon: '' }); setTag(withTag); };
-  const model = (u: Row) => models.find((x) => x.id === u.modelId);
-  const change = (u: Row, patch: object) => act.run(async () => { await adm('PATCH', `umbrellas/${u.id}`, patch); await reload(); });
+  const model = (id: string | null) => models.find((x) => x.id === id);
+  const at = (c: string) => status?.stations.find((x) => x.code === c);
+  const station = (c: string) => { const s = at(c); return s ? pick(s) : c; };
+  const place = (c: string, no: number) => { const l = layerOf(no, at(c)?.upper ?? 0); return `${station(c)} ${l === 'upper' ? t('上層 ', 'upper ') : l ? t('下層 ', 'lower ') : ''}${t(`${no} 號`, `slot ${no}`)}`; };
+  const send = (method: 'POST' | 'PUT', path: string, body: object = {}) => act.run(async () => { await adm(method, path, body); await reload(); });
+  /** Whose it could be: out at the time. Whoever told us they hung one up there comes first. */
+  const could = (h: Hang) => (data?.loans ?? []).filter((l) => l.since < h.at).sort((a, b) => Number(b.saidStation === h.station) - Number(a.saidStation === h.station));
+  const row = (s: SlotRow) => `${s.station}/${s.no}`;
+  const hanging = (data?.slots ?? []).filter((s) => s.since !== null);
+  const list = only === 'broken' ? hanging.filter((s) => s.reports.length > 0) : only === 'free' ? (data?.slots ?? []).filter((s) => s.since === null) : hanging;
+  const stations = [...new Set((data?.unclaimed ?? []).map((h) => h.station))];
+  const chips = [['', t('掛著的', 'Hanging'), hanging.length], ['broken', t('要修的', 'To repair'), hanging.filter((s) => s.reports.length > 0).length], ['free', t('空格', 'Free slots'), (data?.slots.length ?? 0) - hanging.length]] as const;
   return (
     <>
-      <div className="bar"><h1>{t('雨傘', 'Umbrellas')}</h1><button type="button" className="btn" onClick={() => start()}>{t('登記新傘', 'Register one')}</button></div>
+      <h1>{t('雨傘', 'Umbrellas')}</h1>
       <Problem text={error ?? act.error} />
-      {unknown.length > 0 && !form && <ul className="alerts">{unknown.map((x) => <li key={x.tag}><Icon name="rain" /><span><b>{t(`${station(x.station)} ${x.slot} 號有一把沒登記的傘`, `Unregistered umbrella at ${station(x.station)}, slot ${x.slot}`)}</b><small className="num">{x.tag}</small></span><button type="button" className="btn quiet" onClick={() => start(x.tag)}>{t('登記這把', 'Register it')}</button></li>)}</ul>}
-      {form && (
-        <form className="panel" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await adm('POST', 'umbrellas', { label: form.label, modelId: form.modelId, tags: tag ? [tag] : [], beacon: form.beacon || null }); setForm(null); await reload(); }); }}>
-          <h2>{t('登記新傘', 'Register an umbrella')}</h2>
-          <p>{t('把貼好標籤的傘推進任何一格，這裡就會出現標籤號碼。四面貼紙轉四次都登記，之後怎麼插都讀得到。', 'Push the tagged umbrella into any slot and its tag shows up here. Register all four faces so it reads whichever way round it goes in.')}</p>
-          <div className="fields">
-            <label>{t('款式', 'Model')}<select id="u-model" value={form.modelId} onChange={(e) => setForm({ ...form, modelId: e.target.value, label: nextLabel(e.target.value) })}>{models.map((m) => <option key={m.id} value={m.id}>{pick(m)}</option>)}</select></label>
-            <label>{t('傘號', 'Label')}<input id="u-label" maxLength={12} value={form.label} onChange={(e) => setForm({ ...form, label: e.target.value })} required /></label>
-            <label>{t('標籤', 'Tag')}<input id="u-tag" list="tags" value={tag} onChange={(e) => setTag(e.target.value)} placeholder="04…" /><datalist id="tags">{unknown.map((x) => <option key={x.tag} value={x.tag}>{`${x.station}/${x.slot}`}</option>)}</datalist></label>
-            {models.find((m) => m.id === form.modelId)?.hasBeacon && <label>{t('定位器位址', 'Beacon address')}<input id="u-beacon" value={form.beacon} onChange={(e) => setForm({ ...form, beacon: e.target.value })} placeholder="C4:A5:B6:10:00:01" /></label>}
-          </div>
-          <div className="row"><button className="btn" disabled={act.busy}>{t('登記', 'Register')}</button><button type="button" className="btn quiet" onClick={() => setForm(null)}>{t('取消', 'Cancel')}</button></div>
-        </form>
+      {data && data.unclaimed.length > 0 && (
+        <section className="panel">
+          <h2>{t(`${data.unclaimed.length} 把掛上去時沒有嗶卡`, `${data.unclaimed.length} hung up without a card`)}</h2>
+          <p>{t('可能是有人忘了嗶，也可能是你們自己補上去的。認得出是誰就選名字，那筆借用會在掛上去的時間結束。', 'Someone forgot to tap, or you put it there yourselves. If you know whose it was, pick the name: their loan then ends at the time it was hung up.')}</p>
+          <ul className="alerts">{data.unclaimed.map((h) => {
+            const names = could(h);
+            const said = names.filter((l) => l.saidStation === h.station);
+            const chosen = who[h.id] ?? (said.length === 1 ? said[0]!.id : '');
+            return (
+              <li key={h.id}>
+                <span><b>{place(h.station, h.slot)}</b><small>{friendlyTime(h.at, lang)}{t(' 掛上', ' hung up')}{!h.still && t('，後來又借走了', ', since borrowed again')}{said.length > 0 && t(`，${said.map((l) => l.name).join('、')}說是自己還的`, `, ${said.map((l) => l.name).join(', ')} said it was theirs`)}</small></span>
+                <select id={`h-${h.id}`} aria-label={t('是誰還的', 'Who returned it')} value={chosen} onChange={(e) => setWho({ ...who, [h.id]: e.target.value })}>
+                  <option value="">{t('是誰還的？', 'Who was it?')}</option>
+                  {names.map((l) => <option key={l.id} value={l.id}>{`${l.saidStation === h.station ? '★ ' : ''}${l.className ?? ''} ${l.name}${t('，', ', ')}${friendlyTime(l.since, lang)}${t('借', '')}${l.status === 'lost' ? t('，已記遺失', ', marked lost') : ''}`}</option>)}
+                </select>
+                <button type="button" className="btn" disabled={act.busy || !chosen} onClick={() => send('POST', `hangs/${h.id}/match`, { rentalId: chosen })}>{t('就是這位', 'Yes, theirs')}</button>
+                <button type="button" className="btn quiet" disabled={act.busy} onClick={() => send('POST', `stations/${h.station}/accept`, { id: h.id })}>{t('不是學生還的', "Not a student's")}</button>
+              </li>
+            );
+          })}</ul>
+          {stations.filter((c) => data.unclaimed.filter((h) => h.station === c).length > 2).map((c) => <button key={c} type="button" className="btn quiet" disabled={act.busy} onClick={() => send('POST', `stations/${c}/accept`)}>{t(`${station(c)}全都是我們補的`, `We filled ${station(c)} ourselves`)}</button>)}
+        </section>
       )}
-      <div className="bar">
-        <input id="u-search" className="search" type="search" placeholder={t('找傘號', 'Find a label')} aria-label={t('找傘號', 'Find a label')} value={q} onChange={(e) => setQ(e.target.value)} />
-        <div className="chips" role="radiogroup">{(['', 'docked', 'rented', 'maintenance', 'missing', 'storage'] as const).map((s) => <button key={s} type="button" role="radio" aria-checked={only === s} onClick={() => setOnly(s)}>{s ? STATUS[s][lang === 'zh' ? 0 : 1] : t('全部', 'All')} <span className="num">{s ? (data?.umbrellas ?? []).filter((u) => u.status === s).length : data?.umbrellas.length ?? 0}</span></button>)}</div>
-      </div>
-      <List rows={data ? rows : undefined} empty={t('沒有符合的傘。', 'No umbrellas match.')}
+      {data && data.reports.length > 0 && (
+        <section className="panel">
+          <h2>{t('壞了，還沒掛回來', 'Broken, not back yet')}</h2>
+          <ul className="rows slim">{data.reports.map((p) => <li key={p.id}><span className="grow"><b>{reportText(p.kind, lang)}</b> {[p.className, p.name].filter(Boolean).join(' ')}<small>{friendlyTime(p.at, lang)}{p.note && `${t('，', ', ')}${p.note}`}</small></span><button type="button" className="btn quiet" disabled={act.busy} onClick={() => send('POST', `reports/${p.id}/fixed`)}>{t('修好了', 'Fixed')}</button></li>)}</ul>
+        </section>
+      )}
+      <div className="chips" role="radiogroup">{chips.map(([id, name, n]) => <button key={id} type="button" role="radio" aria-checked={only === id} onClick={() => setOnly(id)}>{name} <span className="num">{n}</span></button>)}</div>
+      <List rows={data ? list.map((s) => ({ ...s, id: row(s) })) : undefined} empty={only === 'broken' ? t('沒有要修的傘。', 'Nothing to repair.') : t('沒有符合的格子。', 'No slots match.')}
         cols={[
-          { head: t('傘號', 'Label'), main: true, cell: (u) => <><i className="dot" style={{ background: model(u)?.color }} /><b className="num">{u.label}</b></> },
-          { head: t('款式', 'Model'), cell: (u) => { const m = model(u); return m && pick(m); } },
-          {
-            head: t('狀態', 'Status'), cell: (u) => (
-              <>
-                {u.status === 'missing' || u.status === 'lost' || u.status === 'maintenance' ? <span className="bad">{STATUS[u.status][lang === 'zh' ? 0 : 1]}</span> : STATUS[u.status][lang === 'zh' ? 0 : 1]}
-                {u.reports && <small><Icon name="tool" size={16} />{u.reports.split(',').map((k) => reportText(k as ReportKind, lang)).join(t('、', ', '))}</small>}
-                {u.seenStation && <small><Icon name="signal" size={16} />{t(`最後在${station(u.seenStation)}附近，${friendlyTime(u.seenAt!, lang)}`, `Last heard near ${station(u.seenStation)}, ${friendlyTime(u.seenAt!, lang)}`)}</small>}
-              </>
-            ),
-          },
-          { head: t('位置', 'Where'), cell: (u) => u.station && `${station(u.station)} ${t(`${u.slot} 號`, `slot ${u.slot}`)}` },
-          { head: t('借過', 'Loans'), num: true, tell: true, cell: (u) => u.loans },
-          { head: t('標籤', 'Tags'), num: true, tell: true, cell: (u) => (u.tags < 4 ? <span className="bad">{u.tags}/4</span> : '4/4') },
-          { head: t('備註', 'Note'), cell: (u) => u.note },
+          { head: t('哪一格', 'Slot'), main: true, cell: (s) => <b>{place(s.station, s.no)}</b> },
+          { head: t('款式', 'Model'), cell: (s) => { const m = model(s.modelId); return s.since !== null && m && <><i className="dot" style={{ background: m.color }} />{pick(m)}</>; } },
+          { head: t('掛上的時間', 'Since'), cell: (s) => s.since !== null && friendlyTime(s.since, lang) },
+          { head: t('上次是誰還的', 'Last returned by'), cell: (s) => (s.last ? `${s.last.className ?? ''} ${s.last.name}`.trim() : s.unclaimed ? <span className="bad">{t('沒嗶卡', 'no card')}</span> : s.since !== null && t('我們補的', 'us')) },
+          { head: t('狀況', 'Condition'), cell: (s) => s.reports.length > 0 ? <span className="bad"><Icon name="tool" size={16} />{s.reports.map((p) => reportText(p.kind, lang) + (p.note && `（${p.note}）`)).join(t('、', ', '))}</span> : s.disabled ? t('停用', 'Switched off') : s.state === 'fault' && <span className="bad">{t('插槽故障', 'Slot fault')}</span> },
         ]}
-        acts={(u) => (
+        acts={(s) => s.since !== null && (
           <>
-            {u.status === 'maintenance' && <button type="button" className="btn" disabled={act.busy} onClick={() => change(u, { status: u.station ? 'docked' : 'storage' })}>{t('修好了', 'Repaired')}</button>}
-            {u.status === 'docked' && <button type="button" className="btn quiet" disabled={act.busy} onClick={() => change(u, { status: 'maintenance' })}>{t('送修', 'Needs repair')}</button>}
-            <button type="button" className="btn quiet" aria-expanded={open === u.id} onClick={() => { setOpen(open === u.id ? null : u.id); setTag(''); }}>{t('更多', 'More')}</button>
+            {s.reports.map((p) => <button key={p.id} type="button" className="btn" disabled={act.busy} onClick={() => send('POST', `reports/${p.id}/fixed`)}>{s.reports.length > 1 ? t(`${reportText(p.kind, lang)}：修好了`, `${reportText(p.kind, lang)}: fixed`) : t('修好了', 'Fixed')}</button>)}
+            <button type="button" className="btn quiet" aria-expanded={open === s.id} onClick={() => setOpen(open === s.id ? null : s.id)}>{t('更多', 'More')}</button>
           </>
         )}
-        detail={(u) => open === u.id && (
+        detail={(s) => open === s.id && s.since !== null && (
           <div className="more">
-            <form className="row" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await adm('POST', `umbrellas/${u.id}/tags`, { tag }); setTag(''); await reload(); }); }}>
-              <input id={`t-${u.id}`} list="tags2" aria-label={t('加一面標籤', 'Add a tag')} placeholder={t('加一面標籤 04…', 'Add a tag 04…')} value={tag} onChange={(e) => setTag(e.target.value)} required /><datalist id="tags2">{unknown.map((x) => <option key={x.tag} value={x.tag} />)}</datalist>
-              <button className="btn quiet" disabled={act.busy}>{t('加上', 'Add')}</button>
-            </form>
-            <label className="inline">{t('款式', 'Model')}<select id={`m-${u.id}`} value={u.modelId} onChange={(e) => change(u, { modelId: e.target.value })}>{models.map((x) => <option key={x.id} value={x.id}>{pick(x)}</option>)}</select></label>
-            <Confirm busy={act.busy} label={t('報廢', 'Retire')} sure={t(`${u.label} 會從清單移除，紀錄保留。`, `${u.label} leaves the list. Its history stays.`)} onYes={() => change(u, { status: 'retired' })} />
+            <label className="inline">{t('其實是哪一款', 'It is really a')}<select id={`m-${s.id}`} value={s.modelId ?? ''} onChange={(e) => send('PUT', `stations/${s.station}/slots/${s.no}/model`, { modelId: e.target.value })}>{models.map((x) => <option key={x.id} value={x.id}>{pick(x)}</option>)}</select></label>
+            <div className="chips">{REPORT_KINDS.map((k) => <button key={k} type="button" disabled={act.busy} onClick={() => act.run(async () => { await adm('POST', `stations/${s.station}/slots/${s.no}/report`, { kind: k }); setOpen(null); await reload(); })}>{reportText(k, lang)}</button>)}</div>
+            <p className="fine">{t('回報之後，這格就不會再借出，修好再按「修好了」。要拿下來修，到「站點」開鎖。', 'Once reported, this slot stops lending until you press Fixed. To take the umbrella out, unlock the slot under Stations.')}</p>
           </div>
         )} />
     </>

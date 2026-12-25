@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { duration, friendlyTime, money, type RentalView } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
-import { Confirm, nav, Problem, useAction, useNow, useStatus } from '../lib.tsx';
+import { A, Confirm, nav, Problem, useAction, useNow, useStatus } from '../lib.tsx';
 import { List } from '../List.tsx';
 import { adm, useData } from './Admin.tsx';
 
-type Row = RentalView & { user: { id: string; name: string; studentNo: string | null; className: string | null }; seen: { station: string; at: number } | null };
+type Row = RentalView & { user: { id: string; name: string; studentNo: string | null; className: string | null }; said: { station: string; at: number } | null };
 const FILTERS = [['out', '外借中', 'Out now'], ['overdue', '逾期', 'Overdue'], ['all', '全部', 'All']] as const;
 
 export function Loans() {
@@ -27,7 +27,7 @@ export function Loans() {
         cols={[
           { head: t('學生', 'Student'), main: true, cell: (r) => <><b>{r.user.name}</b> {r.user.className}</> },
           { head: t('學號', 'Number'), num: true, cell: (r) => r.user.studentNo },
-          { head: t('傘', 'Umbrella'), cell: (r) => <><i className="dot" style={{ background: model(r)?.color }} /><b className="num">{r.umbrella}</b></> },
+          { head: t('傘', 'Umbrella'), cell: (r) => { const m = model(r); return m && <><i className="dot" style={{ background: m.color }} />{pick(m)}</>; } },
           { head: t('借出', 'Borrowed'), cell: (r) => `${station(r.fromStation)}${t('，', ', ')}${friendlyTime(r.startedAt, lang, now)}` },
           {
             head: t('狀況', 'Status'), cell: (r) => (
@@ -35,7 +35,7 @@ export function Loans() {
                 {r.status === 'active' ? r.overdue ? <span className="bad"><Icon name="alert" size={16} />{t(`逾期 ${duration(now - r.dueAt, lang)}`, `${duration(now - r.dueAt, lang)} late`)}</span> : t(`${friendlyTime(r.dueAt, lang, now)} 到期`, `due ${friendlyTime(r.dueAt, lang, now)}`)
                   : r.status === 'lost' ? <span className="bad">{t('遺失', 'Lost')}</span>
                   : r.returnedAt && t(`還到${station(r.toStation)}，借了 ${duration(r.returnedAt - r.startedAt, lang)}`, `back at ${station(r.toStation)} after ${duration(r.returnedAt - r.startedAt, lang)}`)}
-                {r.seen && <small><Icon name="signal" size={16} />{t(`最後在${station(r.seen.station)}附近，${friendlyTime(r.seen.at, lang, now)}`, `Last heard near ${station(r.seen.station)}, ${friendlyTime(r.seen.at, lang, now)}`)}</small>}
+                {r.said && r.status === 'active' && <small><A href="/admin/umbrellas">{t(`說自己掛回${station(r.said.station)}了，忘了嗶卡`, `Says it hangs at ${station(r.said.station)}, forgot to tap`)}</A></small>}
               </>
             ),
           },

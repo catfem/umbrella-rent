@@ -1,153 +1,149 @@
-# CKasa station: hardware interface spec
+# CKasa umbrella base: hardware interface spec
 
-This is the single source of truth shared by the CAD, the firmware and the station
-agent. If a number here changes, all three change with it. Units are mm. Z is up and
-the front of the station (where a student stands) faces -Y.
+The single source of truth shared by the CAD, the circuit board, the firmware and the server. If a number here changes, all of
+them change with it. Units are mm. Z is up and the front of the base, where a student stands, faces -Y.
 
 ## 1. How it works
 
-* Every umbrella wears a printed **tag collar** clamped on the bare shaft just below the
-  handle. The collar carries the NFC tags and is also the thing the station grips.
-* The station is a row of identical **smart slots**. A slot is a self-contained module:
-  its own microcontroller, NFC reader, latch, sensors and lights. Four wires daisy-chain
-  the slots, so a broken one is swapped in minutes and the row can be any length.
-* **Borrow:** tap a student card on the kiosk, one slot lights up and unlocks, pull the
-  umbrella toward you by its handle.
-* **Return:** push the umbrella into any empty slot until it clicks. No card, no screen.
-  The click is mechanical, so a return works even with the power off.
+* **Nothing is fixed to an umbrella.** Any plain stick umbrella hangs by its handle in a slot, and a hook closes around its bare metal shaft.
+* The base has two layers of eight identical **slots** and one **head** between them. A slot has its own microcontroller, latch, two switches and
+  lights. It can tell *that* an umbrella hangs there, not *which* one. Ready-made four-wire leads join the slots.
+* The head has the screen, the only card reader and the Wi-Fi. The program that runs the station lives in the server and talks to the
+  head over one WebSocket.
+* **Borrow:** tap a student card on the head, one slot lights up green and unlocks, pull the umbrella towards you by its handle.
+* **Return:** hang the umbrella in any free slot until it clicks, then tap the card. The click is mechanical, so it works with the power off.
+* The server records which student took an umbrella from which slot, and when they brought one back. It never knows where an umbrella is.
 
-## 2. Umbrella and collar
+## 2. Umbrellas that fit
 
 | Item | Value |
 |---|---|
-| Umbrella type | Full-length stick umbrella, 23-25 in ribs, 800-900 long, up to 600 g wet |
-| Bare shaft needed below the handle | 45 or more, 60 with a tracker pod |
-| Shaft diameter | parameter `shaft_d`: 8, 10 (default), 12 or 14 |
-| Collar body | 36 x 36 square, corner radius 5, 26 tall. Square so it seats in any of 4 rotations |
-| Collar necks | round, 20 diameter, 9 above the body and 5 below |
-| Tags | four 25 mm round NTAG213 stickers, one per flat face, centred on the body, each under a 1.0 wall |
-| Fixing | two halves split on a plane through the shaft axis, 4 x M3 x 25 security Torx + 4 captive M3 nuts, plus one turn of 1 mm rubber strip, 38 wide, on the shaft |
+| Type | Full-length stick umbrella with a round metal shaft, up to 600 g wet |
+| Shaft | 8 to 14 in diameter. One slot takes them all |
+| Bare shaft below the handle | 42 or more |
+| Lower end of the handle | 22 or more across, so that it rests on the lid and can't drop through |
+| Folded ribs and runner | 20 or more across, so that they can't be lifted through. Up to 46 within 30 below the slot |
+| Upper layer | up to 690 from the lower end of the handle to the tip, about 810 in all. Basic umbrellas, 23 in. A longer tip ends in the drip tray |
+| Lower layer | up to 800 from the lower end of the handle to the tip, about 920 in all. Storm umbrellas, 27 in, go only here |
 
-All four tag UIDs map to one umbrella in the database, so any rotation reads.
+A folding umbrella doesn't fit. Check one umbrella of every kind in a printed slot before you buy the rest.
 
-### Umbrella models
+## 3. Slot
 
-All models use the same collar, so any umbrella fits any slot. The collar colour tells them apart.
+* Pitch between slots **80** (module width 79). Depth 100, height 38 with the lid. The shaft hangs 62 in front of the board.
+* **Throat:** 17 wide, open to the front, through floor and lid. The mouth flares to 49. The shaft can only move in and out along Y.
+* **Hook** on a vertical pivot right of the throat, a 5 x 35 steel dowel pin held by the floor and the lid. The shaft pushes it aside on the way in; a
+  torsion spring (0.8 wire, 8 outside, 4 coils) snaps it shut in front of the shaft. The face that holds the shaft is an arc about the pin,
+  so a pull presses the hook shut and never open. Closing force 10 N or less at the nose, which is rounded.
+* **Seat lever** on a second pin and spring of the same kind, behind the throat. A shaft of any size behind the hook pushes it back.
+* **Servo:** a pin on its arm stands in a fork on top of the hook. It turns to three places, and never beyond 80 degrees:
 
-| Model | Collar colour | Extra hardware |
+| | Angle | Pulse | What it does |
+|---|---:|---:|---|
+| `FREE` | 0° | 1000 us | Clear of the hook, so that the next umbrella can push it aside. Empty slot |
+| `BOLT` | 14° | 1156 us | Beside the shut hook, so that it can't be levered open. Umbrella hangs there |
+| `OPEN` | 73° | 1811 us | Pushes the hook open and holds it |
+
+  Never below 0 either: 5 degrees further its pin touches the lever. A servo's horn only fits every 17 degrees or so, so each board stores its own correction, up to 11 degrees either way, set over USB
+  while the slot is on the desk.
+
+* **Switches**, both plain-lever KW11-3Z:
+
+| Signal | Closed to GND means | Legs | The switch is pressed while |
+|---|---|---|---|
+| `SEATED` | an umbrella hangs behind the hook | `COM` + `NC` | the slot is empty |
+| `LOCKED` | the hook is fully shut | `COM` + `NO` | the hook is shut |
+
+* **Fails locked, returns still work:** no power means the hooks stay shut by spring, and a hook that isn't bolted still lets an umbrella in.
+* **Manual release:** with the lid off, turn the servo's arm aside and open the hook by finger. Four security screws hold the lid.
+* **Circuit board:** `ckasa-node`, 40.4 x 31.0 x 1.6, parts to the front, USB-C up, slides down into printed grooves behind the throat.
+  Its reader header stays empty. The slot must take the **head version** of the board too, so that larger orders need only one version.
+* **Light:** two upright WS2812B strips, one on each side of the mouth, 2 LEDs each at 60/m (10 wide, 33.3 long), behind windows printed 0.8
+  thick in the body's own beige. Both hang on the same data pin. Both windows show the slot's number, 1 to 16, so that it can't be read as the neighbour's.
+* **Leads:** the bus passes through openings in the side walls, 8 x 13.4, their middle 23.9 above the slot's underside and 22.4 in front of the board. A printed blank closes the one at the far end of each layer.
+* **Fixing:** two M5 x 20 button heads from inside, 28.5 left and right of the slot's middle, through 6 of plastic into tee nuts in the
+  back of the board (barrel 8 or longer).
+* **Strength:** a 200 N pull on the umbrella straight out, a 200 N lift and 10 kg of leaning on the front, with a goal of a
+  calculated safety factor of 2 in PETG. **Pulling reaches it. Leaning comes to 1.9 and lifting to 1.6**, both with the lid screwed on, which carries part of
+  the load. Levering the handle sideways with 100 N comes to 0.9 and is the known weak point. Results are in PRINTING.md.
+* **Drainage:** no pocket in the throat may hold water. Electronics sit behind and beside it, above a drip edge, never under it.
+* **No finger traps:** no gap that can shear a finger.
+
+## 4. Head
+
+* 107 wide, 152 tall. The face leans back 26 degrees, screen centre about 1.2 m above the floor, usable standing and from a wheelchair.
+* **Screen:** ESP32-2432S028R, 86 x 50 board with a 69.4 x 50 display, 320 x 240, resistive touch, landscape. Held at its edges by a clamp frame.
+  The bezel may touch the glass outside the 57.6 x 43.2 picture, never inside it.
+* **Card zone** below the screen: RC522 behind a 2.0 wall, a raised card outline with the contactless sign. No metal within 15 of the antenna.
+* **Light bar** between them: 5 LEDs at 60/m, 83.3 long.
+* Behind: one `ckasa-node` with its USB-C socket pointing down, and a passive buzzer over sound holes in the floor.
+* Both bus leads leave through the opening on its left into a cable duct, one up and one down.
+* The power cable comes up from below, with a post for a cable tie. Seams overlap downwards, and nothing opens upwards.
+* Fixed with four M5 x 20 into tee nuts. The face comes off with four M3 security screws, one at each side and two underneath.
+
+## 5. Boards, wall and floor
+
+Exterior plywood or pine, 18 thick, 140 wide. All four pieces come out of one 2440 plank:
+
+| Board | Length | Place, lower edge above the floor |
+|---|---:|---|
+| Upper layer | 640 | 1740 |
+| Lower layer | 640 | 850 |
+| Column, lower piece, with the head | 365 | 850, standing right of the lower layer |
+| Column, upper piece | 650 | 1230, 15 above the lower piece |
+
+Slots 1 to 8 are on the upper layer and 9 to 16 on the lower one, left to right, their bottoms 12 above the board's lower edge.
+
+Holes, in mm from the board's **left end** and its **lower edge**, seen from the front. Drill 6.5 for tee nuts, with a 20 wide seat 1.5 deep in the back, and 5.5
+countersunk for wall screws:
+
+| | x | z |
 |---|---|---|
-| Basic 基本款 (free, always the default) | khaki `#C2A878` | none |
-| Storm 抗風款 (bigger, double canopy) | brick red `#A63D2F` | none |
-| Finder 定位款 | deep teal `#1F6F78` | **tracker pod** |
+| Slot, two each | slot centre ± 28.5 | 30 |
+| Slot centres | 40, 120, 200, 280, 360, 440, 520, 600 | |
+| Wall screws, each layer | 40, 240, 400, 600 | 80 |
+| Head, on the lower column piece | 37, 117 | 240, 340 |
+| Wall screws, lower column piece | 77 | 40, 195, 345 |
+| Wall screws, upper column piece | 77 | 40, 610 |
 
-**Tracker pod:** a two-half clamshell on the shaft directly below the collar (it hangs under the
-slot floor, so it never enters the throat). Holds one coin Bluetooth beacon up to 33 diameter x 9
-thick (CR2032 class, also fits an AirTag-size 32 x 8 finder tag). Under 46 across so it clears the
-neighbour (built: 45 wide x 51.5 long), 13 tall plus a 6.5 neck, closed with two M2.5 x 14 security screws because a coin
-cell must not be reachable by hand.
-Plastic only around the beacon.
+* Wall screws are 5 x 60 countersunk in 8 mm plugs, 13 for the whole base, into concrete or solid brick only.
+* The layers don't hang from the column, so a base may start with **one layer** (lower layer and lower column piece) and get the second later with the same
+  parts. A single layer has slots 1 to 8. With the second one above it, it becomes 9 to 16 and needs new number windows.
+* Paper signs 42 high above the slots of each layer, two pieces of 320, hide most wall screws.
+* A bought tray, 640 long and at most 110 wide and 40 deep, catches the drips of the upper layer. Two printed brackets carry it on the top edge of the lower board,
+  each with two 4 x 16 wood screws, its bottom at 1055. It lifts out to be emptied.
+* Two bought trays of about 450 x 220 on the floor catch the drips of the lower layer.
+* The handles of the upper layer are 1.8 to 1.9 m above the floor. Someone who can't reach that high gets an umbrella from the lower layer: see "low" in
+  [OFFICE](../docs/OFFICE.zh-TW.md).
 
-## 3. Smart slot module
+## 6. Electronics
 
-* Pitch between slots: **100** (module width 98 max). Depth 110 max, height 60 max. Built: 98 x 108 x 44.5 with the lid.
-* **Throat:** a T-slot open to the front. Cavity 37.5 wide x 27.5 tall for the collar body;
-  the floor and the roof each have a 24 wide U-notch for the necks. The collar can only
-  move in and out along Y, so an umbrella can't be lifted or dropped out. The mouth flares
-  to at least 50 wide so a badly aimed or rotated collar self-centres.
-* **Reader:** RC522 board stands behind the throat's back wall (60 along X, 40 along Z),
-  antenna centred on the seated collar body. Wall between tag and antenna: 2.0 or less.
-  No metal within 15 of the antenna face.
-* **Latch:** a hook on a vertical pivot beside the throat, a 5 x 40 steel dowel pin held by the floor and the lid. A ramp on its nose lets the
-  collar push it aside on the way in; a torsion spring (0.8 wire, 8 outside, 3 coils, 90 deg, 15 mm legs) snaps it shut behind
-  the collar. The servo only ever pushes the hook's tail **open**; at rest the horn is clear
-  of the hook, so a return never fights the servo.
-* **Servo positions:** `FREE` 0 deg (rest), `OPEN` **90 deg** (about 26 deg of hook travel). The collar needs 23 deg or more to
-  pass, and 81 deg of servo gives only about 22, so OPEN must really be 90. For a servo with 180 deg over 500-2500 us that is
-  1000 us for FREE and 2000 us for OPEN. Check it on the bench: at OPEN the hook must clear the collar.
-  Optional third position `DEADLOCK` 31 deg (about 1345 us): the arm then stands behind the hook's tail, so the hook
-  can't be picked open. Go there **only once both SEATED and LOCKED are closed**, since it jams a hook that is still
-  closing. The firmware doesn't use it. Without it the hook still holds a straight pull by itself.
-* **Fails locked, returns still work:** no power means hooks stay shut by spring.
-* **Manual release:** with the lid off, every hook opens by finger. The lid is held by
-  security screws from above/behind, not reachable from the front.
-* **Strength:** a 200 N pull on the handle straight out (-Y) with a safety factor of 2 or more
-  in PETG for the hook, pivot supports and collar. Estimated: body 2.15, lid 2.94, collar 4.54, hook 7.31.
-* **Leaning:** at most 10 kg on the front of one slot (estimated safety factor 2.36; 20 kg did not reach 2).
-* **Drainage:** no pocket in the throat may hold water; electronics bays sit beside and
-  behind the throat, above a drip edge, never under it.
-* **No finger traps:** the hook's closing gap must not be able to shear a finger. Spring
-  closing force at the nose 10 N or less, rounded nose.
-* **Light:** two upright WS2812B strips, one on each side of the mouth, each 5 pixels at 144/m (10 wide, 34.7 long), behind
-  translucent diffusers. Both are on the same data pin, so the firmware still drives 5 pixels. The slot is 44.5 tall, so 5 pixels
-  at 60/m (83 long) don't fit. A raised umbrella sign sits on the left window, the slot number on the right one.
-* Mounts on 2040 aluminium extrusion behind it (two slots, 20 apart) with four M5 x 12 screws, washers and T-nuts.
-* **Bus connectors:** four 3-way lever connectors per slot (WAGO 221-413, 18.8 x 8.4 x 18.6), one each for 5 V, GND, A and B, in a pocket of
-  41 x 18.5 behind the reader. The pocket doesn't take a 2-in-4-out block of about 42 x 26.
+Pins (ESP32-C3 SuperMini). The board has no jumpers: a node is a head when the head's program is loaded.
 
-### Slot electronics (dimensions to fit)
-
-| Part | Size (L x W x H) | Notes |
+| GPIO | Slot | Head |
 |---|---|---|
-| ESP32-C3 SuperMini | 22.5 x 18 x 5 | USB-C on one short edge, reachable with lid off |
-| RC522 reader | 60 x 39.5 x 6 | 4 holes ~3; antenna occupies one 40 x 40 end |
-| TTL-RS485 auto-direction module | 44 x 15 x 8 | powered from 3V3, not 5 V |
-| MG90S metal-gear servo | 22.8 x 12.2 x 28.5, tabs 32.3 wide | horn arm 15 |
-| Microswitch KW11-3Z x 2 | 19.8 x 6.4 x 10.2 | `SEATED` (roller) at the throat back, `LOCKED` (plain lever) on the hook tail |
-| 1000 uF 10 V capacitor | 8 dia x 16 | servo inrush |
+| 0 | `LOCKED` switch to GND (input pull-up) | |
+| 1 | `SEATED` switch to GND (input pull-up) | |
+| 3 | WS2812B data | WS2812B data |
+| 4 | servo signal | buzzer |
+| 5 / 6 / 7 / 10 | not used | RC522 SS / SCK / MOSI / MISO |
+| 20 / 21 | RS-485 RX / TX | same |
 
-### Slot pin map (ESP32-C3 SuperMini)
+GPIO 2, 8 and 9 decide how the chip boots and stay unconnected. RC522 RST is tied to 3V3.
 
-| GPIO | Function |
-|---|---|
-| 0 | `SEATED` switch to GND (input pull-up) |
-| 1 | `LOCKED` switch to GND (input pull-up) |
-| 3 | WS2812B data |
-| 4 / 5 / 6 / 7 | SPI SCK / MISO / MOSI / SS to RC522 |
-| 10 | servo signal (slot) or buzzer (kiosk node) |
-| 20 / 21 | RS-485 RX / TX |
+**Bus:** 5 V, GND, A, B. RS-485, 115200 8N1, half duplex. The head is the only master and polls. One line daisy-chained through the boards, short enough to need no
+end resistors. Slots are addresses 1-30, the head's own reader is 31, 0 is "not numbered yet", 255 is broadcast. The frame format lives in
+`firmware/slot-node/include/bus_protocol.h`, the head's in `packages/core/src/head-protocol.ts`.
 
-GPIO 2, 8 and 9 are boot-strapping pins and stay unconnected. RC522 RST is tied to 3V3.
-The kiosk node uses the same map, with the 12-pixel ring on GPIO 3 and the buzzer on GPIO 10.
-
-## 4. Bus
-
-5 V, GND, A, B. RS-485, 115200 8N1, half duplex, the Pi is the only master and polls. One line, daisy-chained through the
-lever connectors in each slot, with 120 ohm across A and B at its two ends only (kiosk head and last slot).
-Slots are addresses 1-30, the kiosk reader is 31, 0 is "not numbered yet", 255 is
-broadcast. The kiosk reader also listens for the locator beacons: the Pi sends it the addresses it is looking for
-(`Watch`), and it reports only those. The frame format lives in `firmware/slot-node/include/bus_protocol.h`.
-
-## 5. Kiosk head
-
-* Raspberry Pi Touch Display 2, 7 in, 720 x 1280, used **portrait**: outline 120.24 x 189.32,
-  about 15 deep, Raspberry Pi (85 x 56 x 20) mounted on its back.
-* Face tilted back about 20 degrees, screen centre about 1270 above the floor so it works
-  standing and from a wheelchair.
-* **Card zone** below the screen: RC522 (landscape) behind a wall of 2.0 or less, 60 x 60
-  marked target, 12-pixel WS2812 ring (52 outer, 37 inner) around it.
-* **Phone zone:** a 25 mm NTAG 424 DNA sticker behind a 1.0 wall, at least 80 from the card
-  reader's centre so the two never interfere.
-* Vents out of the rain's reach, room for one ESP32-C3 node, an RS-485 board, a USB-RS485 dongle and **two** 12 V to 5 V
-  converters with joined grounds: number 1 (60 x 50 x 20) for the Pi, screen, dongle and kiosk node, number 2 (XL4015,
-  51 x 26 x 14) for the slots' 5 V only, so that a stalled servo can't reset the Pi.
-
-## 6. Station frame
-
-* Default station: 8 slots in one row (800 wide), kiosk head above the middle.
-* 2020/2040 aluminium extrusion frame; collars seat at about 880 above the floor.
-* Drip trough under the umbrella tips, in printed segments with a lift-out grille, sloping
-  to a removable cup or drain.
-* Must be anchored to a **wall**, with four anchors (two behind the rail, two behind the masts). Floor fixing alone isn't enough: a
-  200 N pull at the handle gives about 176 Nm of tipping against about 33 Nm of self-weight.
-* Only 12 V DC enters the station. The mains adapter stays outside the wet area.
+**Power:** 5 V 3 A from a certified USB-C phone charger into the head's board. Every board has a 1.1 A fuse that resets itself. Servos move one at a time.
 
 ## 7. Printing
 
-* Must fit a 220 x 220 x 250 bed. PETG (ASA outdoors). 0.4 nozzle, 0.2 layers.
-* Avoid supports where the design can. M3 heat-set inserts (4.2 hole, 5.7 long), M4 inserts (5.6 hole, 8 long) or captive nuts.
+* Must fit a 220 x 220 x 250 bed. PETG (ASA outdoors), 0.4 nozzle, 0.2 layers, **no supports**.
+* Two colours only: light beige `#DDD6C6` and brick red `#A63D2F`.
+* M3 heat-set inserts: 4.2 hole, 5.7 long.
 
 ## 8. Files this produces
 
-`hardware/stl/*.stl`, `hardware/step/*.step`, `hardware/print/*.3mf`,
-`hardware/renders/*.png`, `hardware/PRINTING.md` (quantity, material, settings,
-orientation, grams per part) and `hardware/ASSEMBLY.md` (hardware counts, build steps, wiring).
+`hardware/stl/*.stl`, `hardware/step/*.step`, `hardware/print/*.3mf`, `hardware/PRINTING.md` (settings, orientation, grams, strength) and
+`hardware/ASSEMBLY.md` (build steps). The pictures in `hardware/renders/` are rendered from the same CAD.

@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BackHandler, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ApiError, errorText, friendlyTime, money, type ModelOption, type Proof, type RentalView } from '@ckasa/core';
+import { ApiError, duration, errorText, friendlyTime, layerOf, money, type Layer, type ModelOption, type Proof, type RentalView } from '@ckasa/core';
 import { allowNotices } from '../../lib/notify.ts';
 import { api } from '../../lib/server.ts';
 import { buzz, useAction, useLang, useNow, useSession } from '../../lib/session.tsx';
@@ -22,6 +22,8 @@ export default function Borrow() {
   const [options, setOptions] = useState<ModelOption[] | null>(null);
   const [online, setOnline] = useState(true);
   const [taking, setTaking] = useState<{ rental: RentalView; slot: number; until: number; done: 'taken' | 'missed' | null } | null>(null);
+  /** Bringing one back: waiting for it to be hung up, or done */
+  const [giving, setGiving] = useState<{ rental: RentalView; layer: Layer | null; until: number; done: boolean } | null>(null);
   const act = useAction();
   const station = pass?.station ?? q.station;
   const fail = (e: unknown) => act.setCode(e instanceof ApiError ? e.code : 'internal');
@@ -60,6 +62,34 @@ export default function Borrow() {
     return () => { clearInterval(timer); back.remove(); };
   }, [waiting, lost, refresh]);
 
+  // The same for an umbrella on its way back
+  const hanging = giving && !giving.done ? giving.rental.id : null;
+  useEffect(() => {
+    if (!hanging) return;
+    const timer = setInterval(async () => {
+      try {
+        const { rental } = await api.rental(hanging);
+        if (rental.status === 'returned') {
+          buzz('good');
+          setGiving((x) => x && { ...x, rental, done: true });
+        }
+      } catch { /* next second */ }
+      setGiving((x) => (x && !x.done && Date.now() > x.until ? null : x));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [hanging]);
+  const giveBack = (rental: RentalView) => void act.run(async () => {
+    try {
+      const r = await api.giveBack(station, pass!.presence);
+      const done = r.receipt !== null;
+      buzz('good');
+      setGiving({ rental: done ? (await api.rental(rental.id)).rental : rental, layer: r.layer, until: Date.now() + 45_000, done });
+    } catch (e) {
+      if (e instanceof ApiError && e.code === 'presence_expired') setPass(null);
+      throw e;
+    }
+  });
+
   const s = status?.stations.find((x) => x.code === station);
   const model = (id: string) => status?.models.find((m) => m.id === id);
   const borrow = (modelId: string) => void act.run(async () => {
@@ -79,7 +109,7 @@ export default function Borrow() {
       <SafeAreaView style={{ flex: 1, backgroundColor: brand.goDeep, padding: 20, alignItems: 'center', justifyContent: 'space-between' }}>
         <T kind="title" size={38} color="#fff" center>{t('拉出這一把', 'Pull this one out')}</T>
         <T kind="num" size={190} color="#fff" allowFontScaling={false} accessibilityLabel={t(`${taking.slot} 號`, `Slot ${taking.slot}`)}>{taking.slot}</T>
-        <View style={{ alignSelf: 'stretch', padding: 14, borderRadius: 18, backgroundColor: '#ffffff1f' }}><Rack slots={s.slots} models={status.models} take={taking.slot} /></View>
+        <View style={{ alignSelf: 'stretch', padding: 14, borderRadius: 18, backgroundColor: '#ffffff1f' }}><Rack slots={s.slots} upper={s.upper} models={status.models} take={taking.slot} /></View>
         <T color="#fff" size={19} center>{t('握住把手，往自己的方向拉', 'Hold the handle and pull it towards you')}</T>
         {lost ? (
           <View style={{ alignSelf: 'stretch', gap: 12 }}>
@@ -105,16 +135,53 @@ export default function Borrow() {
     );
   }
 
+  if (giving?.done) {
+    const { rental: r } = giving;
+    const cost = r.price + r.lateFee;
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#1b626b', padding: 24, gap: 18, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 130, height: 130, borderRadius: 65, backgroundColor: '#ffffff26', alignItems: 'center', justifyContent: 'center' }}><Icon name="check" size={76} color="#fff" /></View>
+        <T kind="title" size={36} color="#fff" center>{t('還好了，謝謝你', 'Returned. Thank you!')}</T>
+        <T color="#fff" size={18} center>{t(`借了${(r.returnedAt ?? 0) - r.startedAt < 60_000 ? '' : ' '}${duration((r.returnedAt ?? Date.now()) - r.startedAt, lang)}`, `Out for ${duration((r.returnedAt ?? Date.now()) - r.startedAt, lang)}`)}{cost > 0 && t(`，費用 ${money(cost, lang)}`, `, ${money(cost, lang)}`)}</T>
+        <Btn kind="light" label={t('好', 'Done')} onPress={() => { void refresh(); router.replace('/'); }} />
+      </SafeAreaView>
+    );
+  }
+  if (giving && s && status) {
+    const long = model(giving.rental.modelId)?.long;
+    const free = s.slots.filter((x) => x.state === 'empty').map((x) => x.no);
+    const there = free.filter((no) => layerOf(no, s.upper) === giving.layer);
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: '#1b626b', padding: 20, gap: 20, alignItems: 'center', justifyContent: 'center' }}>
+        <T kind="title" size={36} color="#fff" center>{t('把傘掛進空格', 'Hang it in a free slot')}</T>
+        <View style={{ alignSelf: 'stretch', padding: 14, borderRadius: 18, backgroundColor: '#ffffff1f' }}><Rack slots={s.slots} upper={s.upper} models={status.models} hang={there.length > 0 || long ? there : free} /></View>
+        <T color="#fff" size={19} center>{long && giving.layer === 'lower' ? t('這把比較長，請掛下層，聽到「喀」就好', 'This one is long: use the lower layer, until it clicks') : t('握把在上，傘桿往裡推，聽到「喀」就好', 'Handle on top, push the shaft in until it clicks')}</T>
+        <T kind="num" size={36} color="#fff" accessibilityRole="timer">{Math.max(0, Math.ceil((giving.until - now) / 1000))}</T>
+        <Btn kind="onDeep" label={t('取消', 'Cancel')} onPress={() => setGiving(null)} />
+      </SafeAreaView>
+    );
+  }
+
   const scanAgain = <Btn icon="qr" label={t('重新掃描', 'Scan again')} onPress={() => router.replace('/scan')} />;
   let body: ReactNode;
   if (me === undefined) body = <Wait />;
   else if (taking?.done === 'missed') body = <><T size={18}>{t('時間到了沒拉出來，已經鎖回去，沒有借走也不收錢。', 'Time ran out, so it is locked again. Nothing was borrowed or charged.')}</T>{scanAgain}</>;
   else if (!me) body = <><T size={18}>{t('登入學校帳號，就能從這一站借傘。', 'Sign in with your school account to borrow from this station.')}</T><Btn label={t('登入', 'Sign in')} onPress={() => router.push('/login')} /></>;
   else if (me.needsStudentNo) body = <StudentNo />;
-  else if (me.active) body = <><T size={18}>{errorText('already_renting', lang)}</T><Btn label={t('看我的傘', 'See my umbrella')} onPress={() => router.replace('/me')} /></>;
   else if (act.code && !pass) body = scanAgain;
-  else if (!pass) body = q.k || q.e ? <Wait /> : <><T size={18}>{t('掃描站點螢幕上的 QR code，就能從這裡借。', 'Scan the QR code on the station screen to borrow here.')}</T>{scanAgain}</>;
+  else if (!pass) body = q.k || q.e ? <Wait /> : <><T size={18}>{t('掃描站點螢幕上的 QR code，就能在這裡借還。', 'Scan the QR code on the station screen to borrow or return here.')}</T>{scanAgain}</>;
   else if (!online) body = <T size={18}>{errorText('station_offline', lang)}</T>;
+  else if (me.active) {
+    const mine = me.active;
+    const m = model(mine.modelId);
+    body = (
+      <>
+        <T size={18}>{t(`你手上有一把${m ? pick(m) : '傘'}。先掛上去再按，或先按再掛，都可以。`, `You have a ${m ? pick(m) : ''} umbrella out. Hang it up first or press first, either way works.`)}</T>
+        <Btn busy={act.busy} label={t('還在這一站', 'Return it here')} onPress={() => giveBack(mine)} />
+        <Btn kind="quiet" label={t('看我的傘', 'See my umbrella')} onPress={() => router.replace('/me')} />
+      </>
+    );
+  }
   else if (!options) body = <Wait />;
   else body = (
     <>
@@ -124,7 +191,7 @@ export default function Borrow() {
         const off = act.busy || o.available === 0 || o.blocked !== null;
         return (
           <Pressable key={o.modelId} accessibilityRole="button" accessibilityState={{ disabled: off }} disabled={off} onPress={() => borrow(o.modelId)} style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', minHeight: 124, borderRadius: 18, overflow: 'hidden', backgroundColor: c.card, opacity: off ? 0.55 : pressed ? 0.8 : 1 })}>
-            <View style={{ width: 88, alignSelf: 'stretch', backgroundColor: tint(m.color, c.card), alignItems: 'center', overflow: 'hidden' }}><Umbrella color={m.color} storm={m.id === 'storm'} beacon={m.hasBeacon} style={{ position: 'absolute', top: 8, width: 66, height: 248 }} /></View>
+            <View style={{ width: 88, alignSelf: 'stretch', backgroundColor: tint(m.color, c.card), alignItems: 'center', overflow: 'hidden' }}><Umbrella color={m.color} storm={m.long} style={{ position: 'absolute', top: 8, width: 66, height: 248 }} /></View>
             <View style={{ flex: 1, padding: 14 }}><T kind="head">{pick(m)}</T><T kind="small">{lang === 'zh' ? m.descZh : m.descEn}</T><T kind="small">{o.available === 0 ? t('這站沒有了', 'None left here') : o.blocked ? errorText(o.blocked, lang) : t(`還有 ${o.available} 把`, `${o.available} left`)}</T></View>
             <T kind="num" size={23} style={{ paddingRight: 16 }}>{money(o.price, lang)}</T>
           </Pressable>
@@ -133,5 +200,5 @@ export default function Borrow() {
       <View style={{ flexDirection: 'row', gap: 8, alignItems: 'center' }}><Icon name="alert" size={18} color={c.soft} /><T kind="small" style={{ flex: 1 }}>{t('按下去就會開鎖，請站在站點前面。', 'It unlocks as soon as you tap, so stand at the station.')}</T></View>
     </>
   );
-  return <Page title={s ? t(`從${s.nameZh}借傘`, `Borrow at ${s.nameEn}`) : t('借傘', 'Borrow')} onClose={close}><Problem text={act.error} />{body}</Page>;
+  return <Page title={me?.active ? (s ? t(`還到${s.nameZh}`, `Return at ${s.nameEn}`) : t('還傘', 'Return')) : s ? t(`從${s.nameZh}借傘`, `Borrow at ${s.nameEn}`) : t('借傘', 'Borrow')} onClose={close}><Problem text={act.error} />{body}</Page>;
 }

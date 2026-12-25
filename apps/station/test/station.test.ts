@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { Cmd, encodeFrame, FrameParser, HOUR, REPLY, type KioskScreen } from '@ckasa/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { Gateway } from '../../server/src/gateway.ts';
-import { world } from '../../server/test/helpers.ts';
+import { DEFAULT_MODELS } from '../../server/src/seed.ts';
+import { HELD, world } from '../../server/test/helpers.ts';
 import type { OutboxStore, QueuedEvent, Wire } from '../src/link.ts';
 import { SerialBus, type SerialLike } from '../src/serial-bus.ts';
 import { SimBus } from '../src/sim-bus.ts';
@@ -53,15 +54,23 @@ beforeEach(async () => {
   gateway = new Gateway(w.engine);
   networkUp = true; dropAcks = false; live = null; said = []; wrong = 0;
   store = memory();
-  bus = new SimBus([1, 2, 3, 4, 5].map((n) => w.tag(n) as string | null).concat([null, null, null]), () => w.clock.t);
+  bus = new SimBus(Array.from({ length: 8 }, (_, i) => HELD.includes(i + 1)), () => w.clock.t);
   station = make();
   station.link.start();
-  await until(() => station.link.online && station.state().models.length === 3 && station.state().screen.s === 'idle', 'ready');
+  await until(() => station.link.online && station.state().models.length === DEFAULT_MODELS.length && station.state().screen.s === 'idle', 'ready');
 });
 afterEach(() => { station.stop(); gateway.close(); });
 
 const CARD = '04A1B2C3';
 const active = (id = w.a.id) => w.engine.users.me(id).active;
+/** Someone has one out already. */
+const out = async (u: { id: string }, model: string | null = null) => {
+  const o = w.borrow(u.id, model);
+  bus.slots[o.slot - 1]!.seated = false;
+  await until(() => station.state().slots[o.slot - 1]!.state === 'empty', 'out');
+  await until(() => station.link.queued === 0, 'told');
+  w.db.run('DELETE FROM alerts');
+};
 
 describe('when nothing happens', () => {
   it('hardly says a word, and writes nothing to disk', async () => {
@@ -84,15 +93,15 @@ describe('at the kiosk', () => {
   it('tap, pull, go: the free model needs no button', async () => {
     bus.tap(CARD);
     await on('choose');
-    expect(screen('choose').options.map((o) => [o.modelId, o.price, o.available])).toEqual([['basic', 0, 3], ['storm', 10, 1], ['finder', 20, 1]]);
+    expect(screen('choose').options.map((o) => [o.modelId, o.price, o.available])).toEqual([['basic', 0, 4], ['storm', DEFAULT_MODELS[1]!.price, 1]]);
     w.clock.t += 9000;
     await on('take');
-    expect(screen('take')).toMatchObject({ slot: 1, umbrella: 'A001', name: '陳○翰' });
+    expect(screen('take')).toMatchObject({ slot: 1, modelId: 'basic', name: '陳○翰', lower: true });
     expect(bus.slots[0]!.light).toBe('Take');
-    expect(bus.pull(2)).toBeNull();
-    expect(bus.pull(1)).toBe(w.tag(1));
+    expect(bus.pull(2)).toBe(false);
+    expect(bus.pull(1)).toBe(true);
     await on('taken');
-    expect(active()).toMatchObject({ status: 'active', umbrella: 'A001' });
+    expect(active()).toMatchObject({ status: 'active', modelId: 'basic' });
     w.clock.t += 7000;
     await on('idle');
   });
@@ -101,7 +110,7 @@ describe('at the kiosk', () => {
     await on('choose');
     station.intent({ i: 'choose', modelId: 'storm' });
     await on('take');
-    expect(screen('take')).toMatchObject({ slot: 4, price: 10 });
+    expect(screen('take')).toMatchObject({ slot: 5, price: DEFAULT_MODELS[1]!.price, lower: false });
   });
   it('gives reading time to someone who touches the screen', async () => {
     bus.tap(CARD);
@@ -120,31 +129,135 @@ describe('at the kiosk', () => {
     w.clock.t += 16_000;
     await on('message');
     expect(screen('message').code).toBe('not_taken');
-    expect(bus.pull(1)).toBeNull();
+    expect(bus.pull(1)).toBe(false);
     await flush();
     expect(active()).toBeNull();
-    expect(w.status('A001').status).toBe('docked');
+    expect(w.slot(1).state).toBe('docked');
   });
-  it('a return needs nothing but a push', async () => {
-    w.borrow(w.a.id);
-    bus.slots[0]!.seated = false; bus.slots[0]!.tag = null;
-    await flush();
+  it('hang it up, tap, done', async () => {
+    await out(w.a);
     w.clock.t += 2 * HOUR;
-    bus.push(7, w.tag(1));
-    await until(() => { const s = station.state().screen; return s.s === 'returned' && s.receipt.umbrella === 'A001'; }, 'receipt');
-    expect(screen('returned').receipt).toMatchObject({ kind: 'returned', name: '陳○翰', minutes: 120 });
+    bus.hang(7);
+    await on('claim');
+    expect(screen('claim').slot).toBe(7);
+    await flush();
+    expect(bus.slots[6]!.light).toBe('Tap');
+    expect(active()).not.toBeNull();
+    bus.tap(CARD);
+    await on('returned');
+    expect(screen('returned')).toMatchObject({ slot: 7, receipt: { name: '陳○翰', minutes: 120, modelId: 'basic' } });
+    await flush();
+    expect(bus.slots[6]!.light).toBe('Thanks');
     expect(active()).toBeNull();
     station.intent({ i: 'report', kind: 'broken_rib' });
-    await flush();
-    expect(w.status('A001').status).toBe('maintenance');
+    await until(() => station.state().slots[6]!.state === 'disabled' || w.engine.status('').stations[0]!.slots[6]!.state === 'disabled', 'taken out');
   });
-  it('reminds someone who already has one', async () => {
-    w.borrow(w.a.id);
-    bus.slots[0]!.seated = false; bus.slots[0]!.tag = null;
-    await flush();
+  it('or tap, hang it up, done', async () => {
+    await out(w.a, 'storm');
+    w.clock.t += 2 * HOUR;
     bus.tap(CARD);
-    await on('already');
-    expect(screen('already').umbrella).toBe('A001');
+    await on('hang');
+    // Too long for the upper layer
+    expect(screen('hang')).toMatchObject({ name: '陳○翰', modelId: 'storm', layer: 'lower', overdue: false, slots: [5, 7, 8] });
+    await flush();
+    expect(bus.slots.map((x) => x.light)).toEqual(['Ready', 'Ready', 'Ready', 'Free', 'Hang', 'Ready', 'Hang', 'Hang']);
+    bus.hang(8);
+    await until(() => { const x = station.state().screen; return x.s === 'returned' && x.receipt !== null; }, 'receipt');
+    expect(screen('returned')).toMatchObject({ slot: 8, receipt: { modelId: 'storm', minutes: 120 } });
+    expect(active()).toBeNull();
+    expect(w.slot(8)).toEqual({ state: 'docked', model: 'storm', unclaimed: false });
+  });
+  it('waits for the umbrella, but not all day, and the next one is not taken for it', async () => {
+    await out(w.a);
+    bus.tap(CARD);
+    await on('hang');
+    w.clock.t += 46_000;
+    await on('idle');
+    bus.hang(7);
+    await on('claim');
+    expect(active()).not.toBeNull();
+    // Someone else's: the screen lets go after a while, the office hears of it later
+    w.clock.t += 46_000;
+    await on('idle');
+    await flush();
+    expect(bus.slots[6]!.light).toBe('Ready');
+    expect(w.slot(7).unclaimed).toBe(true);
+  });
+  it('says no when there is no room for it', async () => {
+    await out(w.a, 'storm');
+    for (const no of [5, 7, 8]) { bus.hang(no); await flush(); }
+    w.engine.fleet.accept('CK1', null, null);
+    bus.tap(CARD);
+    await until(() => { const x = station.state().screen; return x.s === 'message' && x.code === 'lower_full'; }, 'lower layer full');
+    bus.hang(4);
+    await flush();
+    w.engine.fleet.accept('CK1', null, null);
+    bus.tap(CARD);
+    await until(() => { const x = station.state().screen; return x.s === 'message' && x.code === 'station_full'; }, 'full');
+    expect(active()).not.toBeNull();
+  });
+  it('cancel means cancel', async () => {
+    await out(w.a);
+    bus.tap(CARD);
+    await on('hang');
+    station.intent({ i: 'cancel' });
+    await on('idle');
+    bus.hang(7);
+    await on('claim');
+    expect(active()).not.toBeNull();
+  });
+  it('two bring theirs back at once, one before and one after tapping', async () => {
+    await out(w.a, 'storm');
+    await out(w.b);
+    w.engine.users.setPin(w.b.id, '802461');
+    bus.hang(7);
+    await on('claim');
+    bus.tap(CARD);
+    await until(() => active() === null, 'first');
+    expect(active(w.b.id)).not.toBeNull();
+    station.intent({ i: 'cancel' });
+    station.intent({ i: 'keypad' });
+    station.intent({ i: 'login', studentNo: '11401002', pin: '802461' });
+    await on('hang');
+    expect(screen('hang')).toMatchObject({ name: '林○宇', layer: 'upper' });
+    bus.hang(4);
+    await until(() => active(w.b.id) === null, 'second');
+    expect([w.slot(7).model, w.slot(4).model]).toEqual(['storm', 'basic']);
+  });
+  it('a phone does what a card does', async () => {
+    await out(w.a);
+    const t = w.engine.rentals.giveBack(w.engine.users.get(w.a.id), 'CK1');
+    if ('receipt' in t) throw new Error('too early');
+    await gateway.command('CK1', 'await_return', t);
+    screen('hang');
+    bus.hang(4);
+    await until(() => active() === null, 'returned');
+  });
+  it('opens one in the lower layer for someone who cannot reach', async () => {
+    bus.tap(CARD);
+    await on('choose');
+    station.intent({ i: 'choose', modelId: 'basic' });
+    await on('take');
+    expect(screen('take')).toMatchObject({ slot: 1, lower: true });
+    station.intent({ i: 'lower' });
+    await until(() => { const x = station.state().screen; return x.s === 'take' && x.slot === 6; }, 'lower');
+    expect(screen('take').lower).toBe(false);
+    expect([bus.pull(1), bus.pull(6)]).toEqual([false, true]);
+    await until(() => active()?.status === 'active', 'taken');
+    expect([w.slot(1).state, w.slot(6).state]).toEqual(['docked', 'empty']);
+  });
+  it('pulled the upper one out while asking for a lower one: that is the one they have', async () => {
+    bus.tap(CARD);
+    await on('choose');
+    station.intent({ i: 'choose', modelId: 'basic' });
+    await on('take');
+    station.intent({ i: 'lower' });
+    expect(bus.pull(1)).toBe(true);
+    await until(() => active()?.status === 'active', 'taken');
+    await flush();
+    expect(bus.pull(6)).toBe(false);
+    expect([w.slot(1).state, w.slot(6).state]).toEqual(['empty', 'docked']);
+    expect(w.db.all('SELECT * FROM alerts')).toHaveLength(0);
   });
   it('a new card is linked on the phone and carries straight on', async () => {
     bus.tap('04FFFFFF');
@@ -178,9 +291,9 @@ describe('at the kiosk', () => {
     const order = w.engine.rentals.reserve(w.b.id, 'CK1', 'storm', 'app');
     await gateway.unlock(order, 'CK1');
     screen('choose');
-    expect(bus.pull(4)).toBe(w.tag(4));
+    expect(bus.pull(5)).toBe(true);
     await flush();
-    expect(active(w.b.id)).toMatchObject({ umbrella: 'S001', status: 'active' });
+    expect(active(w.b.id)).toMatchObject({ modelId: 'storm', status: 'active' });
     screen('choose');
   });
 });
@@ -198,27 +311,47 @@ describe('when the network drops', () => {
     expect(bus.pull(screen('take').slot)).toBeTruthy();
     await on('taken');
     expect(screen('taken').offline).toBe(true);
-    // The same card can't empty the rack
+    // The same card can't empty the rack: all it can do now is bring that one back
     w.clock.t += 10_000;
     bus.tap(CARD);
-    await on('message');
-    expect(screen('message').code).toBe('offline_returns_only');
+    await on('hang');
+    expect(screen('hang')).toMatchObject({ name: '', modelId: null });
     w.clock.t += HOUR;
     await back();
-    expect(active()).toMatchObject({ umbrella: 'A001', startedAt: at });
+    expect(active()).toMatchObject({ modelId: 'basic', startedAt: at });
   });
-  it('takes returns, with the right time', async () => {
-    w.borrow(w.a.id);
-    bus.slots[0]!.seated = false; bus.slots[0]!.tag = null;
-    await flush();
+  for (const first of ['hang', 'tap'] as const) it(`takes returns, with the right time: ${first} first`, async () => {
+    await out(w.a);
+    // The list of cards that may borrow goes out a moment later
+    await new Promise((r) => setTimeout(r, 600));
     await cut();
     w.clock.t += HOUR;
-    bus.push(1, w.tag(1));
+    if (first === 'hang') { bus.hang(1); await on('claim'); bus.tap(CARD); } else { bus.tap(CARD); await on('hang'); bus.hang(1); }
     await on('returned');
+    expect(screen('returned').receipt).toBeNull();
     w.clock.t += 30 * HOUR;
     await back();
     expect(active()).toBeNull();
+    expect(w.slot(1).unclaimed).toBe(false);
     expect(w.db.get<{ m: number }>("SELECT returned_at - picked_up_at AS m FROM rentals WHERE status = 'returned'")!.m).toBe(HOUR);
+  });
+  it('lends and takes back the same umbrella, all on its own', async () => {
+    await new Promise((r) => setTimeout(r, 600));
+    await cut();
+    bus.tap(CARD);
+    await on('take');
+    const { slot } = screen('take');
+    bus.pull(slot);
+    await on('taken');
+    w.clock.t += HOUR;
+    bus.hang(slot);
+    await on('claim');
+    bus.tap(CARD);
+    await on('returned');
+    w.clock.t += HOUR;
+    await back();
+    expect(w.db.all('SELECT status, returned_at - picked_up_at AS ms FROM rentals')).toEqual([{ status: 'returned', ms: HOUR }]);
+    expect(w.db.all('SELECT * FROM alerts')).toEqual([]);
   });
   it('books things at the right hour even when its own clock is days behind', async () => {
     await new Promise((r) => setTimeout(r, 600));
@@ -234,15 +367,15 @@ describe('when the network drops', () => {
     // The network brings the time back just before the loan is sent
     wrong = 0;
     await back();
-    expect(active()).toMatchObject({ umbrella: 'A001', startedAt: at, overdue: false });
+    expect(active()).toMatchObject({ modelId: 'basic', startedAt: at, overdue: false });
   });
   it('delivers an event once even when the answer is lost', async () => {
-    w.borrow(w.a.id, 'storm');
-    bus.slots[3]!.seated = false; bus.slots[3]!.tag = null;
-    await flush();
+    await out(w.a, 'storm');
     w.clock.t += 100 * HOUR;
+    bus.tap(CARD);
+    await on('hang');
     dropAcks = true;
-    bus.push(8, w.tag(4));
+    bus.hang(8);
     await flush();
     expect(station.link.queued).toBe(1);
     dropAcks = false;
@@ -251,12 +384,13 @@ describe('when the network drops', () => {
     expect(w.db.get<{ n: number }>("SELECT COUNT(*) AS n FROM ledger WHERE kind = 'late'")!.n).toBe(1);
   });
   it('remembers returns through a power cut', async () => {
-    w.borrow(w.a.id);
-    bus.slots[0]!.seated = false; bus.slots[0]!.tag = null;
-    await flush();
+    await out(w.a);
+    await new Promise((r) => setTimeout(r, 600));
     await cut();
-    bus.push(6, w.tag(1));
-    await flush();
+    bus.hang(7);
+    await on('claim');
+    bus.tap(CARD);
+    await on('returned');
     station.stop();
     bus.ok = true;
     station = make();
@@ -265,18 +399,21 @@ describe('when the network drops', () => {
     await back();
     expect(active()).toBeNull();
   });
-  it('notices what changed while it was switched off', async () => {
-    w.borrow(w.a.id);
+  it('notices what changed while it was switched off, and still takes a tap for it', async () => {
+    await out(w.a);
     station.stop();
-    // Hooks close by spring, so a return works in the dark
+    // Hooks close by spring, so hanging it up works in the dark
     bus.ok = true;
-    bus.slots[0]!.seated = false; bus.slots[0]!.tag = null;
-    bus.push(8, w.tag(1));
+    bus.hang(8);
     station = make();
     station.link.start();
     await back();
+    expect(w.slot(8)).toEqual({ state: 'docked', model: 'basic', unclaimed: true });
+    await on('idle');
+    bus.tap(CARD);
+    await on('returned');
+    expect(screen('returned')).toMatchObject({ slot: 8 });
     expect(active()).toBeNull();
-    expect(w.status('A001')).toMatchObject({ slot: 8, status: 'docked' });
   });
 });
 
@@ -284,22 +421,22 @@ describe('when the hardware misbehaves', () => {
   it('reports an umbrella pulled out by force', async () => {
     bus.pull(2, true);
     await flush();
-    expect(w.status('A002').status).toBe('missing');
+    expect(w.slot(2).state).toBe('empty');
     expect(w.db.get<{ kind: string }>('SELECT kind FROM alerts')!.kind).toBe('forced_removal');
   });
   it('lets staff take one out without crying theft', async () => {
     w.engine.rentals.serviceSlots.add('CK1/2');
     await gateway.command('CK1', 'service_unlock', { slot: 2 });
-    expect(bus.pull(2)).toBeTruthy();
+    expect(bus.pull(2)).toBe(true);
     await flush();
-    expect(w.status('A002').status).toBe('storage');
+    expect(w.slot(2).state).toBe('empty');
     expect(w.db.all('SELECT * FROM alerts')).toHaveLength(0);
   });
   it('keeps a dead slot out of use and does not lose its umbrella', async () => {
     bus.slots[0]!.dead = true;
     await until(() => w.engine.status('').stations[0]!.slots[0]!.state === 'fault' || station.state().slots[0]!.state === 'fault', 'fault');
     await flush(10);
-    expect(w.status('A001')).toMatchObject({ status: 'docked', slot: 1 });
+    expect(w.db.get('SELECT 1 FROM slots WHERE no = 1 AND hang_id IS NOT NULL')).toBeTruthy();
     bus.slots[0]!.dead = false;
     await until(() => station.state().slots[0]!.state === 'docked', 'recovered');
   });
@@ -314,7 +451,7 @@ describe('when the hardware misbehaves', () => {
   });
   it('asks for a proper push when the hook has not closed', async () => {
     bus.slots[6]!.latchBroken = true;
-    bus.push(7, w.tag(9));
+    bus.hang(7);
     await flush();
     w.clock.t += 5000;
     await flush();
@@ -323,12 +460,18 @@ describe('when the hardware misbehaves', () => {
     await flush();
     expect(station.state().slots[6]!.state).toBe('docked');
   });
+  it('says so when the card reader has died', async () => {
+    bus.readerBad = true;
+    await until(() => !station.state().hardwareOk, 'told');
+    bus.readerBad = false;
+    await until(() => station.state().hardwareOk, 'well again');
+  });
   it('survives a bouncing switch', async () => {
     bus.slots[1]!.seated = false;
     await station.tick();
     bus.slots[1]!.seated = true;
     await flush();
-    expect(w.status('A002').status).toBe('docked');
+    expect(w.slot(2)).toEqual({ state: 'docked', model: 'basic', unclaimed: false });
     expect(w.db.all('SELECT * FROM alerts')).toHaveLength(0);
   });
 });

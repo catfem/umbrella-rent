@@ -1,134 +1,128 @@
 # 材料與價格 Parts and prices
 
-一站 8 格，加上 24 把傘（基本款 12、抗風款 6、定位款 6）。新台幣，2026-12-22 查到的網路售價，未含運費。
-One station with 8 slots and 24 umbrellas. NT$, online prices on 2026-12-22, without shipping.
+新台幣，2026-12-24 查到的價格。一站兩層共 16 格，配 20 把傘（基本款 16、抗風款 4）。傘上什麼都不裝。
+NT$, prices seen on 2026-12-24. One station has two layers, 16 slots in all, and 20 umbrellas. Nothing goes on the umbrellas.
 
-| | 低 Low | 高 High |
-|---|---:|---:|
-| 插槽 Slots | 4,214 | 5,831 |
-| 資訊站 Kiosk head | 6,701 | 8,538 |
-| 機架 Frame | 2,150 | 3,389 |
-| 電源 Power | 1,750 | 2,416 |
-| 雨傘 Umbrellas | 11,498 | 17,610 |
-| 列印線材 Filament | 5,454 | 6,831 |
-| **合計 Total** | **31,767** | **44,615** |
+| 每站平均 Per station | 做 1 站 Building 1 | 一次 10 站 10 at once | 一次 100 站 100 at once |
+|---|---:|---:|---:|
+| 站點本身 The station itself | 7,200–12,800 | 5,800–9,000 | 4,100–5,700 |
+| **加上 20 把傘 With 20 umbrellas** | **9,500–16,200** | **7,400–11,400** | **5,600–7,800** |
+| 只裝一層，8 格 One layer, 8 slots | 4,600–7,900 | 3,200–5,000 | 2,300–3,200 |
 
-站點本身約 NT$19,693–26,312，其餘是雨傘和傘扣。The station itself is about NT$19,693–26,312. The rest is umbrellas and their collars.
+* **每一格 NT$450–800**，上一版（一層、傘上有傘扣）是 650–1,100。That is per slot. The last version, one layer with collars, came to 650–1,100.
+* 三站一起做，全校 3,300 人每人大約 NT$12，付一次。Three stations come to about NT$12 for each of 3,300 students, once.
+* 先裝一層也可以，之後再往上加。One layer is enough to start with. The second goes on later.
+* 100 站是很多學校一起訂的價錢。A hundred stations means many schools ordering together.
 
-想改站數、格數或傘的數量，用 [BOM.xlsx](../hardware/BOM.xlsx)，黃色格子改了，數量和總價會自己算。
-To change the numbers of stations, slots or umbrellas, use [BOM.xlsx](../hardware/BOM.xlsx) and edit the yellow cells.
+## 錢花在哪裡 Where the money goes
 
-**沒算進去 Not included:** 3D 列印機和工具、工錢、電工（插座要有漏電斷路器，請合格電工施作）、印校徽、伺服器（任何一台舊電腦都行）、網域。
-A printer and tools, labour, the electrician (the socket needs a residual-current breaker), printing the school crest, a server (any old computer will do), a domain name.
+| 每站平均 Per station | 1 站 | 10 站 | 100 站 |
+|---|---:|---:|---:|
+| 電子零件 Electronics | 4,590–7,650 | 3,450–5,320 | 2,530–3,520 |
+| 五金 Hardware | 1,740–4,080 | 1,640–2,830 | 1,320–1,660 |
+| 列印線材 Filament | 820–1,030 | 680–850 | 250–490 |
+| 雨傘 Umbrellas | 2,380–3,460 | 1,590–2,380 | 1,480–2,100 |
+
+**便宜在哪裡 What made it cheaper**
+
+| 以前 Before | 現在 Now | |
+|---|---|---|
+| 每把傘一個傘扣、四張標籤、八顆螺絲 a collar, four tags and eight screws on every umbrella | 什麼都不裝 nothing | 每把省 70–110 saved on each |
+| 每格一片讀卡板 a card reader in every slot | 全站一片 one for the station | 每格省 50–65 saved on each |
+| 一個主機帶 8 格 one head for 8 slots | 帶 16 格 for 16 | 主機的錢分成兩倍的格子 its cost is shared by twice as many |
+| Raspberry Pi、7 吋螢幕、記憶卡 | 一片現成的 2.8 吋觸控板 one ready-made touch board | 6,400–8,000 → 630–790 |
+| 鋁擠型機架 aluminium frame | 一片木板裁四段 one plank in four pieces | 2,150–3,400 → 430–560 |
+| 12 V 變壓器和兩個降壓模組 12 V supply and two converters | 手機充電器 a phone charger | 1,750–2,400 → 140–370 |
+
+## 還能更省 Cheaper still
+
+* **傘用失物招領的。** 沒人領的長傘直接掛上去就能借。Unclaimed umbrellas from lost property work as they are: just hang them up.
+* **用學校的 3D 列印機**，生活科技教室通常有。木板用工場的邊料。Use the school workshop’s printer, and an offcut for the board.
+* **先裝一層。** 主機照樣是一台，之後再往上加。Start with one layer and add the other later: the head stays the same.
+* **跟別校一起訂電路板。** 100 片以上，工廠焊好的一片只要 NT$50–70。Order boards with other schools: from 100, a soldered board is NT$50–70.
+
+## 每年 Every year
+
+| 一站 One station | 大約 About |
+|---|---:|
+| 電費：平均約 6 W，一年 53 度 Electricity: about 6 W, 53 kWh | 200 |
+| 補傘：五把裡壞或丟一把 New umbrellas: one in five breaks or goes missing | 480–700 |
+
+收入（可以設成 0）：抗風款一次 NT$5。一天借出一把，一學年 200 天就有 1,000。
+Income, which you may set to nothing: storm NT$5 a loan. One a day makes 1,000 in a school year of 200 days.
+
+**沒算進去 Not included:** 列印機和工具、工錢、伺服器（任何一台舊電腦都行）、網域、台灣賣家的運費。如果附近沒有插座，請合格電工加裝。
+A printer and tools, labour, a server (any old computer will do), a domain name, shipping inside Taiwan. If there is no socket nearby, have a qualified electrician add one.
 
 **App 上架 App stores:** Apple Developer US$99 一年，Google Play US$25 一次。可以不上架：用網頁就能借還。Optional: borrowing works from the web page too.
 
-## 插槽 Slots
+改數量用 [BOM.xlsx](../hardware/BOM.xlsx)：黃色格子改了，數量、單價和總價會自己換。To try other numbers, edit the yellow cells in the workbook.
 
-| 品項 Item | 需要 Need | 買 Buy | 單價 Each | 小計 Subtotal | 哪裡買 Where |
-|---|---:|---:|---:|---:|---|
-| ESP32-C3 SuperMini 開發板<br>ESP32-C3 SuperMini board<br><sub>傑森創工 85 起</sub> | 9 | 10 個 | 58–96 | 580–960 | [露天](https://www.ruten.com.tw/item/21740190106854/) |
-| RC522 讀卡模組 60 × 39.5 mm<br>RC522 reader, 60 x 39.5 mm | 9 | 10 個 | 65–85 | 650–850 | [傑森創工](https://www.jmaker.com.tw/search?q=RC522) |
-| TTL 轉 RS-485 模組，自動流控<br>TTL to RS-485 board, automatic direction | 9 | 10 個 | 38–50 | 380–500 | [露天](https://www.ruten.com.tw/item/22607153632636/) |
-| MG90S 金屬齒輪伺服馬達<br>MG90S metal-gear servo | 8 | 9 個 | 65–85 | 585–765 | [傑森創工](https://www.jmaker.com.tw/search?q=MG90S) |
-| KW11-3Z 微動開關，滾輪<br>KW11-3Z micro switch, roller | 8 | 9 個 | 22–27 | 198–243 | [露天](https://www.ruten.com.tw/item/22645120525767/) |
-| KW11-3Z 微動開關，直柄<br>KW11-3Z micro switch, plain lever | 8 | 9 個 | 22–27 | 198–243 | [露天](https://www.ruten.com.tw/item/22645120525767/) |
-| WS2812B 燈條 144 燈/m，1 m<br>WS2812B strip, 144 LEDs/m, 1 m<br><sub>每槽兩段各 5 燈</sub> | 80 | 1 × 144 燈 | 272–318 | 272–318 | [露天](https://www.ruten.com.tw/item/21840723824630/) |
-| 不鏽鋼圓柱銷 5 × 40<br>Steel dowel pin 5 x 40<br><sub>一包，下單前確認數量</sub> | 8 | 1 × 10 個 | 157–231 | 157–231 | [露天](https://www.ruten.com.tw/item/22520577011350/) |
-| 不鏽鋼扭簧，線徑 0.8、外徑 8<br>Torsion spring, 0.8 wire, 8 outside | 8 | 9 個 | 30–39 | 270–351 | [露天](https://www.ruten.com.tw/item/22620720866876/) |
-| 電解電容 1000 µF 10 V 以上<br>Capacitor 1000 uF, 10 V or more | 8 | 9 個 | 3–6 | 27–54 | [露天](https://www.ruten.com.tw/item/22323890923979/) |
-| 二極體 1N4007<br>Diode 1N4007 | 9 | 1 × 40 個 | 21–25 | 21–25 | [露天](https://www.ruten.com.tw/item/21626991244275/) |
-| 電阻 330 Ω 1/4 W<br>Resistor 330 ohm | 9 | 1 × 20 個 | 10–24 | 10–24 | [露天](https://www.ruten.com.tw/item/22028863269312/) |
-| M3 × 10 沉頭防盜梅花螺絲<br>M3 x 10 countersunk security Torx<br><sub>上蓋</sub> | 48 | 6 × 10 個 | 20–24 | 120–144 | [露天](https://www.ruten.com.tw/item/22625923526903/) |
-| M3 熱熔銅螺母，長 5.7<br>M3 heat-set insert, 5.7 long | 60 | 7 × 10 個 | 12–20 | 84–140 | [露天](https://www.ruten.com.tw/item/22420571291386/) |
-| M2 × 8 自攻螺絲<br>M2 x 8 self-tapping screw | 48 | 3 × 20 個 | 15–21 | 45–63 | [露天](https://www.ruten.com.tw/item/22410930365410/) |
-| M5 × 12 圓頭內六角，不鏽鋼<br>M5 x 12 button head, stainless | 32 | 4 × 10 個 | 35–50 | 140–200 | [露天](https://www.ruten.com.tw/item/21403202854999/) |
-| M5 平墊片，外徑 10<br>M5 washer, 10 outside | 32 | 1 × 50 個 | 37–80 | 37–80 | [露天](https://www.ruten.com.tw/item/22415291928061/) |
-| WAGO 221-413 三孔快速接頭<br>WAGO 221-413 lever connector, 3-way<br><sub>每槽四個：5V、GND、A、B</sub> | 36 | 4 × 10 個 | 110–160 | 440–640 | [露天](https://www.ruten.com.tw/item/21701007683566/) |
+## 電子零件 Electronics
 
-## 資訊站 Kiosk head
+| 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
+|---|---:|---:|---:|---:|---:|---|
+| CKasa 電路板，空板 10 片<br>CKasa circuit board, 10 bare ones<br><sub>含運費，一次訂 20 片會比兩包便宜。10 站以上改買工廠焊好零件的。Shipping included; 20 in one order cost less than two packs. From 10 stations: with the small parts already soldered on</sub> | 17 | 2 × 10 片 | 860–1,200 | 50–70 | 31–45 | [JLCPCB](https://jlcpcb.com/help/article/how-much-does-shipping-cost)<br>[JLCPCB](https://jlcpcb.com/help/article/pcb-assembly-price) |
+| 板上的小零件，10 片份<br>Small parts for 10 boards<br><sub>清單：hardware/pcb/order/bom-*.csv，可直接上傳。List to upload</sub> | 17 | 2 × 10 片 | 540–1,060 | （含在板子裡 in the board） | （含在板子裡 in the board） | [LCSC](https://www.lcsc.com/) |
+| ESP32-C3 SuperMini 開發板<br>ESP32-C3 SuperMini board | 17 | 19 個 | 1,007–1,824 | 55–91 | 41–58 | [露天](https://www.ruten.com.tw/item/22648275849951/)<br>[Alibaba](https://www.alibaba.com/product-detail/ESP32-C3-SuperMini-Development-Board-ESP32_1601207065528.html) |
+| MG90S 金屬齒輪伺服馬達<br>MG90S metal-gear servo | 16 | 18 個 | 882–1,368 | 41–63 | 28–46 | [露天](https://www.ruten.com.tw/find/?q=MG90S)<br>[Alibaba](https://www.alibaba.com/showroom/servo-mg90s-price.html) |
+| KW11-3Z 微動開關，直柄，10 個<br>KW11-3Z micro switches, plain lever, 10 | 32 | 4 × 10 個 | 160–240 | ~4–5 | ~3.2–4 | [露天](https://www.ruten.com.tw/item/21728682991869/) |
+| ESP32-2432S028R 觸控螢幕板，2.8 吋<br>ESP32-2432S028R board with 2.8 in touch screen<br><sub>俗稱 CYD，整台站的螢幕和網路。The screen and the Wi-Fi of the whole station</sub> | 1 | 1 個 | 633–791 | 308–401 | 308 | [露天](https://www.ruten.com.tw/find/?q=ESP32-2432S028R)<br>[Alibaba](https://www.alibaba.com/wholesale/development-board-touch.html) |
+| RC522 讀卡模組 60 × 39.5 mm<br>RC522 reader, 60 x 39.5 mm<br><sub>全站只有一片，讀學生證。One for the whole station, for the student cards</sub> | 1 | 1 個 | 51–65 | 21–58 | 16–25 | [露天](https://www.ruten.com.tw/item/22647217451089/)<br>[Alibaba](https://www.alibaba.com/showroom/rc522-rfid-reader-writer.html) |
+| WS2812B 燈條 60 燈/m，1 m<br>WS2812B strip, 60 LEDs/m, 1 m | 69 | 2 × 60 燈 | 156–182 | ~1.3–1.4 | ~1–1.3 | [露天](https://www.ruten.com.tw/find/?q=WS2812B+60%E7%87%88) |
+| XH 2.54 4P 雙頭線，20 cm<br>XH 2.54 4-pin lead, both ends, 20 cm<br><sub>格和格之間。Between the slots</sub> | 16 | 18 條 | 36–252 | ~2–8 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22012369470961/) |
+| XH 2.54 4P 雙頭線，22AWG，1 m<br>XH 2.54 4-pin lead, both ends, 22 AWG, 1 m<br><sub>主機到上、下兩層。From the head to each layer</sub> | 2 | 2 條 | 40–66 | ~20–26 | ~16–20 | [露天](https://www.ruten.com.tw/item/22409875808890/) |
+| JST 1.25 4P 轉杜邦線，螢幕用<br>JST 1.25 4-pin to Dupont lead, for the screen | 2 | 2 條 | 16–36 | ~8–13 | ~6.4–8 | [露天](https://www.ruten.com.tw/item/22630226700943/) |
+| 杜邦線 母對母 10 cm，40 條<br>Dupont leads, both ends female, 10 cm, 40<br><sub>讀卡用，兩頭直接插。For the reader: plugs on at both ends</sub> | 7 | 1 × 40 條 | 8–20 | ~0.2–0.35 | ~0.16–0.2 | [露天](https://www.ruten.com.tw/find/?q=DIY_LAB+2075) |
+| 杜邦線 母對母 30 cm，40 條<br>Dupont leads, both ends female, 30 cm, 40<br><sub>剪成兩半，焊在燈條和開關上。Cut in half and soldered to the light strips and switches</sub> | 115 | 3 × 40 條 | 54–171 | ~0.45–0.94 | ~0.36–0.45 | [露天](https://www.ruten.com.tw/item/22322830170617/) |
+| 無源蜂鳴器<br>Passive buzzer | 1 | 1 個 | 7–10 | ~7–8.5 | ~5.6–7 | [傑森創工](https://www.jmaker.com.tw/search?q=蜂鳴器) |
+| USB-C 充電頭，標示 5 V 3 A，有 BSMI<br>USB-C charger marked 5 V 3 A, with BSMI mark | 1 | 1 個 | 99–299 | ~99–199 | ~79–99 | [露天](https://www.ruten.com.tw/item/22114580060661/) |
+| USB-C 雙頭線，2 m<br>USB-C to USB-C cable, 2 m | 1 | 1 條 | 43–69 | ~43–56 | ~34–43 | [露天](https://www.ruten.com.tw/item/21823172177876/) |
 
-| 品項 Item | 需要 Need | 買 Buy | 單價 Each | 小計 Subtotal | 哪裡買 Where |
-|---|---:|---:|---:|---:|---|
-| Raspberry Pi 4，2 GB<br>Raspberry Pi 4, 2 GB<br><sub>2026 年記憶體缺貨漲價，舊的 Pi 4 也能用</sub> | 1 | 1 個 | 3,180–3,290 | 3,180–3,290 | [露天](https://www.ruten.com.tw/item/22626988349144/) |
-| Raspberry Pi Touch Display 2，7 吋<br>Raspberry Pi Touch Display 2, 7 in | 1 | 1 個 | 2,673–3,780 | 2,673–3,780 | [露天](https://www.ruten.com.tw/item/21201175579932/) |
-| microSD 32 GB（建議 High Endurance）<br>microSD 32 GB, High Endurance if you can | 1 | 1 個 | 539–899 | 539–899 | [PChome](https://24h.pchome.com.tw/prod/DGAG0H-A900JW07W) |
-| WS2812B 燈環 12 燈，外徑 52<br>WS2812B ring, 12 LEDs, 52 outside | 1 | 1 個 | 38–50 | 38–50 | [露天](https://www.ruten.com.tw/item/22416354420339/) |
-| 無源蜂鳴器<br>Passive buzzer | 1 | 1 個 | 7–10 | 7–10 | [傑森創工](https://www.jmaker.com.tw/search?q=蜂鳴器) |
-| USB 轉 RS-485<br>USB to RS-485 adapter | 1 | 1 個 | 35–85 | 35–85 | [傑森創工](https://www.jmaker.com.tw/search?q=RS485) |
-| Type-C 公頭 2 芯電源線<br>USB-C power lead, bare ends<br><sub>0.5 mm² 以上，接 Pi</sub> | 1 | 1 個 | 24–38 | 24–38 | [露天](https://www.ruten.com.tw/item/22635492240447/) |
-| M4 × 20 圓頭防盜梅花螺絲<br>M4 x 20 button head security Torx | 8 | 1 × 10 個 | 13–28 | 13–28 | [露天](https://www.ruten.com.tw/item/22644063399389/) |
-| M4 熱熔銅螺母，長 8<br>M4 heat-set insert, 8 long | 8 | 1 × 10 個 | 15–30 | 15–30 | [露天](https://www.ruten.com.tw/item/22420571291386/) |
-| M3 × 10 圓頭防盜梅花螺絲<br>M3 x 10 button head security Torx | 8 | 1 × 10 個 | 20–35 | 20–35 | [露天](https://www.ruten.com.tw/item/22644063399389/) |
-| 不鏽鋼螺絲組 M3–M6<br>Assorted stainless screws, M3 to M6<br><sub>其餘的 M3 × 12、M3 × 10、止付螺絲</sub> | 1 | 1 盒 | 157–293 | 157–293 | [露天](https://www.ruten.com.tw/find/?q=%E4%B8%8D%E9%8F%BD%E9%8B%BC+%E8%9E%BA%E7%B5%B2+%E5%A5%97%E7%B5%84+M3+M4+M5) |
-| NTAG 424 DNA 貼紙，手機感應用（選配 optional）<br>NTAG 424 DNA stickers, for phones<br><sub>一包可供 10 站</sub> | 1 | 1 × 10 個 | 300–390 | 300–390 | [露天](https://www.ruten.com.tw/item/22633391306840/) |
+## 五金 Hardware
 
-## 機架 Frame
-
-| 品項 Item | 需要 Need | 買 Buy | 單價 Each | 小計 Subtotal | 哪裡買 Where |
-|---|---:|---:|---:|---:|---|
-| 2040 鋁擠型（共 2.9 m，請店家裁切）<br>2040 extrusion, 2.9 m, cut to size<br><sub>800 × 1、841 × 2、200 × 2 mm</sub> | 3 | 3 m | 260–338 | 780–1,014 | [Yahoo](https://tw.bid.yahoo.com/item/100027042438) |
-| 2020 鋁擠型（共 2.4 m，請店家裁切）<br>2020 extrusion, 2.4 m, cut to size<br><sub>800 × 2、280 × 2、45 × 4 mm</sub> | 3 | 3 m | 140–182 | 420–546 | [Yahoo](https://tw.bid.yahoo.com/item/100027041686) |
-| 2020 角碼<br>2020 corner bracket | 16 | 16 個 | 8–12 | 128–192 | [露天](https://www.ruten.com.tw/item/21514897411935/) |
-| M5 T 型螺帽，槽 6<br>M5 T-nut, slot 6 | 72 | 80 個 | 1–4 | 80–320 | [露天](https://www.ruten.com.tw/item/21544936489285/) |
-| M5 × 8、× 10、× 16 圓頭內六角<br>M5 x 8, x 10 and x 16 button head<br><sub>32 + 4 + 4 支</sub> | 40 | 5 × 10 個 | 35–50 | 175–250 | [露天](https://www.ruten.com.tw/item/21403202854999/) |
-| 鋼製 L 型角碼 40 × 40 × 40，3 mm 厚，接牆<br>Steel wall angle 40 x 40 x 40, 3 mm thick<br><sub>價格是估的。一定要 3 mm 厚，薄鐵片不行。整站靠這四個固定</sub> | 4 | 4 個 | 30–60 | 120–240 | [露天](https://www.ruten.com.tw/find/?q=L%E5%9E%8B%E8%A7%92%E9%90%B5+40x40+3mm) |
-| M6 × 50 壁虎，304<br>M6 x 50 wall fixing, stainless<br><sub>依牆面材質，請總務處確認</sub> | 4 | 4 個 | 38–60 | 152–240 | [露天](https://www.ruten.com.tw/find/?q=M6x50+%E8%86%A8%E8%84%B9%E8%9E%BA%E7%B5%B2) |
-| 鋁擠型端蓋 2020、2040<br>End caps, 2020 and 2040 | 12 | 12 個 | 4–14 | 48–168 | [露天](https://www.ruten.com.tw/item/21514897190850/) |
-| 16 mm 軟管<br>16 mm hose | 1 | 1 m | 25–50 | 25–50 | [露天](https://www.ruten.com.tw/item/21950033810978/) |
-| 中性矽利康，透明<br>Neutral silicone, clear | 1 | 1 支 | 59–120 | 59–120 | [露天](https://www.ruten.com.tw/item/21601554756899/) |
-| 矽油膏，10 g<br>Silicone grease, 10 g<br><sub>鎖鉤的軸</sub> | 1 | 1 條 | 49–99 | 49–99 | [露天](https://www.ruten.com.tw/item/22334514281072/) |
-| 泡棉膠帶 1 mm 與 3 mm<br>Foam tape, 1 and 3 mm | 2 | 2 捲 | 57–75 | 114–150 | [露天](https://www.ruten.com.tw/item/22605091317095/) |
-
-## 電源 Power
-
-| 品項 Item | 需要 Need | 買 Buy | 單價 Each | 小計 Subtotal | 哪裡買 Where |
-|---|---:|---:|---:|---:|---|
-| 12 V 5 A 變壓器，有安規認證<br>12 V 5 A adapter, safety approved<br><sub>台達或僑威。別買沒有 BSMI 標示的</sub> | 1 | 1 個 | 750–980 | 750–980 | [PChome](https://24h.pchome.com.tw/prod/DCAGWA-A900IDLNE) |
-| 降壓模組 12→5 V 5 A，附電壓表<br>12 to 5 V 5 A converter with voltmeter<br><sub>給 Pi 和螢幕</sub> | 1 | 1 個 | 120–156 | 120–156 | [傑森創工](https://www.jmaker.com.tw/search?q=降壓) |
-| XL4015 降壓模組 5 A<br>XL4015 5 A converter<br><sub>給插槽</sub> | 1 | 1 個 | 60–100 | 60–100 | [露天](https://www.ruten.com.tw/item/22644032695058/) |
-| 防水保險絲座＋5 A 保險絲<br>Waterproof fuse holder with 5 A fuse | 1 | 1 個 | 141–162 | 141–162 | [露天](https://www.ruten.com.tw/item/22635508481374/) |
-| DC 5.5 × 2.1 防水接頭<br>DC 5.5 x 2.1 waterproof connector | 1 | 1 個 | 30–105 | 30–105 | [露天](https://www.ruten.com.tw/find/?q=DC+5.5+2.1+%E9%98%B2%E6%B0%B4%E6%8E%A5%E9%A0%AD) |
-| 4 芯電纜 0.75 mm²，雙絞<br>4-core cable, 0.75 mm2, twisted pairs<br><sub>插槽匯流排，用 2.5 m</sub> | 3 | 3 m | 175–177 | 525–531 | [露天](https://www.ruten.com.tw/item/22350346888290/) |
-| 電阻 120 Ω<br>Resistor 120 ohm<br><sub>匯流排兩端</sub> | 2 | 2 個 | 1–5 | 2–10 | [露天](https://www.ruten.com.tw/item/22405734678503/) |
-| 22 AWG 矽膠線，數色<br>22 AWG silicone wire, several colours | 1 | 1 組 | 60–180 | 60–180 | [露天](https://www.ruten.com.tw/item/22606133942198/) |
-| 熱縮套管組<br>Heat-shrink assortment | 1 | 1 盒 | 62–192 | 62–192 | [露天](https://www.ruten.com.tw/item/22605100071868/) |
-| IP65 防水盒，放變壓器（選配 optional）<br>IP65 box for the adapter<br><sub>附近只有戶外插座時</sub> | 1 | 1 個 | 150–400 | 150–400 | [露天](https://www.ruten.com.tw/item/22614414383154/) |
-| 12 V 小型不斷電系統（選配 optional）<br>Small 12 V UPS<br><sub>停電時還能借。沒有它，停電時仍然能還</sub> | 1 | 1 個 | 882–1,075 | 882–1,075 | [露天](https://www.ruten.com.tw/find/?q=DC+UPS+12V) |
-
-## 雨傘 Umbrellas
-
-| 品項 Item | 需要 Need | 買 Buy | 單價 Each | 小計 Subtotal | 哪裡買 Where |
-|---|---:|---:|---:|---:|---|
-| 基本款：23 吋直傘<br>Basic: 23 in stick umbrella<br><sub>握把下要有 45 mm 裸露中棒。印校徽另外詢價，常見 20 把起</sub> | 12 | 12 把 | 139–250 | 1,668–3,000 | [露天](https://www.ruten.com.tw/find/?q=23%E5%90%8B+%E7%9B%B4%E5%82%98) |
-| 抗風款：27 吋雙層傘<br>Storm: 27 in, double canopy | 6 | 6 把 | 441–737 | 2,646–4,422 | [露天](https://www.ruten.com.tw/find/?q=%E9%9B%99%E5%B1%A4+%E6%8A%97%E9%A2%A8+%E7%9B%B4%E5%82%98) |
-| 定位款：同抗風款<br>Finder: same as storm<br><sub>需要 60 mm 裸露中棒</sub> | 6 | 6 把 | 441–737 | 2,646–4,422 | [露天](https://www.ruten.com.tw/find/?q=%E9%9B%99%E5%B1%A4+%E6%8A%97%E9%A2%A8+%E7%9B%B4%E5%82%98) |
-| 藍牙信標 nRF52810，CR2032<br>Bluetooth beacon, nRF52810, CR2032<br><sub>MAC 位址固定才能用。阿里巴巴大量買約 US$4–10</sub> | 6 | 6 個 | 430–480 | 2,580–2,880 | [露天](https://www.ruten.com.tw/find/?q=nRF52810+beacon) |
-| CR2032 電池，5 顆<br>CR2032 cells, pack of 5 | 6 | 2 × 5 個 | 160–199 | 320–398 | [PChome](https://24h.pchome.com.tw/prod/DYBE3W-A900KAHQU) |
-| NTAG213 貼紙 25 mm<br>NTAG213 sticker, 25 mm | 96 | 11 × 10 個 | 110–143 | 1,210–1,573 | [露天](https://www.ruten.com.tw/item/21916954564147/) |
-| M3 × 25 圓頭防盜梅花螺絲<br>M3 x 25 button head security Torx | 96 | 11 × 10 個 | 20–35 | 220–385 | [露天](https://www.ruten.com.tw/item/22644063399389/) |
-| M3 螺帽，不鏽鋼<br>M3 nut, stainless | 100 | 2 × 50 個 | 30–66 | 60–132 | [露天](https://www.ruten.com.tw/item/22322862450949/) |
-| M2.5 × 14 防盜梅花螺絲<br>M2.5 x 14 security Torx<br><sub>電池不能讓人徒手打開，一定要裝</sub> | 12 | 2 × 10 個 | 33–64 | 66–128 | [露天](https://www.ruten.com.tw/item/22445178886960/) |
-| 矽膠片 1 mm，寬 38，自黏<br>Silicone sheet, 1 mm, 38 wide | 840 | 1 × 1,000 mm | 82–270 | 82–270 | [露天](https://www.ruten.com.tw/find/?q=%E7%9F%BD%E8%86%A0%E7%89%87+1mm+%E8%87%AA%E9%BB%8F) |
+| 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
+|---|---:|---:|---:|---:|---:|---|
+| 木板 244 × 14 × 1.8 cm<br>Pine plank, 244 x 14 x 1.8 cm<br><sub>裁成 64、64、65、36.5 cm 四段。價格依賣家的尺寸表按面積估。Cut into 64, 64, 65 and 36.5 cm. Price worked out by area from the shop’s range of sizes</sub> | 230 | 1 × 244 cm | 430–560 | 1.8–2.3 | 1.4–1.8 | [露天](https://www.ruten.com.tw/item/22131261027692/) |
+| 牆面螺絲 5 × 60 和 8 mm 尼龍壁虎<br>Wall screws 5 x 60 with 8 mm nylon plugs<br><sub>依牆面材質，請總務處確認。Ask the school’s maintenance office</sub> | 13 | 2 × 10 組 | 72–216 | ~3.6–7.2 | ~2.9–3.6 | [露天](https://www.ruten.com.tw/item/22321779188224/) |
+| M5 四爪螺帽<br>M5 pronged tee nut<br><sub>螺紋段要 8 mm 以上，一包幾顆下單前確認。The threaded barrel must be 8 mm or longer. Check how many are in a pack</sub> | 36 | 2 × 20 個 | 44–200 | ~1.1–3 | ~0.88–1.1 | [露天](https://www.ruten.com.tw/item/22622779946804/) |
+| M5 × 20 圓頭內六角，不鏽鋼<br>M5 x 20 button head, stainless | 36 | 2 × 20 個 | 56–122 | ~1.4–2.2 | ~1.1–1.4 | [露天](https://www.ruten.com.tw/item/21916032010500/) |
+| 不鏽鋼圓柱銷 5 × 35<br>Steel dowel pin 5 x 35 | 32 | 32 個 | 128–640 | ~4–12 | ~3.2–4 | [露天](https://www.ruten.com.tw/item/21948933149171/) |
+| 不鏽鋼扭簧，線徑 0.8、外徑 8、4 圈<br>Torsion spring, 0.8 wire, 8 outside, 4 coils | 32 | 36 個 | 468–1,080 | ~13–22 | ~10–13 | [露天](https://www.ruten.com.tw/find/?q=%E6%89%AD%E5%8A%9B%E5%BD%88%E7%B0%A7+0.8) |
+| M3 × 10 沉頭防盜梅花螺絲<br>M3 x 10 countersunk security Torx<br><sub>上蓋和主機。Lids and head</sub> | 72 | 8 × 10 個 | 160–192 | ~2–2.2 | ~1.6–2 | [露天](https://www.ruten.com.tw/item/22625923526903/) |
+| M3 熱熔銅螺母，長 5.7，100 顆<br>M3 heat-set inserts, 5.7 long, 100 | 68 | 1 × 100 個 | 81–106 | ~0.81–0.94 | ~0.65–0.81 | [露天](https://www.ruten.com.tw/find/?q=M3+%E7%86%B1%E7%86%94+%E9%8A%85%E8%9E%BA%E6%AF%8D) |
+| 小螺絲：M2 × 8 自攻、M3 × 12 頂絲、4 × 16 木螺絲<br>Small screws: M2 x 8 self-tapping, M3 x 12 set screws, 4 x 16 wood screws<br><sub>開關、舵臂、水槽架。伺服馬達的螺絲隨馬達附。For switches, servo arms and the gutter. The servos bring their own</sub> | 85 | 1 × 100 顆 | 60–120 | ~0.6–0.9 | ~0.48–0.6 | [露天](https://www.ruten.com.tw/find/?q=M2+%E8%87%AA%E6%94%BB+%E8%9E%BA%E7%B5%B2) |
+| 線槽 15 × 10 mm，有背膠，1 m<br>Cable duct 15 x 10 mm, self-adhesive, 1 m | 1 | 1 條 | 14–28 | ~14–21 | ~11–14 | [露天](https://www.ruten.com.tw/item/21405109356523/) |
+| 長水盤或 PVC 方形天溝，64 × 11 × 4 cm<br>Long tray or square PVC gutter, 64 x 11 x 4 cm<br><sub>兩層之間接水。寬度不能超過 11 cm。Between the layers. No wider than 11 cm</sub> | 1 | 1 個 | 87–420 | ~87–254 | ~70–87 | [露天](https://www.ruten.com.tw/item/22628065831676/) |
+| 塑膠長水盤，約 45–60 cm<br>Long plastic drip tray, about 45 to 60 cm<br><sub>花槽底盤，放地上接水。A planter tray on the floor</sub> | 2 | 2 個 | 90–278 | ~45–92 | ~36–45 | [露天](https://www.ruten.com.tw/item/21803601175521/) |
+| 告示：A3 列印加護貝<br>Sign: one A3 print, laminated | 1 | 1 張 | 20–60 | ~20–40 | ~16–20 | [影印店 Print shop](../hardware/sign/sign.pdf) |
+| 雙面膠、0.5 mm 泡棉膠、束帶<br>Double-sided tape, 0.5 mm foam tape, cable ties | 1 | 1 組 | 30–60 | ~30–45 | ~24–30 | [露天](https://www.ruten.com.tw/find/?q=%E9%9B%99%E9%9D%A2%E8%86%A0+%E6%9D%9F%E5%B8%B6) |
 
 ## 列印線材 Filament
 
-| 品項 Item | 需要 Need | 買 Buy | 單價 Each | 小計 Subtotal | 哪裡買 Where |
-|---|---:|---:|---:|---:|---|
-| PETG 1 kg，米白<br>PETG 1 kg, beige<br><sub>插槽和資訊站</sub> | 1,449 | 2 × 1,000 g | 606–759 | 1,212–1,518 | [露天](https://www.ruten.com.tw/item/22622799958685/) |
-| PETG 1 kg，墨綠<br>PETG 1 kg, teal<br><sub>水槽、背蓋、定位款傘扣</sub> | 1,317 | 2 × 1,000 g | 606–759 | 1,212–1,518 | [露天](https://www.ruten.com.tw/item/22622799958685/) |
-| PETG 1 kg，磚紅<br>PETG 1 kg, red<br><sub>上蓋、抗風款傘扣</sub> | 486 | 1 × 1,000 g | 606–759 | 606–759 | [露天](https://www.ruten.com.tw/item/22622799958685/) |
-| PETG 1 kg，深灰<br>PETG 1 kg, dark<br><sub>支架、格柵</sub> | 496 | 1 × 1,000 g | 606–759 | 606–759 | [露天](https://www.ruten.com.tw/item/22622799958685/) |
-| PETG 1 kg，卡其<br>PETG 1 kg, khaki<br><sub>基本款傘扣</sub> | 372 | 1 × 1,000 g | 606–759 | 606–759 | [露天](https://www.ruten.com.tw/item/22622799958685/) |
-| PETG 1 kg，琥珀<br>PETG 1 kg, amber<br><sub>鎖鉤。功能不看顏色，用剩下的別色也行</sub> | 130 | 1 × 1,000 g | 606–759 | 606–759 | [露天](https://www.ruten.com.tw/item/22622799958685/) |
-| PETG 1 kg，透明<br>PETG 1 kg, clear<br><sub>燈窗，用量很少</sub> | 29 | 1 × 1,000 g | 606–759 | 606–759 | [露天](https://www.ruten.com.tw/item/22622799958685/) |
+| 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
+|---|---:|---:|---:|---:|---:|---|
+| PETG 1 kg，米白<br>PETG 1 kg, light beige<br><sub>插槽和主機。Slots and head</sub> | 1,554 | 2 × 1,000 g | 548–688 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
+| PETG 1 kg，磚紅<br>PETG 1 kg, brick red<br><sub>上蓋、鎖鉤、主機面板。Lids, hooks, the head’s face</sub> | 694 | 1 × 1,000 g | 274–344 | 274–344/kg | 100–200/kg | [露天](https://www.ruten.com.tw/item/22614401978004/)<br>[Alibaba](https://www.alibaba.com/showroom/wholesale-petg-filament.html) |
+
+## 雨傘 Umbrellas
+
+| 品項 Item | 一站用 Per station | 1 站：買 Buy | 小計 Subtotal | 10 站單價 Each at 10 | 100 站單價 Each at 100 | 哪裡買 Where |
+|---|---:|---:|---:|---:|---:|---|
+| 基本款：23 吋自動直傘<br>Basic: 23 in stick umbrella, auto open<br><sub>或用失物招領的舊傘，0 元。鐵桿 8–14 mm，握把下要有 45 mm 裸露。Or unclaimed lost umbrellas, for nothing. Shaft 8 to 14 mm, 45 mm of it bare under the handle</sub> | 16 | 16 把 | 1,584–2,400 | 77–112 | 71–99 | [PChome](https://24h.pchome.com.tw/prod/DXAB71-A900FH6LO)<br>[Alibaba](https://www.alibaba.com/product-detail/CHUVABAND-23-Inch-8k-Wholesale-Promotion_1601637745947.html) |
+| 抗風款：27 吋十六骨<br>Storm: 27 in, 16 ribs<br><sub>只掛下層。Lower layer only</sub> | 4 | 4 把 | 796–1,060 | 89–149 | 86–127 | [露天](https://www.ruten.com.tw/find/?q=27%E5%90%8B+16%E9%AA%A8+%E7%9B%B4%E5%82%98)<br>[Alibaba](https://www.alibaba.com/showroom/16-ribs-umbrella.html) |
 
 ## 怎麼看價格 How to read the prices
 
 * 網拍價格天天在變，連結失效時用品名搜尋。Marketplace prices move daily. If a link is dead, search for the name.
 * 只查到一個價格時，高價用它加三成。Where only one price was found, "high" is 30 % more.
-* 標「需要」的是一站的實際用量，「買」多算一成備品並湊整包。"Need" is what goes in. "Buy" adds 10 % spares to small parts and rounds up to whole packs.
-* 線材每色至少買一捲，所以會剩。戶外請改用 ASA，每公斤約 410–1,090。Filament comes in whole spools, so some is left over. Use ASA outdoors.
-* 雨傘、信標和膠片的連結是搜尋頁，因為要先量中棒、比尺寸。Umbrellas, beacons and rubber link to a search: measure first.
+* 中國工廠的價格是網頁上的開價，不是報價，已乘上美元 33.1 和 1.25（運費、5 % 營業稅、報關）。下單前一定要重新詢價。
+  Factory prices are asking prices from web pages, not quotes. They are multiplied by 33.1 NT$ to the dollar and by 1.25 for freight, tax and customs. Ask for a quote before you order.
+* 有 ~ 的沒查到大量價：10 站用台灣賣家的低價，100 站再少兩成，是估計。"~" means no quantity price was found. Those are estimates: the lower shop price for ten stations, a fifth less for a hundred.
+* 「買」多算一成備品並湊整包，所以會剩。"Buy" adds 10 % spares to small parts and rounds up to whole packs, so some is left over.
+* 戶外請改用 ASA，每公斤約 410–1,090。Outdoors, use ASA instead.
+
+> 這個版本還沒有做出實體。先做一格插槽，拿真的傘試過再買全部。
+> This version has not been built yet. Make one slot, try it with a real umbrella, then buy the rest.
 
 Generated by `hardware/bom.py`. Change the table there, not here.

@@ -10,20 +10,20 @@
 #include "bus_protocol.h"
 #include "lights.h"
 #include "pins.h"
-#include "reader.h"
 #if NODE_KIOSK
-#include "beacons.h"
+#include "reader.h"
 #else
+#include "arm.h"
 #include "latch.h"
 #endif
 
-constexpr uint8_t FW_MAJOR = 1, FW_MINOR = 0;
+constexpr uint8_t FW_MAJOR = 2, FW_MINOR = 1;
 
 // Shared between the bus task and the main loop, always behind `mux`
 static portMUX_TYPE mux = portMUX_INITIALIZER_UNLOCKED;
 static struct {
   uint8_t flags = 0, events = 0;
-  Uid uid;
+  uint8_t uidLen = 0, uid[10] = {};  // the last card, never anything about an umbrella
   uint8_t light = bus::L_OFF;
   uint32_t heard = 0;     // last time the master spoke to us
   uint8_t unlockFor = 0;  // seconds, for the main loop to pick up
@@ -37,11 +37,11 @@ static uint8_t address = bus::ADDR_UNASSIGNED;
 static uint8_t mac[6];
 static Preferences prefs;
 static Lights lights;
-static Reader reader;
 #if NODE_KIOSK
-static Beacons beacons;
+static Reader reader;
 #else
 static Latch latch;
+static Arm arms;
 #endif
 
 struct Lock {
@@ -67,9 +67,9 @@ static bool handle(const bus::Frame& in, bus::Frame& out) {
       shared.setup = false;
       out.payload[0] = shared.flags;
       out.payload[1] = shared.events;
-      out.payload[2] = shared.uid.len;
-      memcpy(out.payload + 3, shared.uid.b, shared.uid.len);
-      out.len = 3 + shared.uid.len;
+      out.payload[2] = shared.uidLen;
+      memcpy(out.payload + 3, shared.uid, shared.uidLen);
+      out.len = 3 + shared.uidLen;
       return true;
     }
     case CMD_LIGHT: {
@@ -89,12 +89,6 @@ static bool handle(const bus::Frame& in, bus::Frame& out) {
       if (in.len > 0) shared.beep = in.payload[0];
       return true;
     }
-    case CMD_WATCH:
-      beacons.watch(in.payload, in.len);
-      return true;
-    case CMD_BEACONS:
-      out.len = beacons.take(out.payload, MAX_PAYLOAD);
-      return true;
 #else
     case CMD_UNLOCK: {
       Lock l;
@@ -194,7 +188,7 @@ static void nodeSetup() {
   address = bus::ADDR_KIOSK;
   ledcSetup(0, 2000, 10);
   ledcAttachPin(PIN_BUZZER, 0);
-  beacons.begin();
+  reader.begin();
 }
 
 static void nodeLoop() {
@@ -206,7 +200,8 @@ static void nodeLoop() {
     // A card resting on the reader is one tap. Lifted for half a second and back is two.
     if (!(now == last) || millis() - seenAt > 500) {
       Lock l;
-      shared.uid = now;
+      shared.uidLen = now.len;
+      memcpy(shared.uid, now.b, now.len);
       shared.events++;
     }
     last = now;
@@ -236,17 +231,34 @@ static void nodeLoop() {
 // 50 Hz, 14 bits: 20 000 us = 16384
 static void servo(int us) { ledcWrite(0, us <= 0 ? 0 : static_cast<uint32_t>(us) * 16384 / 20000); }
 
+/// Setting the arm on the desk: keys typed over the USB cable move it, and it stays put for a minute after the last one.
+static bool desk(uint32_t now) {
+  static uint32_t until = 0;
+  while (Serial.available()) {
+    const int was = arms.trim, us = arms.key(static_cast<char>(Serial.read()));
+    if (!us) continue;
+    if (arms.trim != was) prefs.putShort("trim", static_cast<int16_t>(arms.trim));
+    servo(us);
+    Serial.printf("arm at %d us, correction %+d degrees\n", us, arms.trim / Arm::DEGREE_US);
+    until = (now + 60000) | 1;
+  }
+  if (until && static_cast<int32_t>(now - until) >= 0) until = 0;
+  return until != 0;
+}
+
 static void nodeSetup() {
   pinMode(PIN_SEATED, INPUT_PULLUP);
   pinMode(PIN_LOCKED, INPUT_PULLUP);
   ledcSetup(0, 50, 14);
   ledcAttachPin(PIN_SERVO, 0);
   servo(0);
+  arms.set(prefs.getShort("trim", 0));
 }
 
 static void nodeLoop() {
-  static bool wasOpen = false, wasSeated = false, everRead = false, parked = false;
-  static uint32_t servoOffAt = 0, readAt = 0;
+  static Latch::Arm arm = Latch::Arm::Free;
+  static bool wasSeated = false, parked = false;
+  static uint32_t servoOffAt = 0;
   const uint32_t now = millis();
 
   uint8_t unlockFor;
@@ -263,56 +275,37 @@ static void nodeLoop() {
   if (relock) latch.close(now);
   latch.update(now, digitalRead(PIN_SEATED) == LOW, digitalRead(PIN_LOCKED) == LOW);
 
-  // Power may have gone while the arm held the hook open, so always start from rest. One slot after
-  // the other: eight servos starting together would pull the supply down.
-  if (!parked && now > 400u + (address ? address * 250u : mac[5] * 8u)) {
-    parked = true;
-    if (!wasOpen) {
-      servo(SERVO_REST_US);
-      servoOffAt = now + Latch::MOVE_MS;
-    }
-  }
-
-  // Move, then cut the signal: a servo holding its place hums and gets hot. While the slot is
-  // open it has to hold, because it is pushing against the spring.
-  if (latch.open() != wasOpen) {
-    wasOpen = latch.open();
-    servo(wasOpen ? SERVO_OPEN_US : SERVO_REST_US);
-    servoOffAt = wasOpen ? 0 : now + Latch::MOVE_MS;
+  // Move, then cut the signal: a servo holding its place hums and gets hot, and its gears hold it well enough. While the slot
+  // is open it has to push against the spring. Power may have gone with the arm anywhere, so it always moves once after a start,
+  // one slot after the other: sixteen servos starting together would pull the supply down.
+  const bool turn = now > 400u + (address ? address * 250u : mac[5] * 16u);
+  if (desk(now)) {
+    parked = false;  // back to its place afterwards
+    servoOffAt = 0;
+    latch.takeNudge();
+  } else if ((turn && !parked) || ((turn || latch.open()) && latch.arm() != arm)) {
+    parked = parked || turn;
+    arm = latch.arm();
+    servo(arms.pulse(arm));
+    servoOffAt = latch.open() ? 0 : (now + Latch::MOVE_MS) | 1;
   }
   if (latch.takeNudge()) {
-    servo(wasOpen ? SERVO_REST_US : (SERVO_REST_US + SERVO_OPEN_US) / 2);
+    servo(latch.open() ? arms.pulse(Latch::Arm::Free) : (arms.pulse(Latch::Arm::Free) + arms.pulse(Latch::Arm::Open)) / 2);
     delay(180);
-    servo(wasOpen ? SERVO_OPEN_US : SERVO_REST_US);
-    servoOffAt = wasOpen ? 0 : millis() + Latch::MOVE_MS;
+    servo(arms.pulse(arm = latch.arm()));
+    servoOffAt = latch.open() ? 0 : (millis() + Latch::MOVE_MS) | 1;
   }
   if (servoOffAt && static_cast<int32_t>(now - servoOffAt) >= 0) {
     servo(0);
     servoOffAt = 0;
   }
 
-  // The field is only on when there is something to read
   const bool seated = latch.seated();
   if (seated != wasSeated) {
     wasSeated = seated;
-    everRead = false;
-    reader.field(seated);
     Lock l;
-    shared.uid.len = 0;
+    shared.events++;
     if (setup && seated) shared.armedUntil = (now + 10000) | 1;
-  }
-  Uid uid;
-  // Quick until it is known, then now and then, in case it was swapped very fast
-  if (seated && now - readAt > (everRead ? 1500u : 40u)) {
-    readAt = now;
-    if (reader.read(uid)) {
-      everRead = true;
-      Lock l;
-      if (!(shared.uid == uid)) {
-        shared.uid = uid;
-        shared.events++;
-      }
-    }
   }
 
   uint8_t light;
@@ -320,7 +313,7 @@ static void nodeLoop() {
   {
     Lock l;
     shared.flags = (seated ? bus::F_SEATED : 0) | (latch.locked() ? bus::F_LOCKED : 0) | (latch.fault() ? bus::F_FAULT : 0) |
-                   (latch.open() ? bus::F_UNLOCKING : 0) | (reader.ok() ? 0 : bus::F_READER_FAULT);
+                   (latch.open() ? bus::F_UNLOCKING : 0);
     light = shared.light;
     armed = shared.armedUntil && static_cast<int32_t>(shared.armedUntil - now) > 0;
   }
@@ -339,7 +332,6 @@ void setup() {
   prefs.begin("ckasa", false);
   address = prefs.getUChar("addr", bus::ADDR_UNASSIGNED);
   lights.begin();
-  reader.begin();
   Serial1.setRxBufferSize(512);
   Serial1.begin(115200, SERIAL_8N1, PIN_BUS_RX, PIN_BUS_TX);
   nodeSetup();

@@ -19,12 +19,9 @@ export const Cmd = {
   Light: 0x03,
   SetupBegin: 0x04,
   Assign: 0x05,
-  Beacons: 0x06,
   Beep: 0x07,
   Info: 0x08,
   Relock: 0x09,
-  /** Which beacons to listen for: [page, address x 10], page 0 starts a new list */
-  Watch: 0x0a,
 } as const;
 
 export const Light = {
@@ -36,7 +33,10 @@ export const Light = {
   Error: 5,
   Identify: 6,
   Free: 7,
+  /** On the reader: put your card here. On a slot: this umbrella is waiting for one. */
   Tap: 8,
+  /** Hang it up here */
+  Hang: 9,
 } as const;
 export type LightName = keyof typeof Light;
 
@@ -127,12 +127,12 @@ export class FrameParser {
 
 export interface NodeStatus {
   flags: number;
-  /** Counts every card or umbrella arrival, so two quick taps of one card are two events */
+  /** Counts every card and every umbrella that comes or goes, so two quick taps of one card are two events */
   events: number;
   uid: string | null;
 }
 
-/** Status payload: flags, events, uidLen, uid[uidLen] */
+/** Status payload: flags, events, uidLen, uid[uidLen]. Only the card reader ever has a uid. */
 export function decodeStatus(p: Uint8Array): NodeStatus | null {
   if (p.length < 3) return null;
   const n = p[2]!;
@@ -145,14 +145,4 @@ export function decodeStatus(p: Uint8Array): NodeStatus | null {
 export function encodeStatus(s: NodeStatus): Uint8Array {
   const uid = (s.uid?.match(/../g) ?? []).map((h) => parseInt(h, 16));
   return Uint8Array.from([s.flags, s.events & 0xff, uid.length, ...uid]);
-}
-
-/** Beacon payload: repeated 6-byte address + signed RSSI */
-export function decodeBeacons(p: Uint8Array): { id: string; rssi: number }[] {
-  const out: { id: string; rssi: number }[] = [];
-  for (let i = 0; i + 7 <= p.length; i += 7) {
-    const id = Array.from(p.slice(i, i + 6), (b) => b.toString(16).padStart(2, '0')).join('').toUpperCase();
-    out.push({ id, rssi: (p[i + 6]! << 24) >> 24 });
-  }
-  return out;
 }

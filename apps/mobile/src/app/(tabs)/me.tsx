@@ -21,22 +21,26 @@ function Active({ r }: { r: RentalView }) {
   const { status, setMe } = useSession();
   const now = useNow();
   const act = useAction();
-  const [step, setStep] = useState<'idle' | 'ask' | 'sent'>('idle');
+  const [step, setStep] = useState<'idle' | 'ask' | 'forgot'>('idle');
+  const [sent, setSent] = useState(false);
   const m = status?.models.find((x) => x.id === r.modelId);
   const free = (status?.stations ?? []).filter((s) => s.free > 0);
   const on = '#eef4f3';
   return (
     <View style={{ flexDirection: 'row', gap: 16, padding: 20, borderRadius: 22, backgroundColor: r.overdue ? '#6e261b' : brand.deep }}>
-      {m && <Umbrella color={m.color} storm={m.id === 'storm'} beacon={m.hasBeacon} style={{ width: 64, height: 240 }} />}
+      {m && <Umbrella color={m.color} storm={m.long} style={{ width: 64, height: 240 }} />}
       <View style={{ flex: 1, gap: 12 }}>
         <T kind="title" size={27} color="#fff">{r.overdue ? t('這把傘逾期了', 'This umbrella is overdue') : t(`${friendlyTime(r.dueAt, lang, now)} 前還`, `Due ${friendlyTime(r.dueAt, lang, now)}`)}</T>
-        <T color={on}>{m && pick(m)} <T kind="num" color={on}>{r.umbrella}</T>{t(`，借了${now - r.startedAt < 60_000 ? '' : ' '}${duration(now - r.startedAt, lang)}`, `, out for ${duration(now - r.startedAt, lang)}`)}</T>
+        <T color={on}>{m && pick(m)}{t(`，借了${now - r.startedAt < 60_000 ? '' : ' '}${duration(now - r.startedAt, lang)}`, `, out for ${duration(now - r.startedAt, lang)}`)}</T>
         {r.overdue && m && <T color={on} bold>{t(`原本 ${friendlyTime(r.dueAt, lang, now)} 前要還。每個上課日加 ${money(m.lateFeePerDay, lang)}。`, `It was due ${friendlyTime(r.dueAt, lang, now)}. Each school day adds ${money(m.lateFeePerDay, lang)}.`)}</T>}
-        <T color={on}>{t('推進任何空格就還好了：', 'Push it into any free slot: ')}{free.map((s) => t(`${s.nameZh}（${s.free} 格）`, `${s.nameEn} (${s.free})`)).join(t('、', ', '))}</T>
+        <T color={on}>{t('掛進空格，再嗶學生證就還好了。沒帶卡，就掃站點螢幕。\n', 'Hang it in a free slot, then tap your card. No card? Scan the station screen.\n')}{free.map((s) => t(`${s.nameZh}（${s.free} 格）`, `${s.nameEn} (${s.free})`)).join(t('、', ', '))}</T>
         <Problem text={act.error} />
-        {step === 'sent' && <T color="#8ff0c0" bold>{t('收到，還回來後我們會修。', "Got it. We'll fix it once it's back.")}</T>}
-        {step === 'ask' && <Chips items={REPORT_KINDS.map((id) => ({ id, label: reportText(id, lang) }))} on={null} disabled={act.busy} pick={(k) => void act.run(async () => { await api.report(r.umbrella, k, ''); setStep('sent'); })} />}
-        {step === 'idle' && <Btn kind="onDeep" label={t('傘壞了', "It's broken")} onPress={() => setStep('ask')} />}
+        {r.claimed && <T color="#8ff0c0" bold>{t('收到，學務處確認後就結清，不會多算你的錢。', "Got it. Once the office has checked, the loan ends when you hung it up, and you won't pay for the wait.")}</T>}
+        {sent && <T color="#8ff0c0" bold>{t('收到，還回來後我們會修。', "Got it. We'll fix it once it's back.")}</T>}
+        {step === 'ask' && <Chips items={REPORT_KINDS.map((id) => ({ id, label: reportText(id, lang) }))} on={null} disabled={act.busy} pick={(k) => void act.run(async () => { await api.report(r.id, k, ''); setSent(true); setStep('idle'); })} />}
+        {step === 'forgot' && <><T color={on}>{t('你掛在哪一站？', 'Which station did you hang it up at?')}</T><Chips items={(status?.stations ?? []).map((s) => ({ id: s.code, label: pick(s) }))} on={null} disabled={act.busy} pick={(code) => void act.run(async () => { setMe((await api.forgot(r.id, code)).me); setStep('idle'); })} /></>}
+        {!r.claimed && step !== 'forgot' && <Btn kind="onDeep" label={t('我還了，忘了嗶卡', 'I returned it but forgot to tap')} onPress={() => setStep('forgot')} />}
+        {!sent && step !== 'ask' && <Btn kind="onDeep" label={t('傘壞了', "It's broken")} onPress={() => setStep('ask')} />}
         {m && <Confirm onDeep busy={act.busy} label={t('傘不見了', "It's lost")} sure={t(`會收遺失賠償 ${money(m.replacementCost, lang)}。之後找到、還回任何一站，就全額退還。`, `You'll be charged ${money(m.replacementCost, lang)}. If it turns up and goes back to any station, you get it all back.`)} onYes={() => void act.run(async () => setMe((await api.lost(r.id)).me))} />}
       </View>
     </View>
@@ -142,6 +146,10 @@ export default function Mine() {
               : <T>{t('第一次在站點嗶卡時，掃描螢幕上的 QR code 就會綁好。', 'Tap it at a station and scan the QR code that appears. You only do this once.')}</T>}
             <Pin />
             <Card>
+              <T kind="head">{t('拿不到上層？', "Can't reach the upper layer?")}</T>
+              <Chips items={[{ id: 'any', label: t('都可以', 'Any slot') }, { id: 'low', label: t('一律給我下層', 'Always the lower layer') }]} on={me.low ? 'low' : 'any'} disabled={act.busy} pick={(v) => void act.run(async () => setMe((await api.setLow(v === 'low')).me))} />
+            </Card>
+            <Card>
               <T kind="head">{t('帳號', 'Account')}</T>
               {me.email && <T>{me.email}</T>}
               <Problem text={act.error} />
@@ -155,13 +163,13 @@ export default function Mine() {
           <View>
             <T kind="head">{t('借傘紀錄', 'Past loans')}</T>
             {hist.rentals.length === 0 && <T kind="small">{t('還沒有紀錄。', 'Nothing yet.')}</T>}
-            {hist.rentals.map((r) => <Line key={r.id} color={status?.models.find((m) => m.id === r.modelId)?.color ?? c.line} title={<><T kind="num">{r.umbrella}</T> {nameOf(r.fromStation)}{r.toStation ? ` → ${nameOf(r.toStation)}` : ''}</>} sub={`${friendlyTime(r.startedAt, lang)}${t('，', ', ')}${r.returnedAt ? duration(r.returnedAt - r.startedAt, lang) : r.status === 'lost' ? t('遺失', 'lost') : t('使用中', 'out now')}`} right={money(r.price + r.lateFee, lang)} />)}
+            {hist.rentals.map((r) => <Line key={r.id} color={status?.models.find((m) => m.id === r.modelId)?.color ?? c.line} title={<>{nameOf(r.fromStation)}{r.toStation ? ` → ${nameOf(r.toStation)}` : ''}</>} sub={`${friendlyTime(r.startedAt, lang)}${t('，', ', ')}${r.returnedAt ? duration(r.returnedAt - r.startedAt, lang) : r.status === 'lost' ? t('遺失', 'lost') : t('使用中', 'out now')}`} right={money(r.price + r.lateFee, lang)} />)}
           </View>
         )}
         {me && hist && hist.ledger.length > 0 && (
           <View>
             <T kind="head">{t('費用', 'Money')}</T>
-            {hist.ledger.map((l) => <Line key={l.id} color="transparent" title={`${LEDGER[l.kind][lang === 'zh' ? 0 : 1]} ${l.umbrella ?? ''}`} sub={`${friendlyTime(l.at, lang)}${l.note ? `, ${l.note}` : ''}`} right={`${l.amount < 0 ? '−' : ''}NT$${Math.abs(l.amount)}`} />)}
+            {hist.ledger.map((l) => <Line key={l.id} color="transparent" title={LEDGER[l.kind][lang === 'zh' ? 0 : 1]} sub={`${friendlyTime(l.at, lang)}${l.note ? `, ${l.note}` : ''}`} right={`${l.amount < 0 ? '−' : ''}NT$${Math.abs(l.amount)}`} />)}
           </View>
         )}
       </ScrollView>

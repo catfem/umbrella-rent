@@ -2,7 +2,6 @@ import { ADDR_KIOSK, Cmd, encodeStatus, Flag, Light, type LightName } from '@cka
 import type { Bus } from './bus-types.ts';
 
 interface SimSlot {
-  tag: string | null;
   seated: boolean;
   hookOpenUntil: number;
   events: number;
@@ -19,13 +18,13 @@ export class SimBus implements Bus {
   readonly slots: SimSlot[];
   ok = true;
   beeps: number[] = [];
-  beacons: { id: string; rssi: number }[] = [];
   private card: string | null = null;
   private cardEvents = 0;
   readerDead = false;
+  readerBad = false;
 
-  constructor(tags: (string | null)[], private now: () => number = Date.now, private onChange: () => void = () => {}) {
-    this.slots = tags.map((tag) => ({ tag, seated: tag !== null, hookOpenUntil: 0, events: 0, light: 'Off', dead: false, jammed: false, latchBroken: false }));
+  constructor(held: boolean[], private now: () => number = Date.now, private onChange: () => void = () => {}) {
+    this.slots = held.map((seated) => ({ seated, hookOpenUntil: 0, events: 0, light: 'Off', dead: false, jammed: false, latchBroken: false }));
   }
 
   private at(no: number): SimSlot {
@@ -45,23 +44,20 @@ export class SimBus implements Bus {
     this.cardEvents = (this.cardEvents + 1) & 0xff;
   }
 
-  /** Returns the umbrella, or null if the hook holds it. */
-  pull(no: number, force = false): string | null {
+  /** False if the hook holds it, or there is nothing. */
+  pull(no: number, force = false): boolean {
     const s = this.at(no);
-    if (!s.seated || (!this.isOpen(no) && !force)) return null;
-    const tag = s.tag;
+    if (!s.seated || (!this.isOpen(no) && !force)) return false;
     s.seated = false;
-    s.tag = null;
     s.events++;
     this.onChange();
-    return tag ?? '';
+    return true;
   }
 
-  push(no: number, tag: string | null): boolean {
+  hang(no: number): boolean {
     const s = this.at(no);
     if (s.seated) return false;
     s.seated = true;
-    s.tag = tag;
     s.events++;
     this.onChange();
     return true;
@@ -73,11 +69,8 @@ export class SimBus implements Bus {
     if (!this.ok) return Promise.reject(new Error('bus down'));
     if (addr === ADDR_KIOSK) {
       if (this.readerDead) return Promise.reject(new Error('timeout'));
-      if (cmd === Cmd.Status) return Promise.resolve(encodeStatus({ flags: 0, events: this.cardEvents, uid: this.card }));
+      if (cmd === Cmd.Status) return Promise.resolve(encodeStatus({ flags: this.readerBad ? Flag.ReaderFault : 0, events: this.cardEvents, uid: this.card }));
       if (cmd === Cmd.Beep) this.beeps.push(payload[0] ?? 0);
-      if (cmd === Cmd.Beacons) {
-        return Promise.resolve(Uint8Array.from(this.beacons.flatMap((b) => [...b.id.match(/../g)!.map((h) => parseInt(h, 16)), b.rssi & 0xff])));
-      }
       return Promise.resolve(new Uint8Array());
     }
     const s = this.slots[addr - 1];
@@ -89,7 +82,7 @@ export class SimBus implements Bus {
     if (cmd !== Cmd.Status) return Promise.resolve(new Uint8Array());
     const open = this.now() < s.hookOpenUntil;
     const flags = (s.seated ? Flag.Seated : 0) | (!open && !s.latchBroken ? Flag.Locked : 0) | (open ? Flag.Unlocking : 0) | (s.jammed ? Flag.Fault : 0);
-    return Promise.resolve(encodeStatus({ flags, events: s.events, uid: s.seated ? s.tag : null }));
+    return Promise.resolve(encodeStatus({ flags, events: s.events, uid: null }));
   }
 
   send(): Promise<void> {

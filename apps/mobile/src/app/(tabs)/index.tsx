@@ -35,10 +35,10 @@ function Station({ s, status }: { s: StationView; status: PublicStatus }) {
         <Count label={t('可借', 'To borrow')} n={s.online ? s.available : null} />
         <Count label={t('可還', 'Free slots')} n={s.online ? s.free : null} />
       </View>
-      <View style={{ opacity: s.online ? 1 : 0.4 }}><Rack slots={s.slots} models={status.models} onSlot={(x) => setSlot(slot?.no === x.no ? null : x)} /></View>
+      <View style={{ opacity: s.online ? 1 : 0.4 }}><Rack slots={s.slots} upper={s.upper} models={status.models} onSlot={(x) => setSlot(slot?.no === x.no ? null : x)} /></View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 16, rowGap: 2, minHeight: 24 }} accessibilityLiveRegion="polite">
         {!s.online ? <T size={15}>{s.lastSeenAt ? t(`離線 ${duration(now - s.lastSeenAt, lang)}，還傘照常`, `Offline for ${duration(now - s.lastSeenAt, lang)}. Returns still work.`) : t('尚未啟用', 'Not running yet')}</T>
-          : slot ? <T size={15} bold>{t(`${slot.no} 號：`, `Slot ${slot.no}: `)}{slot.state === 'docked' && m ? `${pick(m)}${t('，', ', ')}${money(m.price, lang)}` : slot.state === 'empty' ? t('空的，把傘推進來就能還', 'free, push an umbrella in to return it') : t('維修中', 'out of use')}</T>
+          : slot ? <T size={15} bold>{t(`${slot.no} 號：`, `Slot ${slot.no}: `)}{slot.state === 'docked' && m ? `${pick(m)}${t('，', ', ')}${money(m.price, lang)}` : slot.state === 'empty' ? t('空的，把傘掛上去、嗶一下學生證就還好了', 'free, hang an umbrella here and tap your card to return it') : t('維修中', 'out of use')}</T>
           : status.models.filter((x) => s.models.some((a) => a.modelId === x.id)).map((x) => (
             <View key={x.id} style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><View style={{ width: 11, height: 11, borderRadius: 3, backgroundColor: x.color }} /><T size={15}>{pick(x)} <T kind="num" size={16}>{s.models.find((a) => a.modelId === x.id)!.available}</T></T></View>
           ))}
@@ -57,6 +57,7 @@ export default function Home() {
   const { sky, raining } = skyFor(status?.weather ?? null, now);
   const w = status?.weather;
   const a = me?.active;
+  const mine = status?.models.find((m) => m.id === a?.modelId);
   return (
     <ScrollView style={{ backgroundColor: c.bg }} contentContainerStyle={{ paddingBottom: 32 }} refreshControl={<RefreshControl refreshing={pulling} tintColor="#fff" progressViewOffset={top} onRefresh={async () => { setPulling(true); await refresh(); setPulling(false); }} />}>
       <View style={{ minHeight: 400 + top, paddingTop: top + 24, paddingHorizontal: 22, overflow: 'hidden' }}>
@@ -66,7 +67,7 @@ export default function Home() {
       </View>
       {a && (
         <Pressable accessibilityRole="button" onPress={() => router.navigate('/me')} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, backgroundColor: a.overdue ? brand.brick : brand.go }}>
-          <Icon name="clock" color="#fff" /><T color="#fff" bold style={{ flex: 1 }}>{a.overdue ? t(`傘 ${a.umbrella} 逾期了，還到任何一站都可以`, `Umbrella ${a.umbrella} is overdue. Any station will take it.`) : t(`你借了 ${a.umbrella}，${friendlyTime(a.dueAt, lang, now)} 前還`, `You have ${a.umbrella}, due ${friendlyTime(a.dueAt, lang, now)}`)}</T><Icon name="next" color="#fff" />
+          <Icon name="clock" color="#fff" /><T color="#fff" bold style={{ flex: 1 }}>{a.overdue ? t('你借的傘逾期了，還到任何一站都可以', 'Your umbrella is overdue. Any station will take it.') : t(`你借了一把${mine ? pick(mine) : '傘'}，${friendlyTime(a.dueAt, lang, now)} 前還`, `You have a ${mine ? pick(mine) : ''} umbrella, due ${friendlyTime(a.dueAt, lang, now)}`)}</T><Icon name="next" color="#fff" />
         </Pressable>
       )}
       <View style={{ padding: 16, gap: 16, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
@@ -76,7 +77,7 @@ export default function Home() {
         {status && <T kind="head" size={24} style={{ marginTop: 16 }}>{t('基本款永遠免費', 'The basic one is always free')}</T>}
         {status?.models.map((m) => (
           <View key={m.id} style={{ flexDirection: 'row', borderRadius: 18, overflow: 'hidden', backgroundColor: c.card, minHeight: 170 }}>
-            <View style={{ width: 92, backgroundColor: tint(m.color, c.card), overflow: 'hidden', alignItems: 'center' }}><Umbrella color={m.color} storm={m.id === 'storm'} beacon={m.hasBeacon} style={{ position: 'absolute', top: 10, width: 72, height: 270 }} /></View>
+            <View style={{ width: 92, backgroundColor: tint(m.color, c.card), overflow: 'hidden', alignItems: 'center' }}><Umbrella color={m.color} storm={m.long} style={{ position: 'absolute', top: 10, width: 72, height: 270 }} /></View>
             <View style={{ flex: 1, padding: 16, gap: 2 }}>
               <T kind="head">{pick(m)}</T>
               <T kind="num" size={24}>{money(m.price, lang)}{m.price > 0 && <T kind="small">{t(' / 次', ' a loan')}</T>}</T>

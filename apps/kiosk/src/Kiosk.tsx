@@ -53,7 +53,7 @@ function Idle({ state, send }: { state: KioskState; send: Send }) {
     <main className="idle">
       <div className="stage">
         <Scene sky={sky} raining={raining} />
-        <Rack slots={state.slots} models={state.models} />
+        <Rack slots={state.slots} upper={state.upper} models={state.models} />
       </div>
       <section className="ask">
         <h1>{dead ? t('這站維修中', 'Out of service') : available ? t('嗶學生證，借一把傘', 'Tap your card to borrow') : t('這站的傘借完了', 'All umbrellas are out')}</h1>
@@ -67,12 +67,12 @@ function Idle({ state, send }: { state: KioskState; send: Send }) {
           ) : (
             <div className="way phone off">
               <Icon name="signal" size={56} />
-              <p><b>{t('網路中斷', 'Network is down')}</b>{t('還傘照常。學生證仍可借基本款。', 'Returns work as usual. Your card still gets you a basic umbrella.')}</p>
+              <p><b>{t('網路中斷', 'Network is down')}</b>{t('還傘照常，學生證仍可借基本款。', 'Returns work as usual. Your card still gets you a basic umbrella.')}</p>
             </div>
           )}
           <div className="way back">
             <p><b>{t('還傘', 'Returning?')}</b>{free
-              ? t('不用刷卡。推進空格，聽到「喀」就完成。', 'No card needed. Push it into a free slot until it clicks.')
+              ? t('掛進空格，聽到「喀」，再嗶一下學生證。', 'Hang it in a free slot until it clicks, then tap your card.')
               : t('這站滿了，請還到別站。', 'This station is full. Please use another one.')}</p>
             <p className="free"><span className="num">{free}</span>{t('個空格', free === 1 ? 'free slot' : 'free slots')}</p>
           </div>
@@ -99,7 +99,7 @@ function Choose({ state, screen, send, now }: On<'choose'> & { now: number }) {
           return (
             <li key={o.modelId}>
               <button type="button" disabled={off} className={m.id === auto?.id ? 'auto' : ''} onClick={() => send({ i: 'choose', modelId: o.modelId })}>
-                <span className="art" style={{ background: `color-mix(in oklab, ${m.color} 26%, #fff)` }}><Umbrella color={m.color} storm={m.id === 'storm'} beacon={m.hasBeacon} /></span>
+                <span className="art" style={{ background: `color-mix(in oklab, ${m.color} 26%, #fff)` }}><Umbrella color={m.color} storm={m.long} /></span>
                 <span className="what">
                   <b className="head">{pick(m)}</b>
                   <span>{lang === 'zh' ? m.descZh : m.descEn}</span>
@@ -119,14 +119,15 @@ function Choose({ state, screen, send, now }: On<'choose'> & { now: number }) {
   );
 }
 
-function Take({ state, screen, now }: On<'take'> & { now: number }) {
+function Take({ state, screen, now, send }: On<'take'> & { now: number }) {
   const { t, lang } = useLang();
   return (
     <main className="field go">
       <h1>{t('拉出這一把', 'Pull this one out')}</h1>
       <p className="giant num" aria-label={t(`${screen.slot} 號`, `slot ${screen.slot}`)}>{screen.slot}</p>
-      <div className="show"><Rack slots={state.slots} models={state.models} take={screen.slot} /></div>
+      <div className="show"><Rack slots={state.slots} upper={state.upper} models={state.models} take={screen.slot} /></div>
       <p className="big">{t('握住把手，往自己的方向拉', 'Hold the handle and pull it towards you')}</p>
+      {screen.lower && <button type="button" className="swap" onClick={() => send({ i: 'lower' })}><Icon name="down" size={34} />{t('太高了，換下層的', 'Too high? Take one from the lower layer')}</button>}
       <Countdown until={screen.until} now={now} />
       <p className="small">
         {screen.dueAt > 0 && t(`${friendlyTime(screen.dueAt, lang, now)} 前還到任何一站`, `Return to any station by ${friendlyTime(screen.dueAt, lang, now)}`)}
@@ -145,6 +146,7 @@ function Taken({ state, screen, now }: On<'taken'> & { now: number }) {
       <h1>{t('借好了，路上小心', 'All yours. Stay dry!')}</h1>
       {screen.dueAt > 0 ? <p className="big">{t(`${friendlyTime(screen.dueAt, lang, now)} 前`, `Back by ${friendlyTime(screen.dueAt, lang, now)}`)}<br />{t('還到任何一站', 'at any station')}</p>
         : <p className="big">{t('下個上課日放學前，還到任何一站', 'Return it to any station by the end of the next school day')}</p>}
+      <p className="small">{t('還傘：掛進空格，再嗶學生證', 'To return: hang it up, then tap your card')}</p>
       <OpenUmbrella color={color} />
     </main>
   );
@@ -152,14 +154,49 @@ function Taken({ state, screen, now }: On<'taken'> & { now: number }) {
 
 const FAULTS: ReportKind[] = ['broken_rib', 'torn', 'wont_open', 'wont_close', 'handle', 'dirty'];
 
+/** Tapped with an umbrella out: hang it up. */
+function Hang({ state, screen, send, now }: On<'hang'> & { now: number }) {
+  const { t, lang } = useLang();
+  const long = state.models.find((m) => m.id === screen.modelId)?.long && screen.layer === 'lower';
+  return (
+    <main className="field back">
+      <h1>{screen.name ? t(`${screen.name}，把傘掛回來`, `${screen.name}, hang it up here`) : t('還傘：把傘掛上去', 'Returning? Hang it up')}</h1>
+      <div className="show"><Rack slots={state.slots} upper={state.upper} models={state.models} hang={screen.slots} /></div>
+      <p className="big">{long ? t('這把比較長，請掛下層亮燈的空格', 'This one is long: use a lit slot in the lower layer') : t('掛進亮燈的空格', 'Use a slot that is lit')}<br />{t('握把在上，傘桿往裡推，聽到「喀」就好', 'Handle on top, push the shaft in until it clicks')}</p>
+      <Countdown until={screen.until} now={now} />
+      <p className="small">{screen.dueAt > 0
+        ? screen.overdue ? t(`原本該在 ${friendlyTime(screen.dueAt, lang, now)} 前還`, `It was due ${friendlyTime(screen.dueAt, lang, now)}`) : t(`${friendlyTime(screen.dueAt, lang, now)} 前還就可以`, `Not due until ${friendlyTime(screen.dueAt, lang, now)}`)
+        : t('網路中斷，這張卡現在只能還傘', 'The network is down. This card can return, not borrow, for now')}
+        {screen.name && <><br />{t('早就掛回去、忘了嗶卡？用手機在「我的」告訴我們', 'Hung it up before and forgot to tap? Tell us on your phone, under Me')}</>}
+      </p>
+      <Cancel send={send} />
+    </main>
+  );
+}
+
+/** Hung up without a tap. One thing left to do, so it is the only thing here. */
+function Claim({ state, screen, send, now }: On<'claim'> & { now: number }) {
+  const { t } = useLang();
+  return (
+    <main className="field ask-card">
+      <h1>{t('再嗶一下\n學生證就還好了', 'Now tap your card to finish')}</h1>
+      <p className="big">{t(`${screen.slot} 號收到一把傘。\n不嗶卡，我們不知道是誰還的。`, `Slot ${screen.slot} has an umbrella. Without your card we can't tell whose it was.`)}</p>
+      <div className="show"><Rack slots={state.slots} upper={state.upper} models={state.models} ask={screen.slot} /></div>
+      <button type="button" className="swap" onClick={() => send({ i: 'keypad' })}><Icon name="key" size={34} />{t('沒帶學生證？用學號', 'No card? Use your student number')}</button>
+      <Countdown until={screen.until} now={now} />
+      {state.hardwareOk && <p className="here"><Icon name="down" size={40} />{t('學生證放這裡', 'Hold your card here')}<Icon name="down" size={40} /></p>}
+    </main>
+  );
+}
+
 function Returned({ screen, send }: On<'returned'>) {
   const { t, lang } = useLang();
   const r = screen.receipt;
   return (
     <main className="field calm">
       <span className="badge"><Icon name="check" size={130} /></span>
-      <h1>{r.name ? t(`還好了，謝謝${r.name}`, `Returned. Thanks, ${r.name}`) : t('收到，謝謝你', 'Got it, thank you')}</h1>
-      {r.kind === 'returned' && (
+      <h1>{r?.name ? t(`還好了，謝謝${r.name}`, `Returned. Thanks, ${r.name}`) : t('還好了，謝謝你', 'Returned. Thank you')}</h1>
+      {r && (
         <p className="big">
           {t(`借了${r.minutes < 1 ? '' : ' '}${duration(r.minutes * 60_000, lang)}`, `Out for ${duration(r.minutes * 60_000, lang)}`)}
           {r.price + r.lateFee > 0 && <><br />{t('費用', 'Cost')} {money(r.price + r.lateFee, lang)}{r.lateFee > 0 && t(`（含逾期 ${money(r.lateFee, lang)}）`, ` (${money(r.lateFee, lang)} late)`)}</>}
@@ -231,28 +268,15 @@ function Keypad({ screen, send }: On<'keypad'>) {
   );
 }
 
-function Already({ screen, send, now }: On<'already'> & { now: number }) {
-  const { t, lang } = useLang();
-  return (
-    <main className="sheet center">
-      <span className="badge warn"><Icon name="clock" size={120} /></span>
-      <h1>{t(`${screen.name}，你手上還有一把`, `${screen.name}, you still have one`)}</h1>
-      <p className="big">{t(`傘號 ${screen.umbrella}`, `Umbrella ${screen.umbrella}`)}<br />{screen.overdue ? t(`已經逾期，原本該在 ${friendlyTime(screen.dueAt, lang, now)} 前還`, `It was due ${friendlyTime(screen.dueAt, lang, now)}`) : t(`${friendlyTime(screen.dueAt, lang, now)} 前還就可以`, `Due ${friendlyTime(screen.dueAt, lang, now)}`)}</p>
-      <p className="big">{t('先推進空格還傘，再借下一把。', 'Push it into a free slot, then borrow again.')}</p>
-      <Cancel send={send} label={t('知道了', 'Got it')} />
-    </main>
-  );
-}
-
 function Message({ screen, send }: On<'message'>) {
   const { t, lang } = useLang();
   const own: Partial<Record<typeof screen.code, [string, string, string, string]>> = {
     not_taken: ['時間到，先鎖回去了', '還要借的話，再嗶一次學生證。', 'Time is up, so we locked it again', 'Still want it? Tap your card once more.'],
-    offline_returns_only: ['網路中斷，現在只能還傘', '借傘請到別站，或過幾分鐘再試。', 'Network is down, returns only', 'Try another station, or come back in a few minutes.'],
+    offline: ['網路斷了，現在不能借傘', '還傘請先掛上去，網路恢復後再來嗶一次學生證。', 'The network is down', 'No borrowing for now. To return, hang it up, and tap your card once we are back.'],
+    lower_full: ['下層剛好滿了', '這把傘比較長，上層掛不下，請還到別站。', 'The lower layer is full', 'This one is too long for the upper layer. Please use another station.'],
     jammed: ['這格卡住了，沒有借出', '我們已經通知學務處。請再嗶一次，換一把。', 'That slot is stuck', "Nothing was borrowed. We've told the office. Tap again for another."],
     starting: ['準備中', '再等幾秒鐘。', 'Starting up', 'Just a few seconds.'],
     phone_tapped: ['手機請掃 QR code', '感應區只認實體學生證。', 'Phones use the QR code', 'The reader only knows real student cards.'],
-    umbrella_unknown: ['讀不到這把傘', '拉不出來沒關係，學務處會處理。', "We can't read this umbrella", 'Leave it there. The office will sort it out.'],
   };
   const o = own[screen.code];
   return (
@@ -293,7 +317,8 @@ export function Kiosk({ state, send, home = 'zh' }: { state: KioskState | null; 
       case 'take': body = <Take {...p} screen={screen} now={now} />; break;
       case 'taken': body = <Taken {...p} screen={screen} now={now} />; break;
       case 'returned': body = <Returned {...p} screen={screen} />; break;
-      case 'already': body = <Already {...p} screen={screen} now={now} />; break;
+      case 'hang': body = <Hang {...p} screen={screen} now={now} key={screen.until} />; break;
+      case 'claim': body = <Claim {...p} screen={screen} now={now} key={screen.until} />; break;
       case 'link': body = <LinkCard {...p} screen={screen} />; break;
       case 'keypad': body = <Keypad {...p} screen={screen} />; break;
       case 'message': body = <Message {...p} screen={screen} />; break;

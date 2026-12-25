@@ -9,9 +9,9 @@ interface Data { policy: Policy; models: UmbrellaModel[]; audit: { id: number; a
 
 const ACTIONS: Record<string, [string, string]> = {
   'policy.update': ['改了規則', 'changed the rules'], 'model.save': ['改了款式', 'changed a model'], 'roster.import': ['匯入名單', 'imported the list'], 'station.create': ['新增站點', 'added a station'], 'station.update': ['改了站點', 'edited a station'],
-  'station.rotate_secret': ['換了站點金鑰', 'changed a station key'], 'station.phone_tag': ['登記手機感應貼紙', 'registered a phone tag'], 'slot.unlock': ['手動開鎖', 'unlocked a slot'], 'slot.disable': ['停用插槽', 'switched a slot off'], 'slot.enable': ['恢復插槽', 'switched a slot on'],
-  'rental.lost': ['記為遺失', 'marked a loan lost'], 'rental.return': ['在學務處收回傘', 'took an umbrella back'], 'rentals.export': ['下載借還紀錄', 'downloaded the loans'], 'umbrella.add': ['登記新傘', 'registered an umbrella'], 'umbrella.update': ['改了傘的資料', 'edited an umbrella'],
-  'ledger.settle': ['記下收款', 'recorded a payment'], 'user.role': ['改了身分', 'changed a role'], 'user.active': ['恢復借用', 'allowed borrowing again'], 'user.suspended': ['暫停借用', 'paused borrowing'], 'user.left': ['標為離校', 'marked someone as left'], 'card.unlink': ['解除學生證', 'unlinked a card'], 'card.link': ['綁定學生證', 'linked a card'], 'pin.set': ['設定密碼', 'set a PIN'], 'activation.new': ['給了啟用碼', 'gave an activation code'],
+  'station.rotate_secret': ['換了站點金鑰', 'changed a station key'], 'station.number': ['重新編號插槽', 'numbered the slots'], 'station.phone_tag': ['登記手機感應貼紙', 'registered a phone tag'], 'slot.unlock': ['手動開鎖', 'unlocked a slot'], 'slot.disable': ['停用插槽', 'switched a slot off'], 'slot.enable': ['恢復插槽', 'switched a slot on'],
+  'rental.lost': ['記為遺失', 'marked a loan lost'], 'rental.return': ['在學務處收回傘', 'took an umbrella back'], 'rentals.export': ['下載借還紀錄', 'downloaded the loans'], 'hang.match': ['確認是誰還的傘', 'matched a return'], 'hang.accept': ['點收沒嗶卡的傘', 'accepted umbrellas without a card'], 'report.fixed': ['修好一把傘', 'fixed an umbrella'], 'slot.model': ['改了格子裡的款式', 'changed the model in a slot'],
+  'ledger.settle': ['記下收款', 'recorded a payment'], 'user.role': ['改了身分', 'changed a role'], 'user.active': ['恢復借用', 'allowed borrowing again'], 'user.suspended': ['暫停借用', 'paused borrowing'], 'user.left': ['標為離校', 'marked someone as left'], 'user.erase': ['刪除個人資料', 'erased personal data'], 'card.unlink': ['解除學生證', 'unlinked a card'], 'card.link': ['綁定學生證', 'linked a card'], 'pin.set': ['設定密碼', 'set a PIN'], 'activation.new': ['給了啟用碼', 'gave an activation code'],
 };
 
 function ModelForm({ m, isNew, onDone }: { m: UmbrellaModel; isNew?: boolean; onDone: () => Promise<void> }) {
@@ -23,7 +23,7 @@ function ModelForm({ m, isNew, onDone }: { m: UmbrellaModel; isNew?: boolean; on
   const n = (k: 'price' | 'lateFeePerDay' | 'replacementCost', label: string, off = false) => <label>{label}<input id={`${m.id}-${k}`} type="number" min={0} step={1} disabled={off} value={v[k]} onChange={(e) => set({ [k]: Number(e.target.value) })} /></label>;
   return (
     <form className="panel model" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await adm('PUT', `models/${v.id}`, v); setSaved(true); await onDone(); }); }}>
-      <span className="art" style={{ background: `color-mix(in oklab, ${v.color} 30%, var(--card))` }}><Umbrella color={/^#[0-9a-f]{6}$/i.test(v.color) ? v.color : '#888888'} storm={v.id === 'storm'} beacon={v.hasBeacon} /></span>
+      <span className="art" style={{ background: `color-mix(in oklab, ${v.color} 30%, var(--card))` }}><Umbrella color={/^#[0-9a-f]{6}$/i.test(v.color) ? v.color : '#888888'} storm={v.long} /></span>
       <div>
         <div className="fields">
           {isNew && <label>{t('代碼（小寫英數）', 'Code (lowercase letters)')}<input id="new-id" pattern="[a-z0-9]{2,20}" required value={v.id} onChange={(e) => set({ id: e.target.value })} /></label>}
@@ -37,7 +37,7 @@ function ModelForm({ m, isNew, onDone }: { m: UmbrellaModel; isNew?: boolean; on
           <label className="full">{t('英文說明', 'Description in English')}<input id={`${m.id}-den`} maxLength={120} value={v.descEn} onChange={(e) => set({ descEn: e.target.value })} /></label>
         </div>
         <div className="row">
-          <label className="check"><input id={`${m.id}-beacon`} type="checkbox" checked={v.hasBeacon} onChange={(e) => set({ hasBeacon: e.target.checked })} />{t('有定位器', 'Has a locator')}</label>
+          <label className="check"><input id={`${m.id}-long`} type="checkbox" checked={v.long} onChange={(e) => set({ long: e.target.checked })} />{t('比較長，只掛下層', 'Long: lower layer only')}</label>
           {!v.isDefault && <label className="check"><input id={`${m.id}-active`} type="checkbox" checked={v.active} onChange={(e) => set({ active: e.target.checked })} />{t('開放借用', 'Can be borrowed')}</label>}
           <button className="btn" disabled={act.busy}>{t('存起來', 'Save')}</button>{saved && <span className="ok">{t('存好了', 'Saved')}</span>}
         </div>
@@ -86,7 +86,7 @@ export function Settings() {
           <div className="row"><button className="btn" disabled={act.busy}>{t('存起來', 'Save')}</button>{saved && <span className="ok">{t('存好了', 'Saved')}</span>}</div>
         </form>
         <div className="bar"><h2>{t('雨傘款式與價格', 'Models and prices')}</h2>{!adding && <button type="button" className="btn quiet" onClick={() => setAdding(true)}>{t('新增款式', 'Add a model')}</button>}</div>
-        {adding && <ModelForm isNew m={{ id: '', nameZh: '', nameEn: '', descZh: '', descEn: '', color: '#5b7fa6', price: 10, lateFeePerDay: 5, replacementCost: 300, hasBeacon: false, isDefault: false, sort: data.models.length, active: true }} onDone={async () => { setAdding(false); await reload(); }} />}
+        {adding && <ModelForm isNew m={{ id: '', nameZh: '', nameEn: '', descZh: '', descEn: '', color: '#5b7fa6', price: 10, lateFeePerDay: 5, replacementCost: 300, long: false, isDefault: false, sort: data.models.length, active: true }} onDone={async () => { setAdding(false); await reload(); }} />}
         {data.models.map((m) => <ModelForm key={m.id} m={m} onDone={reload} />)}
       </fieldset>
       <h2>{t('操作紀錄', 'Who did what')}</h2>

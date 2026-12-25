@@ -1,18 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, duration, friendlyTime, money, type LedgerLine, type Me, type RentalView, type Role, type UserStatus } from '@ckasa/core';
 import { Icon, useLang } from '@ckasa/ui';
-import { Confirm, nav, Problem, useAction, useSession } from '../lib.tsx';
+import { Confirm, nav, Problem, useAction, useSession, useStatus } from '../lib.tsx';
 import { List } from '../List.tsx';
 import { adm, useData } from './Admin.tsx';
 
-interface Row { id: string; studentNo: string | null; name: string; className: string | null; seat: number | null; email: string | null; role: Role; status: UserStatus; hasPin: number; cards: number; owes: number; umbrella: string | null }
+interface Row { id: string; studentNo: string | null; name: string; className: string | null; seat: number | null; email: string | null; role: Role; status: UserStatus; hasPin: number; cards: number; owes: number; out: string | null }
 interface Preview { dry: boolean; total: number; added: number; updated: number; cards: number; leavers: number; left?: number; errors: { line: number; reason: string }[]; sample: { studentNo: string; name: string; className: string | null; seat: number | null; card: string | null }[] }
 
 const ROLE: Record<Role, [string, string]> = { student: ['學生', 'Student'], staff: ['值班人員', 'Staff'], admin: ['管理員', 'Admin'] };
 
+/** What a model is called, in the reader's language */
+function useName(): (id: string) => string {
+  const { pick } = useLang();
+  const { status } = useStatus();
+  return (id) => { const m = status?.models.find((x) => x.id === id); return m ? pick(m) : id; };
+}
+
 function Person({ id, onClose, changed }: { id: string; onClose: () => void; changed: () => void }) {
   const { t, lang } = useLang();
   const { me } = useSession();
+  const name = useName();
   const { data, error, reload } = useData<{ user: Me; rentals: RentalView[]; ledger: LedgerLine[] }>(`users/${id}`);
   const [amount, setAmount] = useState('');
   const [note, setNote] = useState('');
@@ -27,7 +35,7 @@ function Person({ id, onClose, changed }: { id: string; onClose: () => void; cha
   return (
     <div className="person" ref={box}>
       <div className="bar"><h2>{u.name} <small className="num">{u.studentNo}</small></h2><button type="button" className="btn quiet" onClick={onClose}><Icon name="close" size={18} />{t('關閉', 'Close')}</button></div>
-      <p>{[u.className && t(`${u.className} 班 ${u.seat ?? ''} 號`, `Class ${u.className}, no. ${u.seat ?? ''}`), u.email, u.cards.length ? t('已綁學生證', 'card linked') : t('未綁學生證', 'no card linked'), u.active && t(`借了 ${u.active.umbrella}`, `has ${u.active.umbrella}`)].filter(Boolean).join(t('，', ', '))}</p>
+      <p>{[u.className && t(`${u.className} 班 ${u.seat ?? ''} 號`, `Class ${u.className}, no. ${u.seat ?? ''}`), u.email, u.cards.length ? t('已綁學生證', 'card linked') : t('未綁學生證', 'no card linked'), u.active && t(`借了一把${name(u.active.modelId)}`, `has a ${name(u.active.modelId)} umbrella`)].filter(Boolean).join(t('，', ', '))}</p>
       <Problem text={act.error} />
       <form className="fields" onSubmit={(e) => { e.preventDefault(); void act.run(async () => { await adm('POST', `users/${id}/payment`, { amount: Number(amount), note }); setAmount(''); setNote(''); await after(); }); }}>
         <label>{t(`收款（未繳 ${u.owes > 0 ? money(u.owes, lang) : 'NT$0'}）`, `Take a payment (owes ${u.owes > 0 ? money(u.owes, lang) : 'NT$0'})`)}<input id="pay" type="number" step={1} value={amount} onChange={(e) => setAmount(e.target.value)} required /></label>
@@ -42,7 +50,7 @@ function Person({ id, onClose, changed }: { id: string; onClose: () => void; cha
         {me?.role === 'admin' && me.id !== u.id && <label className="inline">{t('身分', 'Role')}<select id="role" value={u.role} onChange={(e) => act.run(async () => { await adm('POST', `users/${id}/role`, { role: e.target.value }); await after(); })}>{(Object.keys(ROLE) as Role[]).map((r) => <option key={r} value={r}>{ROLE[r][lang === 'zh' ? 0 : 1]}</option>)}</select></label>}
       </div>
       {code && <p className="secret">{t('啟用碼：', 'Activation code: ')}<code className="num">{code}</code> {t('請學生在登入頁選「我有學務處的啟用碼」。只能用一次。', 'The student picks "I have a code from the office" on the sign-in page. Works once.')}</p>}
-      {data.rentals.length > 0 && <ul className="rows slim">{data.rentals.slice(0, 8).map((r) => <li key={r.id}><b className="num">{r.umbrella}</b><span className="grow">{friendlyTime(r.startedAt, lang)}{r.returnedAt ? t(`，${duration(r.returnedAt - r.startedAt, lang)}`, `, ${duration(r.returnedAt - r.startedAt, lang)}`) : t('，還沒還', ', still out')}</span><span className="num">{money(r.price + r.lateFee, lang)}</span></li>)}</ul>}
+      {data.rentals.length > 0 && <ul className="rows slim">{data.rentals.slice(0, 8).map((r) => <li key={r.id}><b>{name(r.modelId)}</b><span className="grow">{friendlyTime(r.startedAt, lang)}{r.returnedAt ? t(`，${duration(r.returnedAt - r.startedAt, lang)}`, `, ${duration(r.returnedAt - r.startedAt, lang)}`) : t('，還沒還', ', still out')}</span><span className="num">{money(r.price + r.lateFee, lang)}</span></li>)}</ul>}
     </div>
   );
 }
@@ -84,6 +92,7 @@ function Roster({ done }: { done: () => void }) {
 
 export function Students() {
   const { t, lang } = useLang();
+  const name = useName();
   const { me } = useSession();
   const [q, setQ] = useState('');
   const [term, setTerm] = useState('');
@@ -114,7 +123,7 @@ export function Students() {
           { head: t('班級', 'Class'), num: true, cell: (u) => u.className },
           { head: t('座號', 'Seat'), num: true, tell: true, cell: (u) => u.seat },
           { head: t('學生證', 'Card'), cell: (u) => (u.role !== 'student' && !u.cards ? null : u.cards ? t('已綁卡', 'linked') : <span className="soft">{t('未綁卡', 'not linked')}</span>) },
-          { head: t('手上的傘', 'Has'), cell: (u) => u.umbrella && <b className="num">{u.umbrella}</b> },
+          { head: t('手上的傘', 'Has'), cell: (u) => u.out && name(u.out) },
           { head: t('未繳', 'Owes'), sum: true, cell: (u) => u.owes > 0 && <b>{money(u.owes, lang)}</b> },
         ]}
         detail={(u) => who === u.id && <Person id={u.id} onClose={() => setWho(null)} changed={reload} />} />

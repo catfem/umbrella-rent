@@ -1,7 +1,8 @@
 # Setting it up
 
-One server for the school, and one Raspberry Pi in each station. Nobody needs to open a port into the school
-network: stations call the server, never the other way round.
+One server for the whole school. A station needs no computer of its own: its small screen joins the school Wi-Fi and the
+server does the thinking. Nobody has to open a port into the school network: stations call the server, never the other
+way round.
 
 ## 1. The server
 
@@ -69,49 +70,66 @@ appears, and the card is theirs. Either way only the chip's serial number is rea
 
 ## 4. A station
 
-First build it: [ASSEMBLY.md](../hardware/ASSEMBLY.md) and [WIRING.md](WIRING.md). Then:
+First build it: [ASSEMBLY.md](../hardware/ASSEMBLY.md) and [WIRING.md](WIRING.md). You need [PlatformIO](https://platformio.org/install/cli)
+on a computer, and a USB cable that carries data.
 
-1. **Firmware**, once for each board, with the lid off and a USB-C cable. Install
-   [PlatformIO](https://platformio.org/install/cli), then:
+1. **Load the programs**, before the boards go in. The slot boards, sixteen for two layers:
 
    ```bash
    pio run -d firmware/slot-node -e slot -t upload
    ```
 
-   and for the one board behind the card reader:
+   Each slot also needs its arm set once, which is done on the desk with the same cable: see step 8 in [ASSEMBLY.md](../hardware/ASSEMBLY.md).
+
+   The one board behind the card reader:
 
    ```bash
    pio run -d firmware/slot-node -e kiosk -t upload
    ```
 
-2. **The Raspberry Pi**: 64-bit Raspberry Pi OS **Lite**, network set up in Raspberry Pi Imager.
-3. **A key**: office console → Stations → Add a station. It is shown once.
-4. On the Pi:
+   The screen:
 
    ```bash
-   sudo ./install.sh station
+   pio run -d firmware/head -t upload
    ```
 
-5. **Number the slots.** Every slot blinks. Press the switch at the back of each throat, from left to right:
+2. **Get a pairing line**: office console → Stations → Add a station. Say how many slots there are and how many of them are in the
+   upper layer: 16 and 8, or 8 and 0 with one layer. The line is shown once. Copy all of it.
+3. **Switch the station on.** The screen asks you to touch the tips of four arrows, then shows its own Wi-Fi and a password. Join it with
+   a phone. A page opens by itself: pick the school's Wi-Fi and paste the line.
+4. **Number the slots**: office console → Stations → the station → Number the slots. Every slot blinks. Push in the lever at the back of each
+   throat, first the upper layer, then the lower one, both from left to right. The screen counts along.
 
-   ```bash
-   ckasa-station setup
-   ```
+Good to know:
 
-   `ckasa-station check` then asks every slot whether it is there.
+* **Wi-Fi**: 2.4 GHz, either with one password or with a user name and password (802.1X, PEAP). Wi-Fi that opens a login
+  page in the browser will not work: ask the network office for a name that skips it.
+* **Moving it to another Wi-Fi or server**: hold the `BOOT` button on the screen board for three seconds.
+* **When the line or the server is down**, umbrellas can still be hung up, and cards that were used here shortly before can borrow a free
+  umbrella and return one. The station tells the server as soon as it is back.
+* **A second layer later?** Add the boards, change the number of slots under Stations, and number them all again. The new layer goes above and
+  takes 1 to 8, so the old one becomes 9 to 16: print it new number windows.
+* **Coming from the version with tags on the umbrellas?** The server updates its data by itself. The screen board and all slot boards need the new
+  programs: an old one is refused, and the server's log says so.
+* **A slot breaks?** Pull the plug, swap the slot as described in [ASSEMBLY.md](../hardware/ASSEMBLY.md), and press *New board* on that slot in the
+  console. Meanwhile switch the slot off there, and the rest carries on.
+* **New programs** go in by USB cable, not over the air.
 
-**A slot breaks?** Switch the station off, open four levers and undo four screws. Fit the new one, then `ckasa-station setup --only 3` and press its switch.
-Meanwhile switch it off in the console, and the rest of the station carries on.
+### The big-screen version
+
+The first design had a 7-inch screen and a Raspberry Pi in each station. It costs about four times as much, and its program is still here:
+64-bit Raspberry Pi OS Lite, a USB-RS485 adapter to the bus, then `sudo ./install.sh station`. Paste the pairing line when it asks for the key.
+`ckasa-station setup` numbers the slots and `ckasa-station check` asks each one whether it is there.
 
 ## 5. Umbrellas
 
-Put four NTAG213 stickers in each collar, one on each face, and clamp it on. Then either hold a phone to each face in
-the app (My page → Staff tools), or push the umbrella into any slot and choose *Register it* in the console. A
-finder umbrella also needs the address printed on its beacon.
+Any straight umbrella with a metal shaft of 8 to 14 mm. Hang it in a free slot until it clicks. That is all: nothing goes on it and
+nothing has to be registered. The office console then shows it as *hung up without a card*. Press *Not from a student*, and correct the model
+if it guessed wrong. Umbrellas longer than about 80 cm go in the lower layer, or their tips stand in the drip tray.
 
 ## 6. The phone sticker (optional)
 
-A round NTAG 424 DNA sticker behind the phone zone lets phones borrow with a tap instead of a scan. It signs every
+A round NTAG 424 DNA sticker under the paper sign, at least 80 mm from the card reader, lets phones borrow with a tap instead of a scan. It signs every
 tap, so a copied link is worthless. Make two random keys:
 
 ```bash
@@ -145,7 +163,7 @@ In `/etc/ckasa/server.env`. After a change: `sudo systemctl restart ckasa`.
 Prices, late fees, the due hour, school holidays and umbrella models are not here: change them in the office console,
 under Settings.
 
-On a station, `/etc/ckasa/station.env` has `SERVER_URL`, `STATION_KEY`, `SLOTS`, and `SERIAL_PORT` for a Pi with
+On a big-screen station, `/etc/ckasa/station.env` has `SERVER_URL`, `STATION_KEY`, `SLOTS`, and `SERIAL_PORT` for a Pi with
 more than one USB serial device.
 
 ## Other systems

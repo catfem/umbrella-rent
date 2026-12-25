@@ -1,14 +1,15 @@
 import { StrictMode, useCallback, useEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { createRoot } from 'react-dom/client';
-import type { KioskState, Lang, SlotView } from '@ckasa/core';
+import { layerOf, type KioskState, type Lang, type SlotView } from '@ckasa/core';
 import { Icon, LangContext, Logo, Rack, Scene, skyFor, Umbrella, useLang, type IconName } from '@ckasa/ui';
 import '@ckasa/ui/base.css';
 import './shell.css';
 import type { Down, Up } from '../shared.ts';
 import { ORIGIN } from '../shared.ts';
 import type { World } from '../world/world.ts';
+import { Head } from './Head.tsx';
 
-type Who = 'phone' | 'office' | 'kiosk';
+type Who = 'phone' | 'office';
 type Body<T> = T extends { ckasa: true } ? Omit<T, 'ckasa'> : never;
 const theme = () => document.documentElement.dataset.theme ?? '';
 
@@ -32,7 +33,7 @@ const RAIN = { zh: ['下雨了。', '嗶一下，拿把傘。'], en: ["It's rain
 /** Breaks between sentences, never inside one */
 const Say = ({ lines }: { lines: string[] }) => <h1>{lines.map((l) => <span key={l}>{l} </span>)}</h1>;
 
-interface Hand { tag: string; label: string; modelId: string; from: string }
+interface Hand { modelId: string; from: string }
 
 function Demo({ world }: { world: World }) {
   const { lang, setLang, t, pick } = useLang();
@@ -42,7 +43,7 @@ function Demo({ world }: { world: World }) {
   const [say, setSay] = useState<{ text: string; n: number } | null>(null);
   const [tapped, setTapped] = useState(0);
   const phone = useRef<HTMLIFrameElement>(null);
-  const kiosk = useRef<HTMLIFrameElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const office = useRef<HTMLIFrameElement>(null);
   const rack = useRef<HTMLDivElement>(null);
   const [first] = useState(() => new URLSearchParams({ lang, theme: theme() }).toString());
@@ -55,12 +56,11 @@ function Demo({ world }: { world: World }) {
 
   const tell = (f: RefObject<HTMLIFrameElement | null>, m: Body<Down>) => f.current?.contentWindow?.postMessage({ ckasa: true, ...m }, '*');
   useEffect(() => {
-    tell(kiosk, { t: 'state', state });
     tell(phone, { t: 'status', status });
     tell(office, { t: 'status', status });
   });
   useEffect(() => {
-    const look = () => [phone, kiosk, office].forEach((f) => tell(f, { t: 'look', lang, theme: theme() }));
+    const look = () => [phone, office].forEach((f) => tell(f, { t: 'look', lang, theme: theme() }));
     look();
     const mo = new MutationObserver(look);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
@@ -76,16 +76,12 @@ function Demo({ world }: { world: World }) {
 
   useEffect(() => {
     const on = async (e: MessageEvent) => {
-      const who = ([['phone', phone], ['office', office], ['kiosk', kiosk]] as const).find(([, f]) => f.current?.contentWindow === e.source)?.[0];
+      const who = ([['phone', phone], ['office', office]] as const).find(([, f]) => f.current?.contentWindow === e.source)?.[0];
       const m = e.data as Up;
       if (!who || m?.ckasa !== true) return;
-      const f = { phone, office, kiosk }[who];
-      if (m.t === 'hello') {
-        if (who === 'kiosk') tell(f, { t: 'state', state: world.kiosk(code) });
-        else tell(f, { t: 'status', status: world.status() });
-      }
-      if (m.t === 'intent' && who === 'kiosk') post.station.intent(m.intent);
-      if (m.t === 'req' && who !== 'kiosk') tell(f, { t: 'res', id: m.id, ...(await world.request(who, m.method, m.path, m.body)) });
+      const f = { phone, office }[who];
+      if (m.t === 'hello') tell(f, { t: 'status', status: world.status() });
+      if (m.t === 'req') tell(f, { t: 'res', id: m.id, ...(await world.request(who, m.method, m.path, m.body)) });
       if (m.t === 'blocked') note(t('示範頁不能存檔。實際系統會下載 CSV。', "This demo can't save files. The real one downloads a CSV."));
     };
     addEventListener('message', on);
@@ -101,24 +97,22 @@ function Demo({ world }: { world: World }) {
     setDone(false);
     setTapped((n) => n + 1);
     post.bus.tap(uid);
-    kiosk.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    head.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
   };
   const touch = (s: SlotView) => {
     if (s.state === 'docked') {
-      if (hand) return shake(s.no), note(t('手上已經有一把了，先把它推進空格。', 'Your hands are full. Push that one into a free slot first.'));
-      const tag = post.bus.pull(s.no);
-      if (tag === null) return shake(s.no), note(t('鎖著，拉不動。先嗶卡，或用手機借。', "It's locked. Tap a card first, or borrow by phone."));
-      const u = world.umbrella(tag);
+      if (hand) return shake(s.no), note(t('手上已經有一把了，先把它掛進空格。', 'Your hands are full. Hang that one in a free slot first.'));
+      if (!post.bus.pull(s.no)) return shake(s.no), note(t('鎖著，拉不動。先嗶卡，或用手機借。', "It's locked. Tap a card first, or borrow by phone."));
       setSay(null);
-      setHand(u && { tag, ...u, from: code });
+      setHand({ modelId: s.modelId ?? 'basic', from: code });
       setDone(false);
       return;
     }
     if (!hand) return note(t('這格是空的，留給來還傘的人。', 'This slot is free, waiting for someone to return an umbrella.'));
-    if (!post.bus.push(s.no, hand.tag)) return shake(s.no);
+    if (layerOf(s.no, state.upper) === 'upper' && state.models.find((m) => m.id === hand.modelId)?.long) return shake(s.no), note(t('這把比較長，上層掛不下，請掛下層。', 'This one is too long for the upper layer. Use the lower one.'));
+    if (!post.bus.hang(s.no)) return shake(s.no);
     setSay(null);
     setHand(null);
-    setDone(true);
   };
   const scan = () => {
     const url = state.screen.s === 'link' ? state.screen.url : state.qrUrl;
@@ -129,13 +123,16 @@ function Demo({ world }: { world: World }) {
   };
 
   const s = state.screen.s;
-  const step = done ? 5 : hand ? (hand.from === code ? 3 : 4) : s === 'take' ? 2 : s === 'choose' ? 1 : 0;
+  // Done when the screen says thank you, whichever came first: hanging it up or tapping
+  useEffect(() => { if (s === 'returned') setDone(true); }, [s]);
+  const step = done ? 6 : s === 'claim' ? 5 : hand ? (hand.from === code ? 3 : 4) : s === 'take' ? 2 : s === 'choose' ? 1 : 0;
   const steps: [IconName, string, string][] = [
     ['card', t('嗶學生證', 'Tap the card'), t('點陳柏翰的學生證。', 'Click the white student card.')],
     ['check', t('選一把', 'Choose one'), t('在螢幕上點。不選也行，倒數完就給基本款。', 'Touch the screen, or wait: the countdown gives you a Basic.')],
     ['down', t('拉出亮綠燈的那把', 'Pull the green one'), t('只有它開鎖，其他都拉不動。', 'Only that slot is unlocked.')],
     ['map', t('走到另一站', 'Walk to another station'), t('在上面換站。還原站也可以。', 'Switch station above. The same one works too.')],
-    ['next', t('推進任何空格', 'Push it into any free slot'), t('不用卡，也不用看螢幕。', 'No card, no screen.')],
+    ['next', t('掛進任何空格', 'Hang it in any free slot'), t('鎖扣住傘桿，傘上什麼都沒裝。', 'The lock closes on the bare shaft. Nothing is fixed to the umbrella.')],
+    ['card', t('再嗶一下學生證', 'Tap the card again'), t('這樣就知道是誰還的。先嗶再掛也可以。', 'So we know whose it was. Tapping first works too.')],
   ];
   const [me, stranger] = [world.cards[0]!, world.cards.at(-1)!];
   const { sky, raining } = skyFor(state.weather);
@@ -147,7 +144,7 @@ function Demo({ world }: { world: World }) {
         <Scene sky={sky} raining={raining} />
         <header>
           <Logo size={44} />
-          <Say lines={world.weather === 'wet' ? RAIN[lang] : lang === 'zh' ? ['放晴了。', '往空格一推，還好了。'] : ['The sun is out.', 'Push it in, done.']} />
+          <Say lines={world.weather === 'wet' ? RAIN[lang] : lang === 'zh' ? ['放晴了。', '掛上去，嗶一下。'] : ['The sun is out.', 'Hang it up, tap, done.']} />
           <p>{t('建傘的互動示範：真正的伺服器、站點程式、螢幕和網頁，都在這一頁裡跑。學生都是虛構的。', 'A working demo of CKasa: the real server, station software, screen and web app all run inside this page. The students are invented.')}</p>
           <button type="button" className="tongue" onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}>{lang === 'zh' ? 'English' : '中文'}</button>
         </header>
@@ -170,24 +167,24 @@ function Demo({ world }: { world: World }) {
               {done && <li className="won"><Icon name="check" size={22} /><div><b>{t('還好了', 'Returned')}</b><p>{t('全部不到半分鐘。再試試用手機借，或把網路切斷。', 'Now try it by phone, or cut the network and borrow anyway.')}</p></div></li>}
             </ol>
             <div className="hands">
-              <button type="button" className={`idcard${step === 0 && !hand ? ' hot' : ''}`} onClick={() => tap(me.uid)}>
+              <button type="button" className={`idcard${(step === 0 && !hand) || step === 5 ? ' hot' : ''}`} onClick={() => tap(me.uid)}>
                 <small>{t('數位學生證', 'Student card')}</small><b>{me.name}</b><span className="num">11301001</span>
               </button>
               <button type="button" className="idcard new" onClick={() => tap(stranger.uid)}>
                 <small>{t('數位學生證', 'Student card')}</small><b>{t('新生的卡', "A new student's")}</b><span>{t('還沒綁定', 'not linked yet')}</span>
               </button>
               {hand && model ? (
-                <p className="held"><Umbrella color={model.color} storm={model.id === 'storm'} beacon={model.hasBeacon} /><span>{t('手上', 'In hand')}<b className="num">{hand.label}</b>{pick(model)}</span></p>
+                <p className="held"><Umbrella color={model.color} storm={model.long} /><span>{t('手上', 'In hand')}<b>{pick(model)}</b></span></p>
               ) : <p className="held none">{t('手上沒有傘', 'No umbrella in hand')}</p>}
             </div>
             <div className="rail" ref={rack}>
-              <Rack slots={state.slots} models={state.models} take={state.screen.s === 'take' ? state.screen.slot : null} arrived={state.screen.s === 'returned' ? state.screen.slot : null} onSlot={touch} />
+              <Rack slots={state.slots} upper={state.upper} models={state.models} take={state.screen.s === 'take' ? state.screen.slot : null} hang={state.screen.s === 'hang' ? state.screen.slots : null} ask={state.screen.s === 'claim' ? state.screen.slot : null} arrived={state.screen.s === 'returned' ? state.screen.slot : null} onSlot={touch} />
             </div>
           </div>
 
-          <div className="head-unit">
-            <Device who="kiosk" frame={kiosk} src={`./kiosk.html#${first}`} w={720} h={1280} title={t('站點的觸控螢幕', "The station's touch screen")} />
-            <button type="button" className="reader" key={tapped} data-hit={tapped > 0 || undefined} onClick={() => tap(me.uid)}><i /><span>{t('學生證感應區', 'Card reader')}</span></button>
+          <div className="head-unit" ref={head}>
+            <Head key={code} state={state} lang={lang} onIntent={(i) => post.station.intent(i)} onLang={setLang} />
+            <button type="button" className="reader" key={tapped} data-hit={tapped > 0 || undefined} onClick={() => tap(me.uid)}><i /><span>{t('學生證放這裡', 'Card goes here')}</span></button>
           </div>
 
           <div className="handset">

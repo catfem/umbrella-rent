@@ -1,7 +1,7 @@
 # The phone app
 
-One app for iPhone and Android, made with Expo. It borrows by QR code or by tapping the station, shows every station
-live, reminds people before an umbrella is due, and lets staff register umbrellas by holding the phone to them.
+One app for iPhone and Android, made with Expo. It borrows and returns by QR code or by tapping the station, shows every station
+live, reminds people before an umbrella is due, and lets staff match umbrellas that came back without a card.
 
 ## Building it
 
@@ -40,7 +40,7 @@ the public test key.
 You need a paid Apple Developer account. The app's ID is `tw.edu.ck.kasa`. Turn on these three for it in the
 developer portal:
 
-* **NFC Tag Reading**, to tap the station and read umbrellas
+* **NFC Tag Reading**, to tap the station
 * **Push Notifications**
 * **Associated Domains**, so links open the app
 
@@ -65,7 +65,7 @@ ANDROID_CERT_SHA256='AB:CD:…'
   and the school decides whether that is what the school promises.
 * Both stores want a way to delete an account inside the app. It is on My page.
 * What to declare: name, email, a school ID number, and purchase history (loans and fees), all linked to the person,
-  none of it for tracking. The device's location is never read.
+  none of it for tracking. Neither the phone's place nor the umbrella's is ever known.
 * The reviewers can't sign in with a school account. Give them an activation code: add a made-up student to the list,
   then Students → that name → Activation code.
 * App Store alternative for one school: an *unlisted* app, or TestFlight for a trial.

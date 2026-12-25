@@ -14,6 +14,7 @@ import type { Config } from './config.ts';
 import type { Engine } from './engine/engine.ts';
 import type { UserRow } from './engine/users.ts';
 import { Gateway } from './gateway.ts';
+import { HeadHub } from './head/session.ts';
 import { Client, memberRoutes, strict } from './routes.ts';
 import { verifySun } from './sun.ts';
 
@@ -34,9 +35,10 @@ export interface AppDeps {
   providers?: Map<string, Provider>;
 }
 
-export async function buildApp({ engine, config, webDir, providers: injected }: AppDeps): Promise<{ app: FastifyInstance; gateway: Gateway }> {
+export async function buildApp({ engine, config, webDir, providers: injected }: AppDeps): Promise<{ app: FastifyInstance; gateway: Gateway; heads: HeadHub }> {
   const app = Fastify({ trustProxy: config.TRUST_PROXY, bodyLimit: 2 * 1024 * 1024, forceCloseConnections: true });
   const gateway = new Gateway(engine);
+  const heads = new HeadHub(engine, gateway);
   const auth = injected ?? providers(config);
   const { users, stations, ctx } = engine;
   const origin = new URL(config.PUBLIC_URL).origin;
@@ -46,7 +48,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
   await app.register(rateLimit, {
     hook: 'preHandler', timeWindow: '1 minute', cache: 20_000,
     max: (req) => (req.user ? 300 : 12_000), keyGenerator: (req) => req.user?.id ?? req.ip,
-    allowList: (req) => !/^\/(api|auth|station)\b/.test(req.url),
+    allowList: (req) => !/^\/(api|auth|station|head)\b/.test(req.url),
   });
   await app.register(websocket, { options: { maxPayload: 64 * 1024 } });
 
@@ -72,7 +74,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
   app.addHook('preHandler', async (req) => {
     const bearer = req.headers.authorization?.startsWith('Bearer ') ? req.headers.authorization.slice(7) : null;
     const token = bearer ?? req.cookies[COOKIE];
-    if (!token || req.url.startsWith('/station')) return;
+    if (!token || /^\/(station|head)\b/.test(req.url)) return;
     // A cookie rides along on requests other sites trigger, so those must come from our own pages
     if (!bearer && req.method !== 'GET' && req.method !== 'HEAD' && req.headers.origin !== origin) throw new AppError('forbidden', 403);
     req.user = users.bySession(token) ?? null;
@@ -173,14 +175,50 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
 
   const { NTAG424_META_KEY: meta, NTAG424_FILE_KEY: file } = config;
   memberRoutes(app, { engine, gateway, config, providers: auth, signIn, readTap: (e, c) => (meta && file ? verifySun(e, c, { meta, file }) : null) });
-  await app.register((scope) => adminRoutes(scope, engine, gateway), { prefix: '/api/admin' });
+  await app.register((scope) => adminRoutes(scope, engine, gateway, heads), { prefix: '/api/admin' });
 
   // --- stations ---
 
-  app.get('/station', { websocket: true, config: { rateLimit: { hook: 'onRequest', max: 120, keyGenerator: (req: FastifyRequest) => req.ip } }, preValidation: async (req: FastifyRequest) => {
+  const stationOnly = { websocket: true as const, config: { rateLimit: { hook: 'onRequest' as const, max: 120, keyGenerator: (req: FastifyRequest) => req.ip } }, preValidation: async (req: FastifyRequest) => {
     const [code, secret] = (req.headers.authorization ?? '').replace(/^Bearer /, '').split('.');
     if (!code || !secret || !stations.authenticate(code, secret)) throw new AppError('unauthorized', 401);
-  } }, (socket, req) => {
+  } };
+
+  // The small screen: its station runs in here, see head/session.ts
+  app.get('/head', stationOnly, (socket, req) => {
+    const code = req.headers.authorization!.replace(/^Bearer /, '').split('.')[0]!;
+    const early: Buffer[] = [];
+    let link: Awaited<ReturnType<HeadHub['attach']>> | null = null;
+    let alive = true;
+    // A head that lost power says nothing. Ask now and then, and hang up if it stays silent.
+    const beat = setInterval(() => {
+      if (!alive) return socket.terminate();
+      alive = false;
+      socket.ping();
+    }, 12_000);
+    const closed = () => {
+      clearInterval(beat);
+      link?.closed();
+    };
+    socket.on('pong', () => { alive = true; });
+    socket.on('message', (raw: Buffer) => {
+      alive = true;
+      if (link) link.message(raw);
+      else early.push(raw);
+    });
+    socket.on('close', closed);
+    socket.on('error', closed);
+    heads.attach(code, socket).then((l) => {
+      link = l;
+      if (socket.readyState !== socket.OPEN) return l.closed();
+      for (const raw of early.splice(0)) l.message(raw);
+    }, (e: unknown) => {
+      console.error('head failed', code, e);
+      socket.close(1011);
+    });
+  });
+
+  app.get('/station', stationOnly, (socket, req) => {
     const code = req.headers.authorization!.replace(/^Bearer /, '').split('.')[0]!;
     const link = gateway.attach(code, socket);
     socket.on('message', (raw: Buffer) => link.message(raw.toString()));
@@ -192,7 +230,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
 
   app.get('/.well-known/apple-app-site-association', async (_req, reply) => {
     if (!config.IOS_APP_ID) throw new AppError('not_found', 404);
-    return reply.type('application/json').send({ applinks: { details: [{ appIDs: [config.IOS_APP_ID], components: [{ '/': '/s/*' }, { '/': '/link/*' }, { '/': '/u/*' }] }] } });
+    return reply.type('application/json').send({ applinks: { details: [{ appIDs: [config.IOS_APP_ID], components: [{ '/': '/s/*' }, { '/': '/link/*' }] }] } });
   });
   app.get('/.well-known/assetlinks.json', async () => {
     if (!config.ANDROID_CERT_SHA256) throw new AppError('not_found', 404);
@@ -207,7 +245,7 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
       setHeaders: (res, path) => res.header('cache-control', path.includes('/assets/') ? 'public, max-age=31536000, immutable' : 'no-cache'),
     });
     app.setNotFoundHandler((req, reply) => {
-      if (req.method !== 'GET' || /^\/(api|auth|station|assets)\b/.test(req.url)) return reply.status(404).send({ error: 'not_found' });
+      if (req.method !== 'GET' || /^\/(api|auth|station|head|assets)\b/.test(req.url)) return reply.status(404).send({ error: 'not_found' });
       return reply.type('text/html').header('cache-control', 'no-cache').sendFile('index.html');
     });
   } else {
@@ -219,8 +257,9 @@ export async function buildApp({ engine, config, webDir, providers: injected }: 
     if (pushTimer) clearTimeout(pushTimer);
     offEvents();
     for (const s of streams) s.end();
+    heads.close();
     gateway.close();
   });
 
-  return { app, gateway };
+  return { app, gateway, heads };
 }

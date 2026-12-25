@@ -48,13 +48,13 @@ export class World {
         return { me: engine.users.me(user.id) };
       },
     });
-    void adminRoutes(this.router.scope('/api/admin'), engine, this.gateway);
+    void adminRoutes(this.router.scope('/api/admin'), engine, this.gateway, { has: () => null, number: () => false });
 
     for (const s of seeded.stations) {
-      const bus = new SimBus(s.tags, Date.now, () => this.changed());
+      const bus = new SimBus(s.held, Date.now, () => this.changed());
       let kept: QueuedEvent[] = [];
       const station = new Station({
-        code: s.code, slots: s.tags.length, bus,
+        code: s.code, slots: s.held.length, bus,
         connect: () => this.wire(s.code),
         store: { load: () => kept, save: (e) => { kept = structuredClone(e); } },
         onChange: () => this.changed(),
@@ -143,11 +143,6 @@ export class World {
     this.online = on;
     if (!on) for (const w of [...this.wires]) w.drop();
     this.changed();
-  }
-
-  /** Which model hangs on a tag, for drawing the one in your hand */
-  umbrella(tag: string): { label: string; modelId: string } | null {
-    return this.engine.ctx.db.get<{ label: string; modelId: string }>('SELECT u.label, u.model_id AS modelId FROM tags t JOIN umbrellas u ON u.id = t.umbrella_id WHERE t.uid = ?', tag) ?? null;
   }
 }
 

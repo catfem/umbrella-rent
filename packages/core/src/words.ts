@@ -36,7 +36,7 @@ const ERRORS: Record<ErrorCode | 'network', Pair> = {
   card_taken: ['這張卡已經綁定別的帳號。', 'This card belongs to another account.'],
   link_expired: ['這個連結過期了，請重新操作一次。', 'This link has expired. Start again.'],
   station_full: ['這一站滿了，請還到別站。', 'This station is full. Return it to another one.'],
-  umbrella_unknown: ['讀不到這把傘，請轉一下握把再推一次。', "We can't read this umbrella. Turn the handle and push again."],
+  nothing_hung: ['這一站沒有等人認領的傘，請確認掛在哪一站，或到學務處詢問。', 'No umbrella is waiting to be claimed at that station. Check which one it was, or ask at the office.'],
   provider_unavailable: ['這個登入方式暫時不能用，換一種試試。', "That sign-in isn't available. Try another one."],
 };
 

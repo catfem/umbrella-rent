@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 
+#include "../include/arm.h"
 #include "../include/bus_protocol.h"
 #include "../include/latch.h"
 
@@ -55,6 +56,33 @@ static int latchTests() {
     CHECK(!r.l.open() && r.l.locked() && !r.l.seated() && !r.l.fault());
   }
   {
+    using Arm = Latch::Arm;
+    Rig r;  // bolted while an umbrella hangs there, free as soon as the slot is empty
+    r.run(200);
+    CHECK(r.l.arm() == Arm::Free);
+    r.run(400);
+    CHECK(r.l.arm() == Arm::Bolt);
+    r.seated = false;  // a good shake
+    r.run(300);
+    r.seated = true;
+    r.run(300);
+    CHECK(r.l.arm() == Arm::Bolt);
+    r.l.unlock(r.t, 15);
+    r.run(100);
+    CHECK(r.l.arm() == Arm::Open);
+    r.seated = false;
+    r.run(500);
+    CHECK(r.l.arm() == Arm::Free);
+    r.run(5000);
+    CHECK(r.l.arm() == Arm::Free && !r.l.fault());
+    r.seated = true;  // the next one comes in
+    r.run(600);
+    CHECK(r.l.arm() == Arm::Bolt);
+    r.seated = false;  // torn out
+    r.run(1200);
+    CHECK(r.l.arm() == Arm::Free);
+  }
+  {
     Rig r;  // nobody pulls
     r.l.unlock(r.t, 3);
     r.run(2900);
@@ -101,6 +129,21 @@ static int latchTests() {
     CHECK(r.l.open());
     for (int i = 0; i < 80; i++, r.t += 5) r.l.update(r.t, true, false);
     CHECK(!r.l.open());
+  }
+  {
+    Arm a;  // the correction moves every place alike, a degree at a time, and stops before it could reach the next tooth
+    CHECK(a.pulse(Latch::Arm::Free) == SERVO_FREE_US);
+    CHECK(a.key('x') == 0 && a.key('\n') == 0);
+    CHECK(a.key('s') == SERVO_STRAIGHT_US);
+    CHECK(a.key('-') == SERVO_STRAIGHT_US - 11);
+    CHECK(a.key('-') == SERVO_STRAIGHT_US - 22);
+    CHECK(a.key('b') == SERVO_BOLT_US - 22 && a.pulse(Latch::Arm::Bolt) == SERVO_BOLT_US - 22);
+    CHECK(a.key('+') == SERVO_BOLT_US - 11);
+    CHECK(a.pulse(Latch::Arm::Open) == SERVO_OPEN_US - 11);
+    for (int i = 0; i < 40; i++) a.key('+');
+    CHECK(a.trim == Arm::MOST_US);
+    a.set(-5000);
+    CHECK(a.trim == -Arm::MOST_US);
   }
   printf("ok\n");
   return 0;

@@ -2,9 +2,10 @@
 
 export type Role = 'student' | 'staff' | 'admin';
 export type UserStatus = 'active' | 'suspended' | 'left';
-export type UmbrellaStatus = 'docked' | 'rented' | 'maintenance' | 'missing' | 'lost' | 'retired' | 'storage';
 export type RentalStatus = 'reserved' | 'active' | 'returned' | 'cancelled' | 'lost';
-export type SlotState = 'empty' | 'docked' | 'unknown_tag' | 'fault' | 'disabled';
+export type SlotState = 'empty' | 'docked' | 'fault' | 'disabled';
+/** Two rows of slots, one above the other. A small station has just one. */
+export type Layer = 'upper' | 'lower';
 export type RentalSource = 'card' | 'app' | 'web' | 'student_no' | 'offline' | 'admin';
 
 export interface UmbrellaModel {
@@ -18,7 +19,8 @@ export interface UmbrellaModel {
   price: number;
   lateFeePerDay: number;
   replacementCost: number;
-  hasBeacon: boolean;
+  /** Too long for the upper layer: goes back into the lower one */
+  long: boolean;
   isDefault: boolean;
   sort: number;
   active: boolean;
@@ -44,6 +46,8 @@ export interface StationView {
   online: boolean;
   lastSeenAt: number | null;
   capacity: number;
+  /** Slots 1 to this one hang in the upper layer. 0: there is only one layer. */
+  upper: number;
   available: number;
   free: number;
   models: ModelAvailability[];
@@ -71,7 +75,6 @@ export interface PublicStatus {
 export interface RentalView {
   id: string;
   status: RentalStatus;
-  umbrella: string;
   modelId: string;
   startedAt: number;
   dueAt: number;
@@ -82,6 +85,8 @@ export interface RentalView {
   price: number;
   lateFee: number;
   overdue: boolean;
+  /** The student says it hangs in a station, and the office has yet to look */
+  claimed: boolean;
 }
 
 export interface Me {
@@ -96,6 +101,8 @@ export interface Me {
   /** What the student owes, in NT$ */
   owes: number;
   hasPin: boolean;
+  /** Always give this student a slot in the lower layer */
+  low: boolean;
   cards: { id: string; label: string; linkedAt: number }[];
   active: RentalView | null;
   /** Set when a Google sign-in still needs a student number to match the roster */
@@ -111,7 +118,7 @@ export type ErrorCode =
   | 'station_offline' | 'station_unknown' | 'presence_required' | 'presence_expired'
   | 'bad_credentials' | 'pin_not_set' | 'locked_out' | 'weak_pin'
   | 'account_in_use' | 'domain_not_allowed' | 'student_no_mismatch' | 'student_no_taken' | 'not_on_roster'
-  | 'card_taken' | 'link_expired' | 'station_full' | 'umbrella_unknown' | 'provider_unavailable';
+  | 'card_taken' | 'link_expired' | 'station_full' | 'nothing_hung' | 'provider_unavailable';
 
 export class AppError extends Error {
   code: ErrorCode;
@@ -127,3 +134,6 @@ export class AppError extends Error {
 
 export const REPORT_KINDS = ['broken_rib', 'torn', 'wont_open', 'wont_close', 'handle', 'dirty', 'other'] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
+
+/** Which layer a slot is in. Null where there is only one. */
+export const layerOf = (no: number, upper: number): Layer | null => (upper === 0 ? null : no <= upper ? 'upper' : 'lower');
