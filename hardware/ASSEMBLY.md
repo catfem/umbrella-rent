@@ -19,6 +19,8 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 * 想省錢可以**先裝下層**：下層木板、下段立板、主機、8 格。上層之後再加。
   To save money, **start with the lower layer**: its board, the lower column piece, the head and 8 slots. The upper layer can follow later.
 
+<img src="renders/one-layer.jpg" alt="只裝下層、八格 Only the lower layer, eight slots" width="420">
+
 **傘合不合？** 鐵桿 8–14 mm、握把下有 45 mm 以上裸露的鐵桿、握把下端至少 22 mm 粗。折傘不行。
 **Will an umbrella fit?** Shaft 8 to 14 mm, at least 45 mm of it bare under the handle, and a handle at least 22 mm across at its lower end. No folding umbrellas.
 
@@ -103,7 +105,11 @@ Two layers of eight slots, and one head. **Nothing goes on the umbrellas**: the 
 
 立板兩段中間留 1.5 公分的縫，主機的上緣要勾進去。Leave the 1.5 cm gap between the two column pieces: the top of the head hooks into it.
 
+<img src="renders/front-side.jpg" alt="正面和右側面的尺寸，公分 Front and right side, in centimetres" width="560">
+
 ## 4. 合起來 Putting it together
+
+![整個傘架的順序 How the whole base goes together](renders/whole.jpg)
 
 1. 主機後殼鎖在立板下段，四顆 M5 × 20。Screw the head's back to the lower column piece with four M5 x 20.
 2. 插槽由左到右：**上層 1–8，下層 9–16**。把裡面的兩顆 M5 用球頭扳手從上面斜斜地鎖緊。右邊那顆位置很小，轉不到就先拆下伺服馬達（兩顆小螺絲）。

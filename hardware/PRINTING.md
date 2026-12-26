@@ -57,6 +57,8 @@ Times are for an ordinary printer at 40 to 80 mm/s. A fast one needs about half.
 
 ## 列印檔 Print files
 
+![21 個排好版的列印檔 The 21 print plates](renders/plates.jpg)
+
 | `print/` 裡的檔案 File | 內容 What is on it | 次數 Times |
 |---|---|---:|
 | `slot_module-plate-1`, `-2` | 一整格插槽，號碼 1，**先印這個** one whole slot, number 1: **start here** | 1 |
