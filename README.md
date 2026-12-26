@@ -59,6 +59,8 @@ slots, one circuit board of our own and a phone charger. Start with a single lay
 
 | 我想… | |
 |---|---|
+| 一本看完：怎麼用、怎麼做、怎麼修 Everything in one handbook | 手冊 [PDF](docs/HANDBOOK.pdf)、[Word](docs/HANDBOOK.docx)（後半是英文 English in the second half）。裡面說的 `3mf/` 在這裡是 The `3mf/` it mentions is here as [`hardware/print`](hardware/print) |
+| 向學校提案 Propose it to the school | 企劃書 [PDF](docs/PROPOSAL.zh-TW.pdf)、[Word](docs/PROPOSAL.zh-TW.docx)，（待填）的地方請補上 fill in every （待填） |
 | 看要花多少錢 What it costs | [docs/BOM.md](docs/BOM.md)、[BOM.xlsx](hardware/BOM.xlsx) |
 | 印出來、組起來 Print and build a station | [PRINTING.md](hardware/PRINTING.md) → [電路板 PCB](hardware/pcb/README.md) → [ASSEMBLY.md](hardware/ASSEMBLY.md) → [WIRING.md](docs/WIRING.md) |
 | 架起來 Set up the server and stations | [docs/DEPLOY.md](docs/DEPLOY.md) |
