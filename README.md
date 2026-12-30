@@ -110,3 +110,8 @@ npm run build && npm run e2e
 照 [ASSEMBLY.md](hardware/ASSEMBLY.md) 最後的檢查做完，並請懂機械和電的人看過，再開放使用。
 Nothing here has run on real hardware yet. The pictures are computer renders, and the strength figures are computer estimates. Build one station, do the
 checks at the end of ASSEMBLY.md, and have someone qualified look it over before students use it.
+
+## 授權 License
+
+[MIT](LICENSE)：程式、韌體、硬體設計檔和文件都可以自由使用、修改和販售，留下著作權聲明就好。字型和函式庫照它們自己的授權，見 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+[MIT](LICENSE): use, change and sell the code, firmware, hardware files and documents, as long as you keep the copyright notice. Fonts and libraries keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
