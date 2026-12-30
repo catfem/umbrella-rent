@@ -1,4 +1,4 @@
-MIT License
+MIT License (Modified)
 
 Copyright (c) 2026 Catzerone
 
@@ -19,3 +19,27 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+Modification: what the permission above covers
+
+The permission above covers all code and firmware in this repository, the
+hardware design files (CAD, print files and circuit boards) and the
+instructions for building, setting up, running and repairing the stations.
+
+It does not cover the rest of the design and content:
+
+- the product's name, icons and visual identity
+- the renders, screenshots and other pictures
+- all other writing, such as the project proposal and the design notes
+
+These are not licensed under this file. All rights in them stay with the
+rights holder, Catzerone (GitHub: catfem). Pictures that appear inside the
+instructions may be copied along with those instructions.
+
+Design credit: designed by Catzerone together with Claude (Anthropic), an AI
+design collaborator. The credit gives Claude and Anthropic no rights in this
+work and no responsibility for it.
+
+This section adds no limits on using the code.

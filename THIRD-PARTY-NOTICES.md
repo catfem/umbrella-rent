@@ -1,7 +1,7 @@
 # 第三方授權 Third-party notices
 
-這個專案自己的程式、硬體設計檔和文件採 [MIT](LICENSE)。下面這些是別人的作品，各自照原本的授權。
-The project's own code, hardware files and documents are under [MIT](LICENSE). The parts below belong to others and keep their own licences.
+這個專案自己的程式、硬體設計檔和製作說明採[修改版 MIT](LICENSE)，名稱、圖片和其他文字不在內。下面這些是別人的作品，各自照原本的授權。
+The project's own code, hardware files and build instructions are under a [modified MIT licence](LICENSE), which leaves out its name, pictures and other writing. The parts below belong to others and keep their own licences.
 
 ## 放在這裡的檔案 Files kept in this repository
 
