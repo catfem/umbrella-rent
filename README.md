@@ -113,5 +113,8 @@ checks at the end of ASSEMBLY.md, and have someone qualified look it over before
 
 ## 授權 License
 
-[MIT](LICENSE)：程式、韌體、硬體設計檔和文件都可以自由使用、修改和販售，留下著作權聲明就好。字型和函式庫照它們自己的授權，見 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
-[MIT](LICENSE): use, change and sell the code, firmware, hardware files and documents, as long as you keep the copyright notice. Fonts and libraries keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+[修改版 MIT](LICENSE)：程式、韌體、硬體設計檔和製作、架設、使用、維修說明都可以自由使用、修改和販售，留下著作權聲明就好。
+產品名稱、圖示、視覺設計、圖片和其他文字不開放，權利歸 Catzerone；設計由 Catzerone 和 Claude（Anthropic）共同完成。字型和函式庫照它們自己的授權，見 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
+
+[MIT, modified](LICENSE): use, change and sell the code, firmware, hardware files and the instructions for building, setting up, running and repairing, as long as you keep the copyright notice.
+The product's name, icons, visual identity, pictures and other writing are not included and stay with Catzerone. Designed by Catzerone together with Claude (Anthropic). Fonts and libraries keep their own licences, listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
